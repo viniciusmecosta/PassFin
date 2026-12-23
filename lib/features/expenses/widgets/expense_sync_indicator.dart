@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/features/expenses/viewmodel/expense_viewmodel.dart';
 

@@ -2,7 +2,7 @@
 
 ## Ambiente e Firebase
 
-Use Flutter com Dart `>=3.12.0 <4.0.0`, conforme `pubspec.yaml`. No projeto Firebase, habilite Authentication (e-mail/senha e Google) e Cloud Firestore. Adicione os arquivos correspondentes aos aplicativos cadastrados:
+Use Flutter com Dart `>=3.14.0 <4.0.0` (Flutter 3.50.4 ou superior), conforme `pubspec.yaml`. No projeto Firebase, habilite Authentication (e-mail/senha e Google) e Cloud Firestore. Adicione os arquivos correspondentes aos aplicativos cadastrados:
 
 - Android: `android/app/google-services.json`.
 - iOS: `ios/Runner/GoogleService-Info.plist`.

@@ -1,48 +1,101 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_colorpicker/flutter_colorpicker.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/borders/app_borders.dart';
+import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 
-class ColorPickerWidget extends ConsumerStatefulWidget {
+class ColorPickerWidget extends StatefulWidget {
   final Color? initialColor;
 
   const ColorPickerWidget({super.key, this.initialColor});
 
   @override
-  ConsumerState<ColorPickerWidget> createState() => _ColorPickerWidgetState();
+  State<ColorPickerWidget> createState() => _ColorPickerWidgetState();
 }
 
-class _ColorPickerWidgetState extends ConsumerState<ColorPickerWidget> {
-  late Color _currentColor;
+class _ColorPickerWidgetState extends State<ColorPickerWidget> {
+  late HSVColor _color;
 
   @override
   void initState() {
     super.initState();
-    _currentColor = widget.initialColor ?? Colors.blue;
+    _color = HSVColor.fromColor(
+      (widget.initialColor ?? Colors.blue).withAlpha(255),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Selecione uma Cor'),
+      title: const Text('Selecione uma cor'),
       content: SingleChildScrollView(
-        child: ColorPicker(
-          pickerColor: _currentColor,
-          onColorChanged: (color) {
-            setState(() => _currentColor = color);
-          },
-          pickerAreaHeightPercent: 0.8,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 72,
+              decoration: BoxDecoration(
+                color: _color.toColor(),
+                borderRadius: AppBorders.borderRadiusM,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _ColorChannelSlider(
+              label: 'Matiz',
+              value: _color.hue / 360,
+              onChanged: (value) =>
+                  setState(() => _color = _color.withHue(value * 360)),
+            ),
+            _ColorChannelSlider(
+              label: 'Saturação',
+              value: _color.saturation,
+              onChanged: (value) =>
+                  setState(() => _color = _color.withSaturation(value)),
+            ),
+            _ColorChannelSlider(
+              label: 'Brilho',
+              value: _color.value,
+              onChanged: (value) =>
+                  setState(() => _color = _color.withValue(value)),
+            ),
+          ],
         ),
       ),
-      actions: <Widget>[
+      actions: [
         TextButton(
           child: const Text('Cancelar'),
           onPressed: () => Navigator.of(context).pop(),
         ),
         ElevatedButton(
           child: const Text('Selecionar'),
-          onPressed: () => Navigator.of(context).pop(_currentColor),
+          onPressed: () => Navigator.of(context).pop(_color.toColor()),
         ),
       ],
     );
   }
+}
+
+class _ColorChannelSlider extends StatelessWidget {
+  final String label;
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  const _ColorChannelSlider({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      ExcludeSemantics(child: Text(label)),
+      Slider(
+        value: value,
+        onChanged: onChanged,
+        semanticFormatterCallback: (value) =>
+            '$label ${(value * 100).round()}%',
+      ),
+    ],
+  );
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/app/widgets/animated_list_item.dart';
 

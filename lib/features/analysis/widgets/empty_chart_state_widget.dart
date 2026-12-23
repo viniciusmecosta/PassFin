@@ -1,5 +1,5 @@
 import 'package:passfin/core/design_system/surfaces/app_surfaces.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/config/app_theme.dart';
 

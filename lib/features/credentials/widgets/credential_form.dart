@@ -1,6 +1,6 @@
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/widgets/image_picker_widget.dart';
 import 'package:passfin/app/widgets/password_form_field.dart';

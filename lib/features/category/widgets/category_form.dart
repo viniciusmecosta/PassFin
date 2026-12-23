@@ -1,6 +1,6 @@
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/design_system/widgets/app_color_choice.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';

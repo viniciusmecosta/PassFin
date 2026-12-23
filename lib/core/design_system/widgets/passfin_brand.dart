@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Density-aware exports of the SVG masters in assets/brand.
 /// Brand colors stay stable when the user customizes the interface accent.

@@ -1,6 +1,6 @@
 import 'package:passfin/features/dashboard/widgets/dashboard_insight_chart.dart';
 import 'package:passfin/features/dashboard/widgets/dashboard_category_summary.dart';
-import 'package:flutter/material.dart' hide DateUtils;
+import 'package:material_ui/material_ui.dart' hide DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/colors/app_contrast.dart';

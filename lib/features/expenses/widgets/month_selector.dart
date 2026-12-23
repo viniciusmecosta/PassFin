@@ -1,6 +1,6 @@
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/surfaces/app_surfaces.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -65,11 +65,14 @@ class MonthSelector extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      'Todo o Período',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.primary,
+                    Flexible(
+                      child: Text(
+                        'Todo o Período',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -85,6 +88,7 @@ class MonthSelector extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
+                  tooltip: 'Mês anterior',
                   icon: const Icon(Icons.chevron_left_rounded),
                   onPressed: () {
                     onMonthChanged(
@@ -104,13 +108,16 @@ class MonthSelector extends ConsumerWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            app_date_utils.DateUtils.formatMonthYear(
-                              selectedMonth,
-                            ),
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.onSurface,
+                          Flexible(
+                            child: Text(
+                              app_date_utils.DateUtils.formatMonthYear(
+                                selectedMonth,
+                              ),
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: theme.colorScheme.onSurface,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -126,6 +133,7 @@ class MonthSelector extends ConsumerWidget {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Próximo mês',
                   icon: const Icon(Icons.chevron_right_rounded),
                   onPressed: () {
                     onMonthChanged(

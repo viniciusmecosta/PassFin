@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:passfin/core/import_export/import_service.dart';
 import 'package:passfin/core/models/credential_model.dart';
