@@ -1,11 +1,11 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:material_ui/material_ui.dart' hide DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_status_badge.dart';
 import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/utils/date_utils.dart';
@@ -36,7 +36,11 @@ class ActivityTile extends ConsumerWidget {
         .read(categoryViewModelProvider)
         .getCategoryById(expense.categoryId);
 
-    final categoryColor = category?.color ?? colorScheme.primary;
+    final categoryColor = AppContrast.accentOnSurface(
+      category?.color ?? colorScheme.primary,
+      colorScheme.surface,
+      isDark: theme.brightness == Brightness.dark,
+    );
     final incomeColor =
         (theme.extension<AppSemanticColors>() ??
                 (theme.brightness == Brightness.dark
@@ -46,45 +50,39 @@ class ActivityTile extends ConsumerWidget {
     final amount = _buildAmountInfo(
       textTheme,
       currencyFormatter,
-      expense.isIncome == true ? incomeColor : colorScheme.error,
+      expense.isIncome == true ? incomeColor : colorScheme.onSurface,
     );
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: AppCard(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        onTap: () => NavigationUtils.push(
-          context,
-          ExpenseDetailScreen(expense: expense),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final stacked = largeText || constraints.maxWidth < 300;
-            return Row(
-              children: [
-                _buildCategoryIcon(categoryColor, incomeColor, category),
-                const SizedBox(width: AppSpacing.md),
-                _buildExpenseInfo(
-                  context,
-                  textTheme,
-                  colorScheme,
-                  category,
-                  stacked ? amount : null,
-                ),
-                if (!stacked) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: constraints.maxWidth * 0.4,
-                    ),
-                    child: amount,
+    return AppListRow(
+      onTap: () =>
+          NavigationUtils.push(context, ExpenseDetailScreen(expense: expense)),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stacked = largeText || constraints.maxWidth < 300;
+          return Row(
+            children: [
+              _buildCategoryIcon(categoryColor, incomeColor, category),
+              const SizedBox(width: AppSpacing.md),
+              _buildExpenseInfo(
+                context,
+                textTheme,
+                colorScheme,
+                category,
+                stacked ? amount : null,
+              ),
+              if (!stacked) ...[
+                const SizedBox(width: AppSpacing.xs),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.4,
                   ),
-                ],
+                  child: amount,
+                ),
               ],
-            );
-          },
-        ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -147,7 +145,7 @@ class ActivityTile extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          AutoSizeText(
+          Text(
             expense.location?.isNotEmpty == true
                 ? expense.location!
                 : (expense.isIncome == true
@@ -158,8 +156,7 @@ class ActivityTile extends ConsumerWidget {
               color: colorScheme.onSurface,
               height: 1.2,
             ),
-            maxLines: 1,
-            minFontSize: 14,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           if (amount != null) ...[const SizedBox(height: 4), amount],

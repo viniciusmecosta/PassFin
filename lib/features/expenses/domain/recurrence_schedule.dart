@@ -1,7 +1,6 @@
 import 'package:passfin/core/models/recurring_expense_model.dart';
 
 class RecurrenceSchedule {
-
   static DateTime? getNextCandidateDate({
     required RecurringExpense rule,
     DateTime? cursor,
@@ -18,10 +17,8 @@ class RecurrenceSchedule {
     switch (rule.frequency) {
       case RecurrenceFrequency.daily:
         if (isLegacy) {
-
           return cursor.add(const Duration(days: 1));
         } else {
-
           return DateTime(
             cursor.year,
             cursor.month,
@@ -34,10 +31,8 @@ class RecurrenceSchedule {
 
       case RecurrenceFrequency.weekly:
         if (isLegacy) {
-
           return cursor.add(const Duration(days: 7));
         } else {
-
           return DateTime(
             cursor.year,
             cursor.month,
@@ -58,12 +53,10 @@ class RecurrenceSchedule {
 
         final int targetDay;
         if (isLegacy) {
-
           final baseDay = rule.dayOfMonth ?? cursor.day;
           final maxDay = DateTime(nextYear, nextMonth + 1, 0).day;
           targetDay = baseDay > maxDay ? maxDay : baseDay;
         } else {
-
           final anchorDay = rule.dayOfMonth ?? rule.startDate.day;
           final maxDay = DateTime(nextYear, nextMonth + 1, 0).day;
           targetDay = anchorDay > maxDay ? maxDay : anchorDay;
@@ -80,10 +73,7 @@ class RecurrenceSchedule {
     }
   }
 
-  static DateTime getTargetHorizonDate(
-    DateTime now,
-    RecurringExpense rule,
-  ) {
+  static DateTime getTargetHorizonDate(DateTime now, RecurringExpense rule) {
     final count = rule.advanceGenerationCount;
     if (count <= 0) {
       return now;
@@ -97,7 +87,6 @@ class RecurrenceSchedule {
         return now.add(Duration(days: 7 * count));
 
       case RecurrenceFrequency.monthly:
-
         int targetYear = now.year;
         int targetMonth = now.month + count;
         while (targetMonth > 12) {
@@ -121,7 +110,6 @@ class RecurrenceSchedule {
     if (version == 0) {
       return candidate.isAfter(endDate);
     } else {
-
       final endOfDay = DateTime(
         endDate.year,
         endDate.month,

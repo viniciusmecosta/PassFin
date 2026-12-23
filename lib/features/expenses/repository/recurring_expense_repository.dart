@@ -6,7 +6,7 @@ class RecurringExpenseRepository {
   final FirebaseFirestore? _customFirestore;
 
   RecurringExpenseRepository({FirebaseFirestore? firestore})
-      : _customFirestore = firestore;
+    : _customFirestore = firestore;
 
   FirebaseFirestore get _firestore =>
       _customFirestore ?? FirebaseFirestore.instance;
@@ -37,27 +37,27 @@ class RecurringExpenseRepository {
     RecurringExpense expense,
   ) async {
     if (expense.id != null) {
-      await _getRecurringExpensesCollection(
-        userId,
-      ).doc(expense.id).set(expense);
+      await _getRecurringExpensesCollection(userId)
+          .doc(expense.id)
+          .set(expense);
     } else {
       await addRecurringExpense(userId, expense);
     }
   }
 
   Stream<List<RecurringExpense>> getRecurringExpensesStream(String userId) {
-    return _getRecurringExpensesCollection(userId).snapshots().map(
-      (snapshot) => snapshot.docs.map((doc) => doc.data()).toList(),
-    );
+    return _getRecurringExpensesCollection(userId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) => doc.data()).toList());
   }
 
   Future<void> updateRecurringExpense(
     String userId,
     RecurringExpense expense,
   ) async {
-    await _getRecurringExpensesCollection(
-      userId,
-    ).doc(expense.id).update(expense.toMap());
+    await _getRecurringExpensesCollection(userId)
+        .doc(expense.id)
+        .update(expense.toMap());
   }
 
   Future<void> deleteRecurringExpense(String userId, String expenseId) async {

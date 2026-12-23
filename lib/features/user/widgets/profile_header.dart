@@ -48,7 +48,10 @@ class ProfileHeader extends StatelessWidget {
               if (formatPhone(user?.phoneNumber ?? '').isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Text(formatPhone(user?.phoneNumber ?? ''), style: muted),
+                  child: Text(
+                    formatPhone(user?.phoneNumber ?? ''),
+                    style: muted,
+                  ),
                 ),
             ],
           ),

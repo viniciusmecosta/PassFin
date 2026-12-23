@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
@@ -210,11 +211,10 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
             ),
           ),
         ),
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: AppFab(
           onPressed: () =>
               NavigationUtils.push(context, const AddDocumentScreen()),
-          label: const Text('Novo Documento'),
-          icon: const Icon(Icons.add),
+          label: 'Novo Documento',
         ),
       ),
     );

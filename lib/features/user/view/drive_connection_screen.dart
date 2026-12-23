@@ -129,9 +129,7 @@ class _DriveConnectionScreenState extends ConsumerState<DriveConnectionScreen> {
       setState(() {
         _isAuthorized = authorized;
         _connection = connection;
-        _error = authorized
-            ? null
-            : 'Não foi possível conectar ao Drive. Confira a conexão e tente novamente.';
+        _error = authorized ? null : 'Não foi possível conectar ao Drive. Confira a conexão e tente novamente.';
       });
     } on DriveAuthorizationCancelled {
       return;

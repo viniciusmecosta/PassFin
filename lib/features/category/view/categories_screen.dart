@@ -1,3 +1,6 @@
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +11,6 @@ import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/money/money.dart';
@@ -287,10 +289,8 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                               viewModel.activeCategories.map((category) {
                                 return Padding(
                                   key: ValueKey(category.id),
-                                  padding: const EdgeInsets.only(
-                                    bottom: AppSpacing.sm,
-                                  ),
-                                  child: AppCard(
+                                  padding: EdgeInsets.zero,
+                                  child: AppListRow(
                                     onTap: () {
                                       NavigationUtils.push(
                                         context,
@@ -299,9 +299,6 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                         ),
                                       );
                                     },
-                                    padding: const EdgeInsets.all(
-                                      AppSpacing.md,
-                                    ),
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
@@ -315,7 +312,14 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                                   ),
                                               child: Icon(
                                                 category.icon,
-                                                color: category.color,
+                                                color:
+                                                    AppContrast.accentOnSurface(
+                                                      category.color,
+                                                      theme.colorScheme.surface,
+                                                      isDark:
+                                                          theme.brightness ==
+                                                          Brightness.dark,
+                                                    ),
                                               ),
                                             ),
                                             const SizedBox(
@@ -524,14 +528,13 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         ),
       ),
       floatingActionButton: AppAnimations.scaleIn(
-        FloatingActionButton.extended(
+        AppFab(
           heroTag: 'fab_categories',
           onPressed: () {
             HapticFeedback.lightImpact();
             NavigationUtils.push(context, const AddEditCategoryScreen());
           },
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Nova Categoria'),
+          label: 'Nova Categoria',
         ),
 
         context: context,

@@ -28,8 +28,7 @@ class RecurrenceReconciliationReport {
   });
 
   bool get hasDuplicates => duplicateGroups.isNotEmpty;
-  bool get hasIssues =>
-      hasDuplicates || hasExtraPrecision || hasOrphanDates;
+  bool get hasIssues => hasDuplicates || hasExtraPrecision || hasOrphanDates;
   bool get isSafeToGenerate => suggestedState == 'ready';
 }
 
@@ -68,8 +67,9 @@ class RecurrenceReconciliationService {
 
     bool orphanOrPastCursor = false;
     if (rule.lastInstanceDate != null) {
-      final cursorKey =
-          RecurrenceOccurrence.formatDateKey(rule.lastInstanceDate!);
+      final cursorKey = RecurrenceOccurrence.formatDateKey(
+        rule.lastInstanceDate!,
+      );
       for (final key in expensesByDay.keys) {
         if (key.compareTo(cursorKey) > 0) {
           orphanOrPastCursor = true;
@@ -109,10 +109,7 @@ class RecurrenceReconciliationService {
     required List<Expense> linkedExpenses,
   }) async {
     try {
-      final report = simulateRule(
-        rule: rule,
-        linkedExpenses: linkedExpenses,
-      );
+      final report = simulateRule(rule: rule, linkedExpenses: linkedExpenses);
 
       if (report.hasDuplicates && rule.generationState != 'ready') {
         final pausedRule = rule.copyWith(generationState: 'paused');
@@ -154,10 +151,7 @@ class RecurrenceReconciliationService {
       }
 
       if (ledgerEntries.isNotEmpty) {
-        await occurrenceRepository.saveOccurrencesBatch(
-          userId,
-          ledgerEntries,
-        );
+        await occurrenceRepository.saveOccurrencesBatch(userId, ledgerEntries);
       }
 
       final updatedRule = rule.copyWith(

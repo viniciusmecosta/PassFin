@@ -130,11 +130,7 @@ class DocumentDetailScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildSectionHeader(
-              context,
-              Icons.description_outlined,
-              'DADOS DO DOCUMENTO',
-            ),
+            AppFormSectionHeading(title: 'Dados do documento'),
             const SizedBox(height: AppSpacing.md),
             if (document.number != null && document.number!.isNotEmpty) ...[
               _DocumentInfo(
@@ -194,11 +190,7 @@ class DocumentDetailScreen extends ConsumerWidget {
             ),
             if (document.additionalFields.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xl),
-              _buildSectionHeader(
-                context,
-                Icons.list_alt_outlined,
-                'CAMPOS ADICIONAIS',
-              ),
+              AppFormSectionHeading(title: 'Campos adicionais'),
               const SizedBox(height: AppSpacing.md),
               ...document.additionalFields.entries.map(
                 (e) => Padding(
@@ -209,7 +201,7 @@ class DocumentDetailScreen extends ConsumerWidget {
             ],
             if (document.attachments.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xl),
-              _buildSectionHeader(context, Icons.attachment_outlined, 'ANEXOS'),
+              AppFormSectionHeading(title: 'Anexos'),
               const SizedBox(height: AppSpacing.md),
               ...document.attachments.map(
                 (a) => _buildAttachmentItem(a, context, ref),
@@ -217,11 +209,7 @@ class DocumentDetailScreen extends ConsumerWidget {
             ],
             if (document.versions.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xl),
-              _buildSectionHeader(
-                context,
-                Icons.history_outlined,
-                'VERSÕES ANTERIORES',
-              ),
+              AppFormSectionHeading(title: 'Versões anteriores'),
               const SizedBox(height: AppSpacing.md),
               _buildVersionsList(context, document, viewModel, userId),
             ],
@@ -229,14 +217,6 @@ class DocumentDetailScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Widget _buildSectionHeader(
-    BuildContext context,
-    IconData icon,
-    String title,
-  ) {
-    return AppFormSectionHeading(title: title, icon: icon);
   }
 
   Widget _buildAttachmentItem(

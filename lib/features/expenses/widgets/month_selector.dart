@@ -56,7 +56,6 @@ class MonthSelector extends ConsumerWidget {
         horizontal: AppSpacing.sm,
         vertical: AppSpacing.xs,
       ),
-      decoration: AppSurfaces.panel(context),
       child: isAllPeriods
           ? InkWell(
               onTap: () => _showPicker(context),

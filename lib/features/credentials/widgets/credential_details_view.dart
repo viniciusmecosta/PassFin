@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_status_badge.dart';
@@ -76,9 +77,7 @@ class CredentialDetailsView extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           _buildDetailCard(
-            theme: theme,
-            title: 'IDENTIFICAÇÃO',
-            icon: Icons.badge_outlined,
+            title: 'Identificação',
             children: [
               _buildDetailRow(
                 context: context,
@@ -106,9 +105,7 @@ class CredentialDetailsView extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           _buildDetailCard(
-            theme: theme,
-            title: 'ACESSO',
-            icon: Icons.lock_outline,
+            title: 'Acesso',
             children: [
               if (decryptionError)
                 Padding(
@@ -223,9 +220,7 @@ class CredentialDetailsView extends StatelessWidget {
           if (hasComplements) ...[
             const SizedBox(height: AppSpacing.md),
             _buildDetailCard(
-              theme: theme,
-              title: 'COMPLEMENTOS',
-              icon: Icons.notes_outlined,
+              title: 'Complementos',
               children: [
                 if (email.trim().isNotEmpty) ...[
                   _buildDetailRow(
@@ -284,9 +279,7 @@ class CredentialDetailsView extends StatelessWidget {
   }
 
   Widget _buildDetailCard({
-    required ThemeData theme,
     required String title,
-    required IconData icon,
     required List<Widget> children,
   }) {
     return AppCard(
@@ -294,20 +287,7 @@ class CredentialDetailsView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: theme.colorScheme.primary),
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                title,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.primary,
-                  letterSpacing: 1.1,
-                ),
-              ),
-            ],
-          ),
+          AppFormSectionHeading(title: title),
           const SizedBox(height: AppSpacing.sm),
           ...children,
         ],

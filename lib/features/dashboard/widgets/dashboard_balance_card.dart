@@ -345,8 +345,7 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
   }
 }
 
-/// A continuous themed header with readable amounts and responsive metrics.
-/// The background matches the app bar, then deepens toward the lower edge.
+/// A continuous themed header, the only block of color on the dashboard.
 class _IntegratedSummary extends StatelessWidget {
   const _IntegratedSummary({
     required this.backgroundColor,
@@ -410,14 +409,7 @@ class _IntegratedSummary extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            backgroundColor,
-            Color.lerp(backgroundColor, Colors.black, 0.1)!,
-          ],
-        ),
+        color: backgroundColor,
       ),
       child: Material(
         color: Colors.transparent,
@@ -427,7 +419,7 @@ class _IntegratedSummary extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Wrap(
-                spacing: 12,
+                spacing: AppSpacing.xs,
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
@@ -437,20 +429,10 @@ class _IntegratedSummary extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: AppBorders.borderRadiusXL,
-                    ),
-                    child: Text(
-                      DateFormat('MMMM yyyy', 'pt_BR').format(DateTime.now()),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: Colors.white,
-                      ),
+                  Text(
+                    DateFormat('MMMM yyyy', 'pt_BR').format(DateTime.now()),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ),
                 ],

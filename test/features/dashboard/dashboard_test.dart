@@ -378,7 +378,6 @@ void main() {
       final card = tester.widget<BalanceCard>(find.byType(BalanceCard));
       final background = card.backgroundColor!;
       expect(card.foregroundColor, Colors.white);
-      expect(card.gradient, isNull);
       expect(
         AppContrast.ratio(Colors.white, background),
         greaterThanOrEqualTo(4.5),
@@ -526,9 +525,8 @@ void main() {
             ],
             child: MaterialApp(
               builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(2)),
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
                 child: child!,
               ),
               home: const Scaffold(

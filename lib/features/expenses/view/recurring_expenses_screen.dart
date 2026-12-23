@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,13 +61,12 @@ class RecurringExpensesScreen extends ConsumerWidget {
                 message: 'Nenhuma despesa recorrente encontrada.',
               ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: AppFab(
         onPressed: () => NavigationUtils.push(
           context,
           const AddEditRecurringExpenseScreen(),
         ),
-        label: const Text('Nova recorrência'),
-        icon: const Icon(Icons.add),
+        label: 'Nova recorrência',
       ),
     );
   }

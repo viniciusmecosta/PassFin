@@ -41,10 +41,7 @@ class CategoryForm extends ConsumerWidget {
       child: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          const AppFormSectionHeading(
-            title: 'Dados da categoria',
-            icon: Icons.category_outlined,
-          ),
+          const AppFormSectionHeading(title: 'Dados da categoria'),
           const SizedBox(height: AppSpacing.sm),
           AppTextField(
             controller: nameController,
@@ -57,10 +54,7 @@ class CategoryForm extends ConsumerWidget {
                 : null,
           ),
           const SizedBox(height: AppSpacing.md),
-          const AppFormSectionHeading(
-            title: 'Personalização',
-            icon: Icons.style_outlined,
-          ),
+          const AppFormSectionHeading(title: 'Personalização'),
           const SizedBox(height: AppSpacing.sm),
           Text(
             'Selecione uma cor para personalizar sua categoria:',

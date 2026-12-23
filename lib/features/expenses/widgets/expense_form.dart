@@ -1,5 +1,4 @@
 import 'package:passfin/app/utils/navigation_utils.dart';
-import 'package:passfin/core/design_system/surfaces/app_surfaces.dart';
 import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart';
 import 'package:material_ui/material_ui.dart';
@@ -139,7 +138,6 @@ class ExpenseForm extends ConsumerWidget {
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.lg,
       ),
-      decoration: AppSurfaces.panel(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -274,10 +272,8 @@ class ExpenseForm extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             _buildAmountWidget(context),
             const SizedBox(height: AppSpacing.md),
-            _buildSectionHeader(
-              context,
-              Icons.info_outline,
-              isIncome ? 'DADOS DA RECEITA' : 'DADOS DA DESPESA',
+            AppFormSectionHeading(
+              title: isIncome ? 'Dados da receita' : 'Dados da despesa',
             ),
             const SizedBox(height: AppSpacing.sm),
             if (!isIncome) ...[
@@ -412,11 +408,7 @@ class ExpenseForm extends ConsumerWidget {
             ),
             if (onInstallmentChanged != null) ...[
               const SizedBox(height: AppSpacing.md),
-              _buildSectionHeader(
-                context,
-                Icons.credit_card_outlined,
-                'PARCELAMENTO',
-              ),
+              AppFormSectionHeading(title: 'Parcelamento'),
               const SizedBox(height: AppSpacing.sm),
               AbsorbPointer(
                 absorbing: !isEditing,
@@ -461,13 +453,5 @@ class ExpenseForm extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Widget _buildSectionHeader(
-    BuildContext context,
-    IconData icon,
-    String title,
-  ) {
-    return AppFormSectionHeading(title: title, icon: icon);
   }
 }

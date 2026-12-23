@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
@@ -251,14 +252,13 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: AppFab(
         heroTag: 'fab_suppliers',
         onPressed: () {
           HapticFeedback.lightImpact();
           NavigationUtils.push(context, const AddSupplierScreen());
         },
-        icon: const Icon(Icons.add_rounded),
-        label: const Text("Novo Fornecedor"),
+        label: "Novo Fornecedor",
       ),
     );
 

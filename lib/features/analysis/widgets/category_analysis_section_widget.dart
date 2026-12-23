@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
-import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_section_header.dart';
@@ -96,13 +95,8 @@ class _CategoryAnalysisSectionWidgetState
         PieChartSectionData(
           color: color,
           value: val,
-          title: top5.length <= 4 ? '${g.percentage.toStringAsFixed(0)}%' : '',
-          radius: isTouched ? 65 : 55,
-          titleStyle: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: AppContrast.foregroundOn(color),
-          ),
+          title: '',
+          radius: isTouched ? 30 : 24,
           badgeWidget: isTouched
               ? _buildTouchBadge(g.categoryName, g.percentage)
               : null,
@@ -121,7 +115,7 @@ class _CategoryAnalysisSectionWidgetState
           color: othersColor,
           value: othersCents / 100.0,
           title: '',
-          radius: isTouched ? 65 : 55,
+          radius: isTouched ? 30 : 24,
           badgeWidget: isTouched
               ? _buildTouchBadge('Outras', othersPercentage)
               : null,
@@ -140,20 +134,6 @@ class _CategoryAnalysisSectionWidgetState
           AppSectionHeader(
             title: 'Composição de Gastos',
             subtitle: 'Distribuição por categoria',
-            action: hasMoreThan5
-                ? TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _isExpanded = !_isExpanded;
-                      });
-                    },
-                    child: Text(
-                      _isExpanded
-                          ? 'Mostrar top 5'
-                          : 'Ver todas (${groups.length})',
-                    ),
-                  )
-                : null,
           ),
           const SizedBox(height: AppSpacing.lg),
           SizedBox(
@@ -178,12 +158,12 @@ class _CategoryAnalysisSectionWidgetState
                       },
                     ),
                     sectionsSpace: 2,
-                    centerSpaceRadius: 50,
+                    centerSpaceRadius: 72,
                     sections: pieSections,
                   ),
                 ),
                 SizedBox(
-                  width: 88,
+                  width: 124,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Column(
@@ -198,8 +178,8 @@ class _CategoryAnalysisSectionWidgetState
                         Text(
                           currencyFormatter.format(totalValue),
                           style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.onSurface,
                           ),
                         ),
                       ],
@@ -241,6 +221,21 @@ class _CategoryAnalysisSectionWidgetState
                   .fold<int>(0, (s, g) => s + g.itemsCount),
               isHighlighted: top5.length == _touchedPieIndex,
               showDivider: false,
+            ),
+          if (hasMoreThan5)
+            Center(
+              child: TextButton(
+                onPressed: () {
+                  setState(() {
+                    _isExpanded = !_isExpanded;
+                  });
+                },
+                child: Text(
+                  _isExpanded
+                      ? 'Mostrar top 5'
+                      : 'Ver todas (${groups.length})',
+                ),
+              ),
             ),
         ],
       ),

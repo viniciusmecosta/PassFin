@@ -44,10 +44,6 @@ class CredentialForm extends ConsumerWidget {
     this.onChanged,
   });
 
-  Widget _sectionHeader(BuildContext context, String title, IconData icon) {
-    return AppFormSectionHeading(title: title, icon: icon);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -105,7 +101,7 @@ class CredentialForm extends ConsumerWidget {
                 ],
               ),
             const SizedBox(height: AppSpacing.md),
-            _sectionHeader(context, 'IDENTIFICAÇÃO', Icons.label_outline),
+            AppFormSectionHeading(title: 'Identificação'),
             const SizedBox(height: AppSpacing.sm),
             if (availableFolders.isNotEmpty) ...[
               DropdownButtonFormField<String?>(
@@ -143,7 +139,7 @@ class CredentialForm extends ConsumerWidget {
                   value!.isEmpty ? 'Informe o local ou serviço' : null,
             ),
             const SizedBox(height: AppSpacing.md),
-            _sectionHeader(context, 'ACESSO', Icons.key_outlined),
+            AppFormSectionHeading(title: 'Acesso'),
             const SizedBox(height: AppSpacing.sm),
             AppTextField(
               controller: loginController,
@@ -165,7 +161,7 @@ class CredentialForm extends ConsumerWidget {
               validator: (value) => value!.isEmpty ? 'Informe a senha' : null,
             ),
             const SizedBox(height: AppSpacing.md),
-            _sectionHeader(context, 'CONTATO', Icons.contacts_outlined),
+            AppFormSectionHeading(title: 'Contato'),
             const SizedBox(height: AppSpacing.sm),
             AppTextField(
               controller: emailController,
@@ -186,7 +182,7 @@ class CredentialForm extends ConsumerWidget {
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: AppSpacing.md),
-            _sectionHeader(context, 'EXTRAS', Icons.notes_outlined),
+            AppFormSectionHeading(title: 'Extras'),
             const SizedBox(height: AppSpacing.sm),
             AppTextField(
               controller: notesController,

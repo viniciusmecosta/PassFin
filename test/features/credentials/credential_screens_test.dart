@@ -372,7 +372,7 @@ void main() {
           .ancestor(of: find.text('Portal'), matching: find.byType(Container))
           .first,
     );
-    final color = (panel.decoration! as BoxDecoration).gradient!.colors.first;
+    final color = (panel.decoration! as BoxDecoration).color!;
     expect(color.computeLuminance(), greaterThan(0.7));
     expect(find.text('GERADO VIA PASSFIN'), findsOneWidget);
   });

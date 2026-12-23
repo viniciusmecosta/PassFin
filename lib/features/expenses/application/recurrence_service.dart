@@ -135,9 +135,7 @@ class RecurrenceService {
             );
             if (!commit.isCommitted) {
               return OperationResult.conflict(
-                message:
-                    commit.message ??
-                    'A regra mudou durante a geração. Atualize e tente novamente.',
+                message: commit.message ?? 'A regra mudou durante a geração. Atualize e tente novamente.',
                 affectedIds: [rule.id!],
               );
             }
@@ -172,7 +170,8 @@ class RecurrenceService {
       );
     } catch (e) {
       return OperationResult.failed(
-        safeError: 'Não foi possível gerar as despesas recorrentes. Tente novamente.',
+        safeError:
+            'Não foi possível gerar as despesas recorrentes. Tente novamente.',
       );
     }
   }

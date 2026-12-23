@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/security/vault_session.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
@@ -10,7 +11,6 @@ import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/app/widgets/animated_item_sliver.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/widgets/app_search_field.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -405,7 +405,7 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
             ),
           ),
         ),
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: AppFab(
           heroTag: 'fab_credentials',
           onPressed: () {
             if (!_ensureVaultReady()) return;
@@ -447,11 +447,7 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
               );
             }
           },
-          icon: const Icon(Icons.add),
-          label: const Text("Novo"),
-          shape: RoundedRectangleBorder(
-            borderRadius: AppBorders.borderRadiusXXL,
-          ),
+          label: "Novo",
         ),
       ),
     );

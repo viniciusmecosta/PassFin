@@ -1,3 +1,5 @@
+import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart' hide DateUtils;
 import 'package:flutter/services.dart';
@@ -11,7 +13,6 @@ import 'package:passfin/app/widgets/balance_card.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
-import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/design_system/widgets/app_search_field.dart';
@@ -218,9 +219,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final filledPrimary = AppContrast.primaryWithWhiteText(
-      theme.colorScheme.primary,
-    );
     final expenseViewModel = ref.watch(expenseViewModelProvider);
     final categoryViewModel = ref.watch(categoryViewModelProvider);
 
@@ -305,26 +303,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     ),
                     curve: AppAnimations.curve,
                     builder: (context, value, child) {
-                      final primaryHue = HSLColor.fromColor(
-                        theme.colorScheme.primary,
-                      ).hue;
-                      final isGreenish = primaryHue >= 70 && primaryHue <= 160;
-                      final isReddish = primaryHue >= 330 || primaryHue <= 20;
-                      final incomeIconColor = isGreenish
-                          ? Colors.white
-                          : AppContrast.accentOnSurface(
-                              Colors.greenAccent[400]!,
-                              filledPrimary,
-                              isDark: true,
-                            );
-                      final expenseIconColor = isReddish
-                          ? Colors.white
-                          : AppContrast.accentOnSurface(
-                              theme.colorScheme.error,
-                              filledPrimary,
-                              isDark: true,
-                            );
-
                       return BalanceCard(
                         title: isFiltered
                             ? (enableIncomes
@@ -335,8 +313,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                             ? 'Todo o período'
                             : formattedPeriod,
                         totalValue: value,
-                        backgroundColor: filledPrimary,
-                        foregroundColor: Colors.white,
+                        integrated: true,
                         isCompact: enableIncomes,
                         subtitle: enableIncomes
                             ? Padding(
@@ -352,7 +329,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                       children: [
                                         Icon(
                                           Icons.arrow_circle_up_rounded,
-                                          color: incomeIconColor,
+                                          color: AppSemanticColors.of(context)
+                                              .success,
                                           size: 18,
                                         ),
                                         const SizedBox(width: 6),
@@ -364,7 +342,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                               'Receitas: ${currencyFormatter.format(expenseViewModel.currentMonthIncomeTotal)}',
                                               style: theme.textTheme.bodyMedium
                                                   ?.copyWith(
-                                                    color: Colors.white,
+                                                    color: theme
+                                                        .colorScheme
+                                                        .onSurface,
                                                     fontWeight: FontWeight.w600,
                                                   ),
                                             ),
@@ -377,7 +357,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                       children: [
                                         Icon(
                                           Icons.arrow_circle_down_rounded,
-                                          color: expenseIconColor,
+                                          color: theme
+                                              .colorScheme
+                                              .onSurfaceVariant,
                                           size: 18,
                                         ),
                                         const SizedBox(width: 6),
@@ -389,7 +371,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                               'Despesas: ${currencyFormatter.format(expenseViewModel.currentMonthTotal)}',
                                               style: theme.textTheme.bodyMedium
                                                   ?.copyWith(
-                                                    color: Colors.white,
+                                                    color: theme
+                                                        .colorScheme
+                                                        .onSurface,
                                                     fontWeight: FontWeight.w600,
                                                   ),
                                             ),
@@ -663,16 +647,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           ),
         ),
         body: SafeArea(child: body),
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: AppFab(
           heroTag: 'fab_expenses',
           onPressed: () {
             HapticFeedback.lightImpact();
             NavigationUtils.push(context, const AddExpenseScreen());
           },
-          icon: const Icon(Icons.add_rounded),
-          label: Text(enableIncomes ? "Novo Lançamento" : "Nova Despesa"),
-          backgroundColor: filledPrimary,
-          foregroundColor: Colors.white,
+          label: enableIncomes ? "Novo Lançamento" : "Nova Despesa",
         ),
       ),
     );

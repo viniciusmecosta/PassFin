@@ -85,7 +85,6 @@ class DashboardSkeleton extends ConsumerWidget {
           borderRadius: integrated && isBalance
               ? AppBorders.borderRadiusVerticalXL
               : AppBorders.borderRadiusL,
-          border: Border.all(color: colors.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

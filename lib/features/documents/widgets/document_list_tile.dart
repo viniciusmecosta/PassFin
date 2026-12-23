@@ -1,9 +1,8 @@
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_status_badge.dart';
 import 'package:passfin/core/models/document_model.dart';
 import 'package:passfin/features/documents/view/document_detail_screen.dart';
@@ -19,11 +18,10 @@ class DocumentListTile extends ConsumerWidget {
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 17;
     const principalBadge = AppStatusBadge(
       label: 'Principal',
-      variant: AppBadgeVariant.info,
+      variant: AppBadgeVariant.neutral,
     );
 
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    return AppListRow(
       onTap: () {
         NavigationUtils.push(context, DocumentDetailScreen(document: doc));
       },
@@ -32,12 +30,10 @@ class DocumentListTile extends ConsumerWidget {
         children: [
           CircleAvatar(
             radius: 24,
-            backgroundColor: theme.colorScheme.primary.withAlpha(
-              (255 * 0.1).round(),
-            ),
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
             child: Icon(
               Icons.description_outlined,
-              color: theme.colorScheme.primary,
+              color: theme.colorScheme.onSurfaceVariant,
               size: 24,
             ),
           ),
@@ -50,14 +46,13 @@ class DocumentListTile extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: AutoSizeText(
+                      child: Text(
                         doc.documentName,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: theme.colorScheme.onSurface,
                         ),
-                        maxLines: 1,
-                        minFontSize: 14,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),

@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
@@ -408,11 +409,7 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
             ),
       floatingActionButton: userId == null || _showArchived
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _editGoal(userId),
-              icon: const Icon(Icons.add),
-              label: const Text('Nova meta'),
-            ),
+          : AppFab(onPressed: () => _editGoal(userId), label: 'Nova meta'),
     );
   }
 }

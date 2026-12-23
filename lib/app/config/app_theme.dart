@@ -267,15 +267,7 @@ class AppTheme {
         elevation: 0,
         shadowColor: primaryColor.withValues(alpha: 0.08),
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppBorders.borderRadiusL,
-          side: BorderSide(
-            color: isDark
-                ? onSurfaceColor.withValues(alpha: 0.08)
-                : onSurfaceColor.withValues(alpha: 0.06),
-            width: 1,
-          ),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusL),
         color: surfaceColor,
         margin: EdgeInsets.zero,
       ),

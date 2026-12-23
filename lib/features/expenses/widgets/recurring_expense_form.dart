@@ -1,6 +1,5 @@
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/utils/app_animations.dart';
-import 'package:passfin/core/design_system/surfaces/app_surfaces.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/money/brl_input_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,7 +54,6 @@ class RecurringExpenseForm extends ConsumerWidget {
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.lg,
       ),
-      decoration: AppSurfaces.panel(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -126,10 +124,7 @@ class RecurringExpenseForm extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             _buildAmountWidget(context),
             const SizedBox(height: AppSpacing.md),
-            const AppFormSectionHeading(
-              icon: Icons.info_outline,
-              title: 'DADOS DA DESPESA',
-            ),
+            const AppFormSectionHeading(title: 'Dados da despesa'),
             const SizedBox(height: AppSpacing.sm),
             ValueListenableBuilder<ExpenseCategory?>(
               valueListenable: selectedCategory,
@@ -234,10 +229,7 @@ class RecurringExpenseForm extends ConsumerWidget {
               },
             ),
             const SizedBox(height: AppSpacing.md),
-            const AppFormSectionHeading(
-              icon: Icons.repeat_outlined,
-              title: 'RECORRÊNCIA',
-            ),
+            const AppFormSectionHeading(title: 'Recorrência'),
             const SizedBox(height: AppSpacing.sm),
             _buildFrequencySelector(context),
             ValueListenableBuilder<RecurrenceFrequency>(

@@ -100,7 +100,8 @@ class RecurrenceDeletionService {
       );
     } catch (e) {
       return OperationResult.failed(
-        safeError: 'Não foi possível excluir a regra recorrente. Tente novamente.',
+        safeError:
+            'Não foi possível excluir a regra recorrente. Tente novamente.',
       );
     }
   }
@@ -121,7 +122,8 @@ class RecurrenceDeletionService {
       );
     } catch (e) {
       return OperationResult.failed(
-        safeError: 'Não foi possível restaurar a regra recorrente. Tente novamente.',
+        safeError:
+            'Não foi possível restaurar a regra recorrente. Tente novamente.',
       );
     }
   }

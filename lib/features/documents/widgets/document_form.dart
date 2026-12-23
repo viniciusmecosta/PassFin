@@ -72,10 +72,7 @@ class _DocumentFormState extends ConsumerState<DocumentForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AppFormSectionHeading(
-              title: 'Informações principais',
-              icon: Icons.description_outlined,
-            ),
+            const AppFormSectionHeading(title: 'Informações principais'),
             const SizedBox(height: AppSpacing.sm),
             _pairedFields(
               AppTextField(
@@ -97,10 +94,7 @@ class _DocumentFormState extends ConsumerState<DocumentForm> {
               _buildDatePicker(context, 'Validade', widget.expiryDate),
             ),
             const SizedBox(height: AppSpacing.md),
-            const AppFormSectionHeading(
-              title: 'Campos adicionais',
-              icon: Icons.list_alt_outlined,
-            ),
+            const AppFormSectionHeading(title: 'Campos adicionais'),
             const SizedBox(height: AppSpacing.sm),
             ..._buildAdditionalFields(theme),
             Align(
@@ -120,10 +114,7 @@ class _DocumentFormState extends ConsumerState<DocumentForm> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            const AppFormSectionHeading(
-              title: 'Anexos',
-              icon: Icons.attach_file_outlined,
-            ),
+            const AppFormSectionHeading(title: 'Anexos'),
             ..._buildAttachments(context),
             if (viewModel.isUploading)
               Padding(

@@ -1,10 +1,10 @@
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/models/folder_model.dart';
 
 class FolderListTile extends ConsumerWidget {
@@ -21,8 +21,7 @@ class FolderListTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    return AppListRow(
       onTap: onTap,
       child: Row(
         children: [
@@ -32,14 +31,14 @@ class FolderListTile extends ConsumerWidget {
             decoration: BoxDecoration(
               color: folder.color != null
                   ? Color(int.parse(folder.color!))
-                  : Theme.of(context).colorScheme.primaryContainer,
+                  : Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: AppBorders.borderRadiusM,
             ),
             child: Icon(
               Icons.folder,
               color: folder.color != null
                   ? AppContrast.foregroundOn(Color(int.parse(folder.color!)))
-                  : Theme.of(context).colorScheme.onPrimaryContainer,
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -61,7 +60,10 @@ class FolderListTile extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       ListTile(
-                        leading: const Icon(Icons.delete, color: Colors.red),
+                        leading: Icon(
+                          Icons.delete_outline,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                         title: const Text('Excluir Pasta'),
                         subtitle: const Text(
                           'As credenciais voltarão para a tela principal',

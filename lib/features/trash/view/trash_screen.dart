@@ -1,5 +1,5 @@
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/utils/app_animations.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -126,11 +126,10 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
                       child: ListView.separated(
                         padding: const EdgeInsets.all(AppSpacing.md),
                         itemCount: items.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppSpacing.sm),
+                        separatorBuilder: (_, _) => const SizedBox.shrink(),
                         itemBuilder: (context, index) {
                           final entry = items[index];
-                          return AppCard(
+                          return AppListRow(
                             padding: EdgeInsets.zero,
                             child: ListTile(
                               title: Text(entry.title),

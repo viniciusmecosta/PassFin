@@ -5,10 +5,8 @@ import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/features/analysis/view/analysis_screen.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
-import 'package:passfin/features/dashboard/viewmodel/dashboard_viewmodel.dart';
 import 'package:passfin/features/expenses/view/add_expense_screen.dart';
 
 class QuickActionsSection extends ConsumerWidget {
@@ -18,8 +16,6 @@ class QuickActionsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final viewModel = ref.watch(dashboardViewModelProvider);
     final authViewModel = ref.watch(authViewModelProvider);
     final navigationViewModel = ref.read(navigationViewModelProvider);
 
@@ -33,34 +29,26 @@ class QuickActionsSection extends ConsumerWidget {
       'expense': _QuickActionItem(
         title: enableIncomes ? 'Novo lançamento' : 'Nova despesa',
         compactTitle: enableIncomes ? 'Lançar' : 'Despesa',
-        subtitle: 'Registrar valor',
         icon: Icons.add_circle_outline_rounded,
-        color: theme.colorScheme.primary,
         onTap: () => NavigationUtils.push(context, const AddExpenseScreen()),
       ),
       'credentials': _QuickActionItem(
         title: 'Credenciais',
         compactTitle: 'Cofre',
-        subtitle: '${viewModel.credentialCount} salvas',
         icon: Icons.key_rounded,
-        color: theme.colorScheme.primary,
         onTap: () => navigationViewModel.navigateTo(AppDestination.credentials),
       ),
       'analysis': _QuickActionItem(
         title: 'Análise',
         compactTitle: 'Análise',
-        subtitle: 'Ver relatórios',
         icon: Icons.bar_chart_rounded,
-        color: theme.colorScheme.primary,
         onTap: () => NavigationUtils.push(context, const AnalysisScreen()),
       ),
       if (enableSuppliers)
         'suppliers': _QuickActionItem(
           title: 'Fornecedores',
-          compactTitle: 'Fornecedores',
-          subtitle: 'Gerenciar',
+          compactTitle: 'Fornec.',
           icon: Icons.store_rounded,
-          color: theme.colorScheme.primary,
           onTap: () => navigationViewModel.navigateTo(AppDestination.suppliers),
         ),
     };
@@ -73,89 +61,91 @@ class QuickActionsSection extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
-        final crossAxisCount = largeText
+        final columns = largeText
             ? (constraints.maxWidth < 360 ? 1 : 2)
-            : actions.length == 3
-            ? 3
-            : (constraints.maxWidth < 450 ? 2 : 4);
+            : actions.length;
         final itemWidth =
-            (constraints.maxWidth - (crossAxisCount - 1) * AppSpacing.md) /
-            crossAxisCount;
+            (constraints.maxWidth - (columns - 1) * AppSpacing.xs) / columns;
 
         return Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          children: actions.map((action) {
-            return SizedBox(
-              width: itemWidth,
-              child: _buildQuickActionCard(
-                context,
-                action: action,
-                compact: crossAxisCount == 3,
-                useCompactLabel:
-                    crossAxisCount == 3 && constraints.maxWidth < 390,
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            for (final action in actions)
+              SizedBox(
+                width: itemWidth,
+                child: _QuickActionButton(
+                  action: action,
+                  horizontal: largeText,
+                  useCompactLabel: itemWidth < 112,
+                ),
               ),
-            );
-          }).toList(),
+          ],
         );
       },
     );
   }
+}
 
-  Widget _buildQuickActionCard(
-    BuildContext context, {
-    required _QuickActionItem action,
-    required bool compact,
-    required bool useCompactLabel,
-  }) {
+class _QuickActionButton extends StatelessWidget {
+  final _QuickActionItem action;
+  final bool horizontal;
+  final bool useCompactLabel;
+
+  const _QuickActionButton({
+    required this.action,
+    required this.horizontal,
+    required this.useCompactLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    return AppCard(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? AppSpacing.xs : AppSpacing.md,
-        vertical: compact ? AppSpacing.sm : AppSpacing.md,
+    final icon = Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        shape: BoxShape.circle,
       ),
+      child: Icon(action.icon, color: theme.colorScheme.primary, size: 22),
+    );
+    final label = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: horizontal ? Alignment.centerLeft : Alignment.center,
+      child: Text(
+        useCompactLabel ? action.compactTitle : action.title,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSurface,
+        ),
+      ),
+    );
+
+    return Semantics(
+      button: true,
+      label: '${action.title}, atalho',
       onTap: action.onTap,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: compact ? 60 : 80),
-        child: Column(
-          crossAxisAlignment: compact
-              ? CrossAxisAlignment.center
-              : CrossAxisAlignment.start,
-          mainAxisAlignment: compact
-              ? MainAxisAlignment.center
-              : MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              padding: EdgeInsets.all(compact ? AppSpacing.xs : AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: action.color.withAlpha((255 * 0.12).round()),
-                borderRadius: AppBorders.borderRadiusM,
-              ),
-              child: Icon(action.icon, color: action.color, size: 20),
-            ),
-            SizedBox(height: compact ? AppSpacing.xs : AppSpacing.sm),
-            Text(
-              useCompactLabel ? action.compactTitle : action.title,
-              textAlign: compact ? TextAlign.center : TextAlign.start,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            if (!compact)
-              Text(
-                action.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontSize: 12,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: action.onTap,
+        borderRadius: AppBorders.borderRadiusM,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: horizontal
+              ? Row(
+                  children: [
+                    icon,
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: label),
+                  ],
+                )
+              : Column(
+                  children: [
+                    icon,
+                    const SizedBox(height: AppSpacing.xs),
+                    label,
+                  ],
                 ),
-              ),
-          ],
         ),
       ),
     );
@@ -165,17 +155,13 @@ class QuickActionsSection extends ConsumerWidget {
 class _QuickActionItem {
   final String title;
   final String compactTitle;
-  final String subtitle;
   final IconData icon;
-  final Color color;
   final VoidCallback onTap;
 
   const _QuickActionItem({
     required this.title,
     required this.compactTitle,
-    required this.subtitle,
     required this.icon,
-    required this.color,
     required this.onTap,
   });
 }

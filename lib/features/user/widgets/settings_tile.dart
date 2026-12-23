@@ -26,25 +26,19 @@ class SettingsTile extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return ListTile(
-      leading: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: (iconColor ?? theme.colorScheme.primary).withValues(
-            alpha: 0.1,
-          ),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Icon(icon, color: iconColor ?? theme.colorScheme.primary),
+      leading: Icon(
+        icon,
+        color: iconColor ?? theme.colorScheme.onSurfaceVariant,
       ),
       title: Text(
         title,
         style: textColor != null
             ? theme.textTheme.titleMedium?.copyWith(
                 color: textColor,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               )
             : theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
       ),
       subtitle: subtitle != null
@@ -52,7 +46,7 @@ class SettingsTile extends ConsumerWidget {
           : null,
       trailing: trailing ?? const Icon(Icons.chevron_right, size: 20),
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     );
   }
 }
@@ -80,20 +74,14 @@ class SettingsSwitchTile extends StatelessWidget {
     final theme = Theme.of(context);
 
     return SwitchListTile(
-      secondary: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: (iconColor ?? theme.colorScheme.primary).withValues(
-            alpha: 0.1,
-          ),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Icon(icon, color: iconColor ?? theme.colorScheme.primary),
+      secondary: Icon(
+        icon,
+        color: iconColor ?? theme.colorScheme.onSurfaceVariant,
       ),
       title: Text(
         title,
         style: theme.textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
       ),
       subtitle: subtitle != null
@@ -103,7 +91,7 @@ class SettingsSwitchTile extends StatelessWidget {
       activeTrackColor: theme.colorScheme.primary,
       activeThumbColor: theme.colorScheme.onPrimary,
       onChanged: onChanged,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     );
   }
 }

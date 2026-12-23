@@ -1,5 +1,5 @@
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -218,14 +218,13 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       )
                     : ListView.separated(
                         itemCount: visible.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppSpacing.xs),
+                        separatorBuilder: (_, _) => const SizedBox.shrink(),
                         itemBuilder: (context, index) {
                           final result = visible[index];
                           final isFavorite = favoriteIds.contains(
                             result.favoriteId,
                           );
-                          return AppCard(
+                          return AppListRow(
                             padding: EdgeInsets.zero,
                             child: ListTile(
                               leading: Icon(switch (result.kind) {

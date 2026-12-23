@@ -127,28 +127,25 @@ void main() {
       expect(userDefault.effectiveProtectScreenCapture, isTrue);
     });
 
-    test(
-      'effectiveProtectScreenCapture prioritizes explicit protectScreenCapture value',
-      () {
-        final lockedButNoCapture = User(
-          id: 'u1',
-          name: 'User 1',
-          email: 'u1@test.com',
-          appLocked: true,
-          protectScreenCapture: false,
-        );
-        expect(lockedButNoCapture.effectiveProtectScreenCapture, isFalse);
+    test('effectiveProtectScreenCapture prioritizes explicit protectScreenCapture value', () {
+      final lockedButNoCapture = User(
+        id: 'u1',
+        name: 'User 1',
+        email: 'u1@test.com',
+        appLocked: true,
+        protectScreenCapture: false,
+      );
+      expect(lockedButNoCapture.effectiveProtectScreenCapture, isFalse);
 
-        final unlockedWithCapture = User(
-          id: 'u2',
-          name: 'User 2',
-          email: 'u2@test.com',
-          appLocked: false,
-          protectScreenCapture: true,
-        );
-        expect(unlockedWithCapture.effectiveProtectScreenCapture, isTrue);
-      },
-    );
+      final unlockedWithCapture = User(
+        id: 'u2',
+        name: 'User 2',
+        email: 'u2@test.com',
+        appLocked: false,
+        protectScreenCapture: true,
+      );
+      expect(unlockedWithCapture.effectiveProtectScreenCapture, isTrue);
+    });
 
     test(
       'copyWith handles protectScreenCapture and clearProtectScreenCapture',
@@ -187,30 +184,27 @@ void main() {
   });
 
   group('AuthViewModel independent preference updating', () {
-    test(
-      'updating appLocked when protectScreenCapture is null materializes prior effective value',
-      () async {
-        final mockRepo = MockAuthRepository();
-        final initialUser = User(
-          id: 'u1',
-          name: 'User 1',
-          email: 'u1@test.com',
-          appLocked: true,
-          protectScreenCapture: null,
-        );
-        final vm = TestAuthViewModel(
-          mockRepo: mockRepo,
-          initialUser: initialUser,
-        );
+    test('updating appLocked when protectScreenCapture is null materializes prior effective value', () async {
+      final mockRepo = MockAuthRepository();
+      final initialUser = User(
+        id: 'u1',
+        name: 'User 1',
+        email: 'u1@test.com',
+        appLocked: true,
+        protectScreenCapture: null,
+      );
+      final vm = TestAuthViewModel(
+        mockRepo: mockRepo,
+        initialUser: initialUser,
+      );
 
-        await vm.updateUser(name: 'User 1', appLocked: false);
+      await vm.updateUser(name: 'User 1', appLocked: false);
 
-        expect(mockRepo.lastUpdatedUser, isNotNull);
-        expect(mockRepo.lastUpdatedUser!.appLocked, isFalse);
-        expect(mockRepo.lastUpdatedUser!.protectScreenCapture, isTrue);
-        expect(mockRepo.lastUpdatedUser!.effectiveProtectScreenCapture, isTrue);
-      },
-    );
+      expect(mockRepo.lastUpdatedUser, isNotNull);
+      expect(mockRepo.lastUpdatedUser!.appLocked, isFalse);
+      expect(mockRepo.lastUpdatedUser!.protectScreenCapture, isTrue);
+      expect(mockRepo.lastUpdatedUser!.effectiveProtectScreenCapture, isTrue);
+    });
 
     test(
       'explicitly updating protectScreenCapture updates independently',
@@ -258,61 +252,58 @@ void main() {
       vm.dispose();
     });
 
-    test(
-      'filteredSuppliers filters by name, rep, phone, and email case-insensitively',
-      () {
-        final vm = SupplierViewModel(repository: MockSupplierRepository());
-        final suppliers = [
-          Supplier(
-            id: '1',
-            name: 'Supermercado Central',
-            representativeName: 'Carlos Silva',
-            phoneNumber: '11999998888',
-            email: 'contato@central.com',
-          ),
-          Supplier(
-            id: '2',
-            name: 'Auto Peças Silva',
-            representativeName: 'Marcos Oliveira',
-            phoneNumber: '21988887777',
-            email: 'pecas@silva.com',
-          ),
-          Supplier(
-            id: '3',
-            name: 'Farmácia Popular',
-            representativeName: 'Juliana Costa',
-            phoneNumber: '31977776666',
-            email: 'contato@farmacia.com',
-          ),
-        ];
+    test('filteredSuppliers filters by name, rep, phone, and email case-insensitively', () {
+      final vm = SupplierViewModel(repository: MockSupplierRepository());
+      final suppliers = [
+        Supplier(
+          id: '1',
+          name: 'Supermercado Central',
+          representativeName: 'Carlos Silva',
+          phoneNumber: '11999998888',
+          email: 'contato@central.com',
+        ),
+        Supplier(
+          id: '2',
+          name: 'Auto Peças Silva',
+          representativeName: 'Marcos Oliveira',
+          phoneNumber: '21988887777',
+          email: 'pecas@silva.com',
+        ),
+        Supplier(
+          id: '3',
+          name: 'Farmácia Popular',
+          representativeName: 'Juliana Costa',
+          phoneNumber: '31977776666',
+          email: 'contato@farmacia.com',
+        ),
+      ];
 
-        vm.setSuppliersForTesting(suppliers);
+      vm.setSuppliersForTesting(suppliers);
 
-        expect(vm.filteredSuppliers.length, 3);
+      expect(vm.filteredSuppliers.length, 3);
 
-        vm.setSearchQuery('central');
-        expect(vm.filteredSuppliers.length, 1);
-        expect(vm.filteredSuppliers.first.name, 'Supermercado Central');
+      vm.setSearchQuery('central');
+      expect(vm.filteredSuppliers.length, 1);
+      expect(vm.filteredSuppliers.first.name, 'Supermercado Central');
 
-        vm.setSearchQuery('silva');
-        expect(vm.filteredSuppliers.length, 2);
+      vm.setSearchQuery('silva');
+      expect(vm.filteredSuppliers.length, 2);
 
-        vm.setSearchQuery('97777');
-        expect(vm.filteredSuppliers.length, 1);
-        expect(vm.filteredSuppliers.first.name, 'Farmácia Popular');
+      vm.setSearchQuery('97777');
+      expect(vm.filteredSuppliers.length, 1);
+      expect(vm.filteredSuppliers.first.name, 'Farmácia Popular');
 
-        vm.setSearchQuery('pecas@');
-        expect(vm.filteredSuppliers.length, 1);
-        expect(vm.filteredSuppliers.first.name, 'Auto Peças Silva');
+      vm.setSearchQuery('pecas@');
+      expect(vm.filteredSuppliers.length, 1);
+      expect(vm.filteredSuppliers.first.name, 'Auto Peças Silva');
 
-        vm.setSearchQuery(' FARMACIA  popular ');
-        expect(vm.filteredSuppliers.length, 1);
-        expect(vm.filteredSuppliers.first.name, 'Farmácia Popular');
+      vm.setSearchQuery(' FARMACIA  popular ');
+      expect(vm.filteredSuppliers.length, 1);
+      expect(vm.filteredSuppliers.first.name, 'Farmácia Popular');
 
-        vm.setSearchQuery('inexistente');
-        expect(vm.filteredSuppliers, isEmpty);
-      },
-    );
+      vm.setSearchQuery('inexistente');
+      expect(vm.filteredSuppliers, isEmpty);
+    });
   });
 
   group('SuppliersScreen search interaction widgets', () {
@@ -408,12 +399,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('CONTA'), findsOneWidget);
-        expect(find.text('APARÊNCIA'), findsOneWidget);
-        expect(find.text('RECURSOS'), findsOneWidget);
-        expect(find.text('SEGURANÇA E PRIVACIDADE'), findsOneWidget);
-        expect(find.text('DADOS E RECUPERAÇÃO'), findsOneWidget);
-        expect(find.text('SESSÃO'), findsOneWidget);
+        expect(find.text('Conta'), findsOneWidget);
+        expect(find.text('Aparência'), findsOneWidget);
+        expect(find.text('Recursos'), findsOneWidget);
+        expect(find.text('Segurança e privacidade'), findsOneWidget);
+        expect(find.text('Dados e recuperação'), findsOneWidget);
+        expect(find.text('Sessão'), findsOneWidget);
         expect(find.text('Personalizar painel'), findsOneWidget);
         expect(find.text('Backup'), findsOneWidget);
         expect(find.text('Criar backup manual'), findsNothing);

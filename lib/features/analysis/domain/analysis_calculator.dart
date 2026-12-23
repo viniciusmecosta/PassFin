@@ -2,11 +2,11 @@ import 'package:intl/intl.dart';
 import 'package:passfin/core/models/expense_category_model.dart';
 import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/money/money.dart';
+
 import 'analysis_query.dart';
 import 'analysis_snapshot.dart';
 
 class AnalysisCalculator {
-
   static AnalysisSnapshot calculate({
     required AnalysisQuery query,
     required List<Expense> expenses,
@@ -122,7 +122,8 @@ class AnalysisCalculator {
         ? monthlySeries.length
         : 1;
 
-    final averageMonthlyExpenseCents = (totalExpenseMinor / calendarMonthsCount).round();
+    final averageMonthlyExpenseCents = (totalExpenseMinor / calendarMonthsCount)
+        .round();
     final averageMonthlyExpense = Money.fromCents(averageMonthlyExpenseCents);
 
     return AnalysisSnapshot(
@@ -150,7 +151,9 @@ class AnalysisCalculator {
   }) {
     final start = query.range.startInclusive;
 
-    final endInclusive = query.range.endExclusive.subtract(const Duration(milliseconds: 1));
+    final endInclusive = query.range.endExclusive.subtract(
+      const Duration(milliseconds: 1),
+    );
 
     int currentYear = start.year;
     int currentMonth = start.month;

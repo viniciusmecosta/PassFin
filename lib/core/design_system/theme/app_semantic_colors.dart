@@ -31,6 +31,14 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.onInfoContainer,
   });
 
+  static AppSemanticColors of(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.extension<AppSemanticColors>() ??
+        (theme.brightness == Brightness.dark
+            ? AppSemanticColors.dark()
+            : AppSemanticColors.light());
+  }
+
   factory AppSemanticColors.light() {
     return const AppSemanticColors(
       success: AppColors.success,

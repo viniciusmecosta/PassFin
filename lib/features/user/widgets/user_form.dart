@@ -34,10 +34,10 @@ class UserForm extends ConsumerStatefulWidget {
 }
 
 class _UserFormState extends ConsumerState<UserForm> {
-  Widget _sectionHeader(BuildContext context, String label, IconData icon) {
+  Widget _sectionHeader(String label) {
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.sm),
-      child: AppFormSectionHeading(title: label, icon: icon),
+      child: AppFormSectionHeading(title: label),
     );
   }
 
@@ -70,11 +70,7 @@ class _UserFormState extends ConsumerState<UserForm> {
                   ),
                 ),
               ),
-            _sectionHeader(
-              context,
-              'Informações pessoais',
-              Icons.person_outline,
-            ),
+            _sectionHeader('Informações pessoais'),
             AppTextField(
               controller: widget.nameController,
               label: 'Nome completo *',
@@ -94,7 +90,7 @@ class _UserFormState extends ConsumerState<UserForm> {
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.done,
             ),
-            _sectionHeader(context, 'Segurança', Icons.lock_outline),
+            _sectionHeader('Segurança'),
             Theme(
               data: theme.copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(

@@ -264,8 +264,7 @@ class _VaultMigrationScreenState extends ConsumerState<VaultMigrationScreen>
                           decoration: InputDecoration(
                             labelText: 'Chave legada',
                             errorMaxLines: 3,
-                            helperText:
-                                'Somente o valor da chave: 32 caracteres. Espaços nas bordas serão removidos.',
+                            helperText: 'Somente o valor da chave: 32 caracteres. Espaços nas bordas serão removidos.',
                             helperMaxLines: 3,
                             suffixIcon: IconButton(
                               tooltip: _showKey

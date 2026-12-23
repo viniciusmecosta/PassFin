@@ -33,10 +33,6 @@ class SupplierForm extends ConsumerWidget {
     this.isEditing = false,
   });
 
-  Widget _sectionHeader(BuildContext context, String title, IconData icon) {
-    return AppFormSectionHeading(title: title, icon: icon);
-  }
-
   Widget _fieldPair(Widget first, Widget second) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -129,7 +125,7 @@ class SupplierForm extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          _sectionHeader(context, 'IDENTIFICAÇÃO', Icons.store_outlined),
+          AppFormSectionHeading(title: 'Identificação'),
           const SizedBox(height: AppSpacing.sm),
           _fieldPair(
             AppTextField(
@@ -153,7 +149,7 @@ class SupplierForm extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          _sectionHeader(context, 'CONTATO', Icons.contacts_outlined),
+          AppFormSectionHeading(title: 'Contato'),
           const SizedBox(height: AppSpacing.sm),
           _fieldPair(
             AppTextField(
@@ -194,7 +190,7 @@ class SupplierForm extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          _sectionHeader(context, 'EXTRAS', Icons.notes_outlined),
+          AppFormSectionHeading(title: 'Extras'),
           const SizedBox(height: AppSpacing.sm),
           AppTextField(
             controller: notesController,

@@ -217,9 +217,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   maxWidth: 1200,
                   child: CustomScrollView(
                     controller: _scrollController,
-                    scrollBehavior: ScrollConfiguration.of(
-                      context,
-                    ).copyWith(overscroll: false),
+                    scrollBehavior: ScrollConfiguration.of(context)
+                        .copyWith(overscroll: false),
                     physics: const ClampingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),
                     ),
@@ -253,7 +252,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.md,
-                          AppSpacing.sm,
+                          AppSpacing.md,
                           AppSpacing.md,
                           AppSpacing.xl,
                         ),
@@ -266,7 +265,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                   : constraints.maxWidth;
                               return Wrap(
                                 spacing: AppSpacing.lg,
-                                runSpacing: AppSpacing.md,
+                                runSpacing: AppSpacing.lg,
                                 children: [
                                   for (
                                     var index = 0;
