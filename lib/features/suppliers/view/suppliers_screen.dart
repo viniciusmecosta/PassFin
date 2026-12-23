@@ -9,7 +9,6 @@ import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/design_system/widgets/app_search_field.dart';
@@ -260,8 +259,6 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
         },
         icon: const Icon(Icons.add_rounded),
         label: const Text("Novo Fornecedor"),
-        shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusL),
-        elevation: 0,
       ),
     );
 

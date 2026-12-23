@@ -283,11 +283,13 @@ class _AddEditRecurringExpenseScreenState
     final deletedExpense = widget.expense!;
 
     try {
-      final snapshot = await viewModel.deleteRecurringExpense(
+      final deletion = viewModel.deleteRecurringExpense(
         userId,
         deletedExpense.id!,
         deleteMode: result,
       );
+      final confirmed = result != 0 || await confirmOrQueue(deletion);
+      final snapshot = confirmed ? await deletion : null;
       if (!currentContext.mounted) return;
       SnackbarService.showUndoSnackbar(
         currentContext,
@@ -403,9 +405,9 @@ class _AddEditRecurringExpenseScreenState
     return ListenableBuilder(
       listenable: _fields,
       builder: (context, child) => PopScope(
-        canPop: _values == _initialValues,
+        canPop: !_isSaving && !_isDeleting && _values == _initialValues,
         onPopInvokedWithResult: (didPop, result) async {
-          if (didPop) return;
+          if (didPop || _isSaving || _isDeleting) return;
           if (await confirmDiscardChanges(context) && context.mounted) {
             Navigator.of(context).pop(result);
           }

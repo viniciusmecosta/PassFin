@@ -134,10 +134,9 @@ class _ExpenseSyncIndicatorState extends State<ExpenseSyncIndicator> {
                 IconButton(
                   tooltip: 'Tentar sincronizar novamente',
                   onPressed: widget.onRetry,
-                  visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints(
-                    minWidth: 40,
-                    minHeight: 40,
+                    minWidth: 48,
+                    minHeight: 48,
                   ),
                   icon: Icon(
                     Icons.refresh_rounded,

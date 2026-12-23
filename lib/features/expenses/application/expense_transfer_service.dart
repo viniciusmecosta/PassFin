@@ -97,11 +97,13 @@ class ExpenseTransferService {
     BuildContext? context,
     String? rawCsvContent,
     String? fileName,
+    VoidCallback? onFilePicked,
   }) async {
     String? content = rawCsvContent;
     String name = fileName ?? 'expenses.csv';
     if (content == null) {
       final file = await csvService.pickCsvFile();
+      onFilePicked?.call();
       if (file == null) return 0;
       name = file.path.split('/').last;
       content = await file.readAsString();

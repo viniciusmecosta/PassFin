@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/colors/app_colors.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -157,9 +158,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
 
     return PopScope(
-      canPop: !_hasUnsavedChanges,
+      canPop: !_isSaving && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
+        if (didPop || _isSaving) return;
         final shouldPop = await confirmDiscardChanges(context);
         if (shouldPop) {
           if (context.mounted) {
@@ -252,7 +253,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                           ],
                           selected: {_isIncome},
                           onSelectionChanged: (selection) {
-                            setState(() => _isIncome = selection.single);
+                            setState(() {
+                              _isIncome = selection.single;
+                              _hasUnsavedChanges = true;
+                            });
                           },
                         ),
                       ),
@@ -262,7 +266,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               label: _isIncome ? 'Salvar Receita' : 'Salvar Despesa',
               onPressed: _submit,
               isLoading: _isSaving,
-              backgroundColor: _isIncome ? Colors.green[700] : null,
+              backgroundColor: _isIncome ? AppColors.success : null,
               foregroundColor: _isIncome ? Colors.white : null,
             ),
           ),

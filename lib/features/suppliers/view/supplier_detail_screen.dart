@@ -63,7 +63,14 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
   }
 
   void _markChanged() {
-    if (_isEditing && !_hasUnsavedChanges) {
+    final changed =
+        _nameController.text != widget.supplier.name ||
+        _repNameController.text != (widget.supplier.representativeName ?? '') ||
+        _emailController.text != (widget.supplier.email ?? '') ||
+        _phoneController.text !=
+            formatPhone(widget.supplier.phoneNumber ?? '') ||
+        _notesController.text != (widget.supplier.notes ?? '');
+    if (_isEditing && changed && !_hasUnsavedChanges) {
       setState(() => _hasUnsavedChanges = true);
     }
   }
@@ -176,9 +183,9 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return PopScope(
-      canPop: !_hasUnsavedChanges,
+      canPop: !_isSaving && !_isDeleting && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
+        if (didPop || _isSaving || _isDeleting) return;
         if (await confirmDiscardChanges(context) && context.mounted) {
           Navigator.of(context).pop(result);
         }

@@ -433,9 +433,12 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
         _locationController,
       ]),
       builder: (context, child) => PopScope(
-        canPop: !(_isEditing && _values != _initialValues),
+        canPop:
+            !_isSaving &&
+            !_isDeleting &&
+            !(_isEditing && _values != _initialValues),
         onPopInvokedWithResult: (didPop, result) async {
-          if (didPop) return;
+          if (didPop || _isSaving || _isDeleting) return;
           if (await confirmDiscardChanges(context) && context.mounted) {
             Navigator.of(context).pop(result);
           }

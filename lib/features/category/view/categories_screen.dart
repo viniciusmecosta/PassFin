@@ -7,7 +7,6 @@ import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
@@ -533,10 +532,6 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           },
           icon: const Icon(Icons.add_rounded),
           label: const Text('Nova Categoria'),
-          shape: RoundedRectangleBorder(
-            borderRadius: AppBorders.borderRadiusXXL,
-          ),
-          elevation: 0,
         ),
 
         context: context,

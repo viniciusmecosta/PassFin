@@ -373,7 +373,6 @@ class ExpenseViewModel extends ChangeNotifier {
             _loadErrorMessage = null;
             _updateDisplayList();
             if (_isLoading) _setLoading(false);
-            // An empty, unconfirmed cache must not erase a saved widget total.
             if (!snapshot.isFromCache ||
                 snapshot.hasPendingWrites ||
                 snapshot.expenses.isNotEmpty) {
@@ -687,6 +686,7 @@ class ExpenseViewModel extends ChangeNotifier {
     BuildContext? context,
     String? rawCsvContent,
     String? fileName,
+    VoidCallback? onFilePicked,
   }) async {
     _setImportingCsv(true);
     try {
@@ -701,6 +701,7 @@ class ExpenseViewModel extends ChangeNotifier {
         context: context,
         rawCsvContent: rawCsvContent,
         fileName: fileName,
+        onFilePicked: onFilePicked,
       );
     } finally {
       _setImportingCsv(false);

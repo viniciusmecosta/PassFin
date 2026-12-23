@@ -82,90 +82,94 @@ class _CategoryFilterModalState extends ConsumerState<CategoryFilterModal> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            if (enableIncomes) ...[
-              Text(
-                'Tipo',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildTypeFilterChip('Todos', null),
-                    const SizedBox(width: AppSpacing.sm),
-                    _buildTypeFilterChip('Receitas', true),
-                    const SizedBox(width: AppSpacing.sm),
-                    _buildTypeFilterChip('Despesas', false),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              const Divider(),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            Text(
-              'Categorias',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
             Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: categoryViewModel.categories.map((category) {
-                  final isSelected = _tempCategoryIds.contains(category.id);
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? theme.colorScheme.primary.withAlpha(
-                              (255 * 0.08).round(),
-                            )
-                          : Colors.transparent,
-                      borderRadius: AppBorders.borderRadiusMD,
-                      border: Border.all(
-                        color: isSelected
-                            ? theme.colorScheme.primary.withAlpha(
-                                (255 * 0.3).round(),
-                              )
-                            : theme.colorScheme.outline.withAlpha(
-                                (255 * 0.1).round(),
-                              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (enableIncomes) ...[
+                      Text(
+                        'Tipo',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _buildTypeFilterChip('Todos', null),
+                            const SizedBox(width: AppSpacing.sm),
+                            _buildTypeFilterChip('Receitas', true),
+                            const SizedBox(width: AppSpacing.sm),
+                            _buildTypeFilterChip('Despesas', false),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      const Divider(),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
+                    Text(
+                      'Categorias',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: CheckboxListTile(
-                        title: Text(
-                          category.name,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
+                    const SizedBox(height: AppSpacing.xs),
+                    ...categoryViewModel.categories.map((category) {
+                      final isSelected = _tempCategoryIds.contains(category.id);
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? theme.colorScheme.primary.withAlpha(
+                                  (255 * 0.08).round(),
+                                )
+                              : Colors.transparent,
+                          borderRadius: AppBorders.borderRadiusMD,
+                          border: Border.all(
                             color: isSelected
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurface,
+                                ? theme.colorScheme.primary.withAlpha(
+                                    (255 * 0.3).round(),
+                                  )
+                                : theme.colorScheme.outline.withAlpha(
+                                    (255 * 0.1).round(),
+                                  ),
                           ),
                         ),
-                        value: isSelected,
-                        activeColor: theme.colorScheme.primary,
-                        onChanged: (value) {
-                          setState(() {
-                            if (value == true) {
-                              if (category.id != null) {
-                                _tempCategoryIds.add(category.id!);
-                              }
-                            } else {
-                              _tempCategoryIds.remove(category.id);
-                            }
-                          });
-                        },
-                      ),
-                    ),
-                  );
-                }).toList(),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: CheckboxListTile(
+                            title: Text(
+                              category.name,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: isSelected
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            value: isSelected,
+                            activeColor: theme.colorScheme.primary,
+                            onChanged: (value) {
+                              setState(() {
+                                if (value == true) {
+                                  if (category.id != null) {
+                                    _tempCategoryIds.add(category.id!);
+                                  }
+                                } else {
+                                  _tempCategoryIds.remove(category.id);
+                                }
+                              });
+                            },
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),

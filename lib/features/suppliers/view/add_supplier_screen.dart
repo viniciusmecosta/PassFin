@@ -46,7 +46,14 @@ class _AddSupplierScreenState extends ConsumerState<AddSupplierScreen> {
   }
 
   void _markUnsaved() {
-    if (!_hasUnsavedChanges) {
+    final hasText = [
+      _nameController,
+      _repNameController,
+      _emailController,
+      _phoneController,
+      _notesController,
+    ].any((controller) => controller.text.isNotEmpty);
+    if (hasText && !_hasUnsavedChanges) {
       setState(() => _hasUnsavedChanges = true);
     }
   }
@@ -119,9 +126,9 @@ class _AddSupplierScreenState extends ConsumerState<AddSupplierScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_hasUnsavedChanges,
+      canPop: !_isSaving && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
+        if (didPop || _isSaving) return;
         if (await confirmDiscardChanges(context) && context.mounted) {
           Navigator.of(context).pop(result);
         }

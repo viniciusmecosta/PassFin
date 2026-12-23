@@ -7,7 +7,7 @@ import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/money/money.dart';
 
 import '../viewmodel/analysis_viewmodel.dart';
-import 'category_analysis_section_widget.dart'; // For StringCapitalize extension
+import 'category_analysis_section_widget.dart';
 
 class GlobalMonthSelectorWidget extends ConsumerWidget {
   const GlobalMonthSelectorWidget({super.key});

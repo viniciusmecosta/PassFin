@@ -86,13 +86,26 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
     final navigator = Navigator.of(context);
 
     try {
-      await viewModel.deleteCategory(userId, widget.category!.id!);
+      if (!await confirmOrQueue(
+        viewModel.deleteCategory(userId, widget.category!.id!),
+      )) {
+        unawaited(viewModel.fetchCategories(userId));
+      }
       if (scaffoldContext.mounted) {
         SnackbarService.showUndoSnackbar(
           scaffoldContext,
           message: 'Categoria arquivada.',
           onUndo: () async {
-            await viewModel.restoreCategory(userId, widget.category!);
+            try {
+              await viewModel.restoreCategory(userId, widget.category!);
+            } catch (_) {
+              if (navigator.mounted) {
+                SnackbarService.showError(
+                  navigator.context,
+                  'Não foi possível desfazer o arquivamento.',
+                );
+              }
+            }
           },
         );
         navigator.pop();
@@ -158,9 +171,9 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_hasUnsavedChanges,
+      canPop: !_isSaving && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
+        if (didPop || _isSaving) return;
         if (await confirmDiscardChanges(context) && context.mounted) {
           Navigator.of(context).pop(result);
         }

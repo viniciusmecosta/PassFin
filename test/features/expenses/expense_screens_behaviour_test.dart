@@ -314,6 +314,30 @@ void main() {
     );
   });
 
+  testWidgets('back during a pending save never opens the discard dialog', (
+    tester,
+  ) async {
+    final expenses = _Expenses()..write = Completer<void>();
+    await _open(
+      tester,
+      expenses,
+      AddEditRecurringExpenseScreen(expense: _rule()),
+    );
+    await tester.enterText(find.byType(EditableText).at(1), 'Outro título');
+    await tester.pump();
+    await _save(tester, 'Salvar');
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Descartar alterações?'), findsNothing);
+    expect(find.byType(AddEditRecurringExpenseScreen), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('base'), findsOneWidget);
+  });
+
   testWidgets('deleting all history needs confirmation and undo can fail', (
     tester,
   ) async {

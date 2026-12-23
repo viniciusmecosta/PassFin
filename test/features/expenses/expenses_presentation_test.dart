@@ -242,7 +242,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Parcela 2 de 5'), findsOneWidget);
+      expect(find.text('Parcela 2/5'), findsOneWidget);
     });
 
     testWidgets('renders recurring badge when recurringExpenseId is present', (

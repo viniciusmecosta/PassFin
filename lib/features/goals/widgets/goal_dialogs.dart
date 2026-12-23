@@ -70,7 +70,7 @@ class _GoalEditDialogState extends ConsumerState<GoalEditDialog> {
           ),
         );
       }
-      if (mounted && ModalRoute.of(context)!.isCurrent) {
+      if (mounted) {
         Navigator.of(context).pop(true);
       }
     } catch (_) {
@@ -85,71 +85,79 @@ class _GoalEditDialogState extends ConsumerState<GoalEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      scrollable: true,
-      title: Text(widget.goal == null ? 'Nova meta' : 'Editar meta'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _nameController,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: 'Nome da meta',
-              errorText: _nameError,
-              errorMaxLines: 3,
+    return PopScope(
+      canPop: !_saving,
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(widget.goal == null ? 'Nova meta' : 'Editar meta'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameController,
+              enabled: !_saving,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: 'Nome da meta',
+                errorText: _nameError,
+                errorMaxLines: 3,
+              ),
             ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _targetController,
+              enabled: !_saving,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                labelText: 'Valor desejado',
+                errorText: _targetError,
+                errorMaxLines: 3,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            ListTile(
+              enabled: !_saving,
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                _deadline == null
+                    ? 'Sem prazo'
+                    : 'Prazo: ${DateFormat('dd/MM/yyyy').format(_deadline!)}',
+              ),
+              trailing: const Icon(Icons.calendar_today_outlined),
+              onTap: () async {
+                final selected = await showAppDatePicker(
+                  context: context,
+                  initialDate: _deadline ?? DateTime.now(),
+                  firstDate: DateTime(1900),
+                  lastDate: DateTime(2100),
+                );
+                if (selected != null && mounted) {
+                  setState(() => _deadline = selected);
+                }
+              },
+            ),
+            if (_deadline != null)
+              TextButton(
+                onPressed: _saving
+                    ? null
+                    : () => setState(() => _deadline = null),
+                child: const Text('Remover prazo'),
+              ),
+            if (_saveError != null) _SaveError(_saveError!),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.of(context).pop(),
+            child: const Text('Cancelar'),
           ),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
-            controller: _targetController,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            decoration: InputDecoration(
-              labelText: 'Valor desejado',
-              errorText: _targetError,
-              errorMaxLines: 3,
-            ),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: const Text('Salvar'),
           ),
-          const SizedBox(height: AppSpacing.md),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              _deadline == null
-                  ? 'Sem prazo'
-                  : 'Prazo: ${DateFormat('dd/MM/yyyy').format(_deadline!)}',
-            ),
-            trailing: const Icon(Icons.calendar_today_outlined),
-            onTap: () async {
-              final selected = await showAppDatePicker(
-                context: context,
-                initialDate: _deadline ?? DateTime.now(),
-                firstDate: DateTime(1900),
-                lastDate: DateTime(2100),
-              );
-              if (selected != null && mounted) {
-                setState(() => _deadline = selected);
-              }
-            },
-          ),
-          if (_deadline != null)
-            TextButton(
-              onPressed: () => setState(() => _deadline = null),
-              child: const Text('Remover prazo'),
-            ),
-          if (_saveError != null) _SaveError(_saveError!),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: const Text('Salvar'),
-        ),
-      ],
     );
   }
 }

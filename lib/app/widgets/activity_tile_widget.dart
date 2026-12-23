@@ -198,7 +198,7 @@ class ActivityTile extends ConsumerWidget {
                 if (isInstallment)
                   AppStatusBadge(
                     label:
-                        'Parcela ${expense.currentInstallment} de ${expense.totalInstallments}',
+                        'Parcela ${expense.currentInstallment}/${expense.totalInstallments}',
                     icon: Icons.credit_card_outlined,
                     variant: AppBadgeVariant.neutral,
                   ),

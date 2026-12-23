@@ -671,12 +671,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           },
           icon: const Icon(Icons.add_rounded),
           label: Text(enableIncomes ? "Novo Lançamento" : "Nova Despesa"),
-          shape: RoundedRectangleBorder(
-            borderRadius: AppBorders.borderRadiusXXL,
-          ),
           backgroundColor: filledPrimary,
           foregroundColor: Colors.white,
-          elevation: 0,
         ),
       ),
     );
