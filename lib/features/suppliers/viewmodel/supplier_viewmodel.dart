@@ -170,10 +170,6 @@ class SupplierViewModel extends ChangeNotifier {
     );
   }
 
-  Future<void> restoreSupplier(String userId, Supplier supplier) async {
-    await _repository.restoreSupplier(userId, supplier);
-  }
-
   void clearData() {
     _suppliersSubscription?.cancel();
     _allSuppliers = [];

@@ -65,65 +65,16 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     String categoryName,
     int? currentLimit,
   ) async {
-    final controller = TextEditingController(
-      text: currentLimit == null
-          ? ''
-          : Money.fromCents(currentLimit).formatBrl(includeSymbol: false),
-    );
-    String? validationMessage;
     final chosenLimit = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          return AlertDialog(
-            title: Text('Orçamento de $categoryName'),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                labelText: 'Limite mensal',
-                prefixText: 'R\$ ',
-                helperText:
-                    'Vale apenas para ${_monthNames[_selectedMonth.month - 1]} de ${_selectedMonth.year}.',
-                errorText: validationMessage,
-              ),
-            ),
-            actions: [
-              if (currentLimit != null)
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(-1),
-                  child: const Text('Remover limite'),
-                ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  try {
-                    final amount = MoneyParser.parse(controller.text)
-                        .amountMinor;
-                    if (amount <= 0) throw const FormatException();
-                    Navigator.of(dialogContext).pop(amount);
-                  } catch (_) {
-                    setDialogState(() {
-                      validationMessage = 'Informe um valor maior que zero com até 2 casas decimais.';
-                    });
-                  }
-                },
-                child: const Text('Salvar'),
-              ),
-            ],
-          );
-        },
+      builder: (_) => _BudgetDialog(
+        categoryName: categoryName,
+        month:
+            '${_monthNames[_selectedMonth.month - 1]} de ${_selectedMonth.year}',
+        currentLimit: currentLimit,
       ),
       animationStyle: AppAnimations.routeStyle(context),
     );
-    controller.dispose();
     if (chosenLimit == null || !mounted) return;
     final userId = ref.read(authViewModelProvider).currentUser?.id;
     if (userId == null) return;
@@ -152,6 +103,15 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    ref.listen(categoryViewModelProvider.select((v) => v.errorMessage), (
+      _,
+      message,
+    ) {
+      if (message != null &&
+          ref.read(categoryViewModelProvider).categories.isNotEmpty) {
+        SnackbarService.showError(context, message);
+      }
+    });
     return AppPageScaffold(
       appBar: AppBar(title: const Text('Minhas Categorias')),
       body: SafeArea(
@@ -169,20 +129,17 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                       )),
                     );
               final expenses = monthExpenses?.value ?? const <Expense>[];
-              final budgets = userId == null
-                  ? <String, int>{}
-                  : ref
-                        .watch(
-                          categoryBudgetsForMonthProvider((
-                            userId: userId,
-                            month: _selectedMonth,
-                          )),
-                        )
-                        .when(
-                          data: (value) => value,
-                          loading: () => <String, int>{},
-                          error: (_, _) => <String, int>{},
-                        );
+              final budgetsAsync = userId == null
+                  ? null
+                  : ref.watch(
+                      categoryBudgetsForMonthProvider((
+                        userId: userId,
+                        month: _selectedMonth,
+                      )),
+                    );
+              final budgets = budgetsAsync?.value;
+              final budgetsFailed =
+                  budgets == null && budgetsAsync?.hasError == true;
 
               return RefreshIndicator(
                 onRefresh: () async {
@@ -196,6 +153,12 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                         .fetchCategories(userId);
                     ref.invalidate(
                       expensesForMonthProvider((
+                        userId: userId,
+                        month: _selectedMonth,
+                      )),
+                    );
+                    ref.invalidate(
+                      categoryBudgetsForMonthProvider((
                         userId: userId,
                         month: _selectedMonth,
                       )),
@@ -249,9 +212,25 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                           ),
                         ),
                       ),
-                      if (viewModel.isLoading)
+                      if (budgetsFailed)
+                        SliverToBoxAdapter(
+                          child: AppFeedbackPanel(
+                            title: 'Não foi possível carregar os orçamentos',
+                            message: 'Confira sua conexão e tente novamente.',
+                            type: AppFeedbackType.error,
+                            actionLabel: 'Tentar novamente',
+                            onAction: () => ref.invalidate(
+                              categoryBudgetsForMonthProvider((
+                                userId: userId!,
+                                month: _selectedMonth,
+                              )),
+                            ),
+                          ),
+                        ),
+                      if (viewModel.isInitialLoading)
                         const CategoriesSkeleton()
-                      else if (viewModel.errorMessage != null)
+                      else if (viewModel.errorMessage != null &&
+                          viewModel.categories.isEmpty)
                         SliverFillRemaining(
                           hasScrollBody: false,
                           child: AppFeedbackPanel(
@@ -353,7 +332,9 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                             IconButton(
                                               tooltip:
                                                   'Orçamento de ${category.name}',
-                                              onPressed: category.id == null
+                                              onPressed:
+                                                  category.id == null ||
+                                                      budgets == null
                                                   ? null
                                                   : () => _editBudget(
                                                       category.id!,
@@ -373,7 +354,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                           ],
                                         ),
                                         if (category.id != null &&
-                                            budgets[category.id] != null) ...[
+                                            budgets?[category.id] != null) ...[
                                           const SizedBox(height: AppSpacing.sm),
                                           Builder(
                                             builder: (context) {
@@ -381,7 +362,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                                   CategoryBudgetRepository.progressFor(
                                                     categoryId: category.id!,
                                                     limitMinor:
-                                                        budgets[category.id]!,
+                                                        budgets![category.id]!,
                                                     expenses: expenses,
                                                     month: _selectedMonth,
                                                     now: () {
@@ -467,7 +448,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                               );
                                             },
                                           ),
-                                        ] else
+                                        ] else if (budgets != null)
                                           Text(
                                             'Sem limite mensal',
                                             style: theme.textTheme.bodySmall
@@ -532,6 +513,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                             ),
                           ),
                         ),
+                      const SliverPadding(padding: EdgeInsets.only(bottom: 96)),
                     ],
                   ),
                 ),
@@ -580,4 +562,80 @@ class CategoriesSkeleton extends StatelessWidget {
           const AppSkeletonTile(showSubtitle: false, avatarSize: 40),
     ),
   );
+}
+
+class _BudgetDialog extends StatefulWidget {
+  final String categoryName;
+  final String month;
+  final int? currentLimit;
+
+  const _BudgetDialog({
+    required this.categoryName,
+    required this.month,
+    required this.currentLimit,
+  });
+
+  @override
+  State<_BudgetDialog> createState() => _BudgetDialogState();
+}
+
+class _BudgetDialogState extends State<_BudgetDialog> {
+  late final _controller = TextEditingController(
+    text: widget.currentLimit == null
+        ? ''
+        : Money.fromCents(widget.currentLimit!).formatBrl(includeSymbol: false),
+  );
+  String? _validationMessage;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    try {
+      final amount = MoneyParser.parse(_controller.text).amountMinor;
+      if (amount <= 0) throw const FormatException();
+      Navigator.of(context).pop(amount);
+    } catch (_) {
+      setState(
+        () => _validationMessage =
+            'Informe um valor maior que zero com até 2 casas decimais.',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      scrollable: true,
+      title: Text('Orçamento de ${widget.categoryName}'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        decoration: InputDecoration(
+          labelText: 'Limite mensal',
+          prefixText: 'R\$ ',
+          helperText: 'Vale apenas para ${widget.month}.',
+          errorText: _validationMessage,
+        ),
+      ),
+      actions: [
+        if (widget.currentLimit != null)
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(-1),
+            child: const Text('Remover limite'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Salvar')),
+      ],
+    );
+  }
 }

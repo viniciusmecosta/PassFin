@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/config/app_theme.dart';
+import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
+import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
@@ -50,6 +52,14 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
     super.dispose();
   }
 
+  void _closeSearch() {
+    setState(() {
+      _isSearching = false;
+      _searchController.clear();
+    });
+    ref.read(supplierViewModelProvider).setSearchQuery('');
+  }
+
   Future<void> _handleRefresh() async {
     final authViewModel = ref.read(authViewModelProvider);
     if (mounted && authViewModel.currentUser != null) {
@@ -63,19 +73,22 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final viewModel = ref.watch(supplierViewModelProvider);
+    final isActive = ref.watch(
+      navigationViewModelProvider.select(
+        (v) => v.currentDestination == AppDestination.suppliers,
+      ),
+    );
+    ref
+        .read(navigationViewModelProvider)
+        .setTabHandlesBack(AppDestination.suppliers, _isSearching);
 
-    return AppPageScaffold(
+    final scaffold = AppPageScaffold(
       appBar: AppBar(
         leading: _isSearching
             ? IconButton(
                 icon: const Icon(Icons.arrow_back),
-                onPressed: () {
-                  setState(() {
-                    _isSearching = false;
-                    _searchController.clear();
-                  });
-                  ref.read(supplierViewModelProvider).setSearchQuery('');
-                },
+                tooltip: 'Fechar busca',
+                onPressed: _closeSearch,
               )
             : null,
         title: _isSearching
@@ -90,17 +103,10 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
               )
             : const Text('Fornecedores'),
         actions: [
-          if (_isSearching)
-            IconButton(
-              icon: const Icon(Icons.clear),
-              onPressed: () {
-                _searchController.clear();
-                ref.read(supplierViewModelProvider).setSearchQuery('');
-              },
-            )
-          else
+          if (!_isSearching)
             IconButton(
               icon: const Icon(Icons.search),
+              tooltip: 'Buscar',
               onPressed: () {
                 setState(() => _isSearching = true);
               },
@@ -178,8 +184,7 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
                               hasScrollBody: false,
                               child: EmptyStateWidget(
                                 icon: Icons.search_off_rounded,
-                                message:
-                                    'Nenhum fornecedor encontrado para a busca.',
+                                message: 'Nenhum fornecedor encontrado para a busca.',
                                 buttonText: 'Limpar busca',
                                 onButtonPressed: () {
                                   setState(() {
@@ -258,6 +263,15 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
         shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusL),
         elevation: 0,
       ),
+    );
+
+    return PopScope(
+      canPop: !(isActive && _isSearching),
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !isActive) return;
+        _closeSearch();
+      },
+      child: scaffold,
     );
   }
 }

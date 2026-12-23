@@ -27,14 +27,6 @@ class SupplierRepository {
     await _getSuppliersCollection(userId).add(supplier);
   }
 
-  Future<void> restoreSupplier(String userId, Supplier supplier) async {
-    if (supplier.id != null) {
-      await _getSuppliersCollection(userId).doc(supplier.id).set(supplier);
-    } else {
-      await addSupplier(userId, supplier);
-    }
-  }
-
   Stream<List<Supplier>> getSuppliersStreamForUser(String userId) {
     final querySnapshot = _getSuppliersCollection(
       userId,
@@ -52,17 +44,6 @@ class SupplierRepository {
 
   Future<void> deleteSupplier(String userId, String supplierId) async {
     await _getSuppliersCollection(userId).doc(supplierId).delete();
-  }
-
-  Future<List<String>> getUniquePhotoPathsForUser(String userId) async {
-    final querySnapshot = await _getSuppliersCollection(userId).get();
-    final photoPaths = querySnapshot.docs
-        .map((doc) => doc.data().photoPath)
-        .whereType<String>()
-        .where((path) => path.isNotEmpty)
-        .toSet()
-        .toList();
-    return photoPaths;
   }
 }
 

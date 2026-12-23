@@ -1,12 +1,12 @@
-import 'dart:convert';
-
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
+import 'package:passfin/app/widgets/stored_image.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
+import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/models/supplier_model.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
@@ -102,15 +102,16 @@ class SupplierListTile extends ConsumerWidget {
                 backgroundColor: theme.colorScheme.tertiary.withAlpha(
                   (255 * 0.15).round(),
                 ),
-                backgroundImage: photoPath != null && photoPath.isNotEmpty
-                    ? MemoryImage(base64Decode(photoPath))
-                    : null,
-                child: photoPath == null || photoPath.isEmpty
-                    ? Icon(
-                        Icons.store_outlined,
-                        color: theme.colorScheme.tertiary,
-                      )
-                    : null,
+                child: ClipOval(
+                  child: StoredImage(
+                    source: photoPath,
+                    size: 48,
+                    fallback: Icon(
+                      Icons.store_outlined,
+                      color: theme.colorScheme.tertiary,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: AppTheme.spaceM),
               Expanded(
@@ -144,14 +145,24 @@ class SupplierListTile extends ConsumerWidget {
                 IconButton(
                   icon: FaIcon(
                     FontAwesomeIcons.whatsapp,
-                    color: Colors.green.shade700,
+                    color:
+                        (theme.extension<AppSemanticColors>() ??
+                                (theme.brightness == Brightness.dark
+                                    ? AppSemanticColors.dark()
+                                    : AppSemanticColors.light()))
+                            .onSuccessContainer,
                   ),
+                  tooltip: 'Abrir WhatsApp de ${supplier.name}',
                   onPressed: () =>
                       _launchWhatsApp(context, supplier.phoneNumber!),
                 ),
               if (supplier.email != null && supplier.email!.isNotEmpty)
                 IconButton(
-                  icon: Icon(Icons.email_outlined, color: Colors.blue.shade600),
+                  icon: Icon(
+                    Icons.email_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
+                  tooltip: 'Enviar e-mail para ${supplier.name}',
                   onPressed: () => _launchEmail(context, supplier.email!),
                 ),
             ],

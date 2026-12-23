@@ -1,4 +1,7 @@
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
+
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,8 +11,11 @@ import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/category/viewmodel/category_viewmodel.dart';
 
-import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_color_choice.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
+import 'package:passfin/core/services/pending_write.dart';
 
 import '../widgets/category_form.dart';
 
@@ -35,8 +41,15 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.category?.name);
-    _selectedIcon = widget.category?.icon;
-    _selectedColor = widget.category?.color;
+    _selectedIcon = widget.category?.icon ?? Icons.category;
+    _selectedColor =
+        widget.category?.color ?? Color(AppColorChoice.palette.keys.first);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
   }
 
   void _deleteCategory() async {
@@ -88,7 +101,7 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
       if (scaffoldContext.mounted) {
         SnackbarService.showError(
           scaffoldContext,
-          'Não foi possível excluir a categoria. Tente novamente.',
+          'Não foi possível arquivar a categoria. Tente novamente.',
         );
       }
     } finally {
@@ -99,13 +112,6 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
   Future<void> _submit() async {
     if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedIcon == null || _selectedColor == null) {
-      SnackbarService.showError(
-        context,
-        'Por favor, selecione um ícone e uma cor.',
-      );
-      return;
-    }
 
     setState(() => _isSaving = true);
     HapticFeedback.mediumImpact();
@@ -116,18 +122,25 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
 
     final category = ExpenseCategory(
       id: widget.category?.id,
-      name: _nameController.text,
+      name: _nameController.text.trim(),
       iconCodePoint: _selectedIcon!.codePoint,
       colorValue: _selectedColor!.toARGB32(),
     );
 
     try {
-      if (widget.category == null) {
-        await viewModel.addCategory(userId, category);
-      } else {
-        await viewModel.updateCategory(userId, category);
-      }
+      final saved = await confirmOrQueue(
+        widget.category == null
+            ? viewModel.addCategory(userId, category)
+            : viewModel.updateCategory(userId, category),
+      );
+      if (!saved) unawaited(viewModel.fetchCategories(userId));
       if (!mounted) return;
+      if (!saved) {
+        SnackbarService.showInfo(
+          context,
+          'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+        );
+      }
       _hasUnsavedChanges = false;
       navigator.pop();
     } catch (_) {
@@ -148,33 +161,8 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
       canPop: !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
-        final shouldPop = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Descartar alterações?'),
-            content: const Text(
-              'Você tem alterações não salvas. Deseja sair sem salvar?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancelar'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                ),
-                child: const Text('Sair'),
-              ),
-            ],
-          ),
-          animationStyle: AppAnimations.routeStyle(context),
-        );
-        if (shouldPop ?? false) {
-          if (context.mounted) {
-            Navigator.of(context).pop(result);
-          }
+        if (await confirmDiscardChanges(context) && context.mounted) {
+          Navigator.of(context).pop(result);
         }
       },
       child: AppPageScaffold(
@@ -186,52 +174,42 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
           actions: [
             if (widget.category != null)
               IconButton(
-                icon: const Icon(Icons.delete_outline),
-                onPressed: _deleteCategory,
+                icon: const Icon(Icons.archive_outlined),
+                tooltip: 'Arquivar categoria',
+                onPressed: _isSaving ? null : _deleteCategory,
               ),
           ],
         ),
         body: AppAnimations.fadeInFromBottom(
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              children: [
-                Expanded(
-                  child: CategoryForm(
-                    formKey: _formKey,
-                    nameController: _nameController,
-                    selectedIcon: _selectedIcon,
-                    selectedColor: _selectedColor,
-                    onChanged: () {
-                      if (!_hasUnsavedChanges) {
-                        setState(() => _hasUnsavedChanges = true);
-                      }
-                    },
-                    onIconChanged: (icon) {
-                      setState(() {
-                        _selectedIcon = icon;
-                        _hasUnsavedChanges = true;
-                      });
-                    },
-                    onColorChanged: (color) {
-                      setState(() {
-                        _selectedColor = color;
-                        _hasUnsavedChanges = true;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    label: 'Salvar Categoria',
-                    onPressed: _submit,
-                    isLoading: _isSaving,
-                    icon: Icons.check,
-                  ),
-                ),
-              ],
+          AppFormPageBody(
+            form: CategoryForm(
+              formKey: _formKey,
+              nameController: _nameController,
+              selectedIcon: _selectedIcon,
+              selectedColor: _selectedColor,
+              onChanged: () {
+                if (!_hasUnsavedChanges) {
+                  setState(() => _hasUnsavedChanges = true);
+                }
+              },
+              onIconChanged: (icon) {
+                setState(() {
+                  _selectedIcon = icon;
+                  _hasUnsavedChanges = true;
+                });
+              },
+              onColorChanged: (color) {
+                setState(() {
+                  _selectedColor = color;
+                  _hasUnsavedChanges = true;
+                });
+              },
+            ),
+            action: AppButton(
+              label: 'Salvar Categoria',
+              onPressed: _submit,
+              isLoading: _isSaving,
+              icon: Icons.check,
             ),
           ),
 

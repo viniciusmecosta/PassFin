@@ -102,7 +102,7 @@ void main() {
     popScope.onPopInvokedWithResult!(false, null);
     await tester.pumpAndSettle();
     expect(find.text('Descartar alterações?'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
+    await tester.tap(find.text('Continuar editando'));
     await tester.pumpAndSettle();
     expect(find.byType(AddSupplierScreen), findsOneWidget);
   });

@@ -2,14 +2,16 @@ import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/models/supplier_model.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
+import 'package:passfin/core/utils/formatters.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/suppliers/viewmodel/supplier_viewmodel.dart';
-import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
 import '../widgets/supplier_form.dart';
 
@@ -34,11 +36,7 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
   bool _isEditing = false;
   bool _isSaving = false;
   bool _hasUnsavedChanges = false;
-
-  final _phoneMaskFormatter = MaskTextInputFormatter(
-    mask: '(##) #####-####',
-    filter: {"#": RegExp(r'[0-9]')},
-  );
+  bool _isDeleting = false;
 
   @override
   void initState() {
@@ -49,7 +47,7 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
     );
     _emailController = TextEditingController(text: widget.supplier.email);
     _phoneController = TextEditingController(
-      text: _phoneMaskFormatter.maskText(widget.supplier.phoneNumber ?? ''),
+      text: formatPhone(widget.supplier.phoneNumber ?? ''),
     );
     _notesController = TextEditingController(text: widget.supplier.notes);
     _photoPath = widget.supplier.photoPath;
@@ -94,27 +92,40 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
     final userId = authViewModel.currentUser!.id;
 
     try {
-      await viewModel.updateSupplier(
-        userId: userId,
-        originalSupplier: widget.supplier,
-        name: _nameController.text,
-        representativeName: _repNameController.text.isNotEmpty
-            ? _repNameController.text
-            : null,
-        email: _emailController.text.isNotEmpty ? _emailController.text : null,
-        phoneNumber: _phoneMaskFormatter.unmaskText(_phoneController.text),
-        photoPath: _photoPath,
-        notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+      final saved = await confirmOrQueue(
+        viewModel.updateSupplier(
+          userId: userId,
+          originalSupplier: widget.supplier,
+          name: _nameController.text.trim(),
+          representativeName: _repNameController.text.isNotEmpty
+              ? _repNameController.text
+              : null,
+          email: _emailController.text.isNotEmpty
+              ? _emailController.text
+              : null,
+          phoneNumber: _phoneController.text.replaceAll(RegExp(r'[^0-9]'), ''),
+          photoPath: _photoPath,
+          notes: _notesController.text.isNotEmpty
+              ? _notesController.text
+              : null,
+        ),
       );
       if (!scaffoldContext.mounted) return;
       setState(() {
         _isEditing = false;
         _hasUnsavedChanges = false;
       });
-      SnackbarService.showSuccess(
-        scaffoldContext,
-        'Fornecedor atualizado com sucesso!',
-      );
+      if (saved) {
+        SnackbarService.showSuccess(
+          scaffoldContext,
+          'Fornecedor atualizado com sucesso!',
+        );
+      } else {
+        SnackbarService.showInfo(
+          scaffoldContext,
+          'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+        );
+      }
       await WidgetsBinding.instance.endOfFrame;
       if (mounted) navigator.pop();
     } catch (_) {
@@ -130,6 +141,8 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
   }
 
   void _deleteSupplier() async {
+    if (_isDeleting) return;
+    setState(() => _isDeleting = true);
     HapticFeedback.mediumImpact();
     final authViewModel = ref.read(authViewModelProvider);
     final viewModel = ref.read(supplierViewModelProvider);
@@ -141,6 +154,7 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
     try {
       await viewModel.deleteSupplier(userId, deletedSupplier.id!);
     } catch (_) {
+      if (mounted) setState(() => _isDeleting = false);
       if (currentContext.mounted) {
         SnackbarService.showError(
           currentContext,
@@ -165,33 +179,8 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
       canPop: !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
-        final shouldPop = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Descartar alterações?'),
-            content: const Text(
-              'Você tem alterações não salvas. Deseja sair sem salvar?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Cancelar'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                ),
-                child: const Text('Sair'),
-              ),
-            ],
-          ),
-          animationStyle: AppAnimations.routeStyle(context),
-        );
-        if (shouldPop == true && mounted) {
-          setState(() => _hasUnsavedChanges = false);
-          await WidgetsBinding.instance.endOfFrame;
-          if (mounted) Navigator.of(this.context).pop(result);
+        if (await confirmDiscardChanges(context) && context.mounted) {
+          Navigator.of(context).pop(result);
         }
       },
       child: AppPageScaffold(
@@ -212,55 +201,41 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
                   color: theme.colorScheme.error,
                 ),
                 tooltip: 'Excluir',
-                onPressed: _deleteSupplier,
+                onPressed: _isDeleting ? null : _deleteSupplier,
               ),
             if (_isEditing)
               IconButton(
                 icon: const Icon(Icons.check),
                 tooltip: 'Salvar',
-                onPressed: _saveChanges,
+                onPressed: _isSaving ? null : _saveChanges,
               ),
           ],
         ),
         body: AppAnimations.fadeInFromBottom(
-          Padding(
-            padding: const EdgeInsets.all(AppTheme.defaultPadding),
-            child: Column(
-              children: [
-                Expanded(
-                  child: AbsorbPointer(
-                    absorbing: !_isEditing,
-                    child: SupplierForm(
-                      formKey: _formKey,
-                      nameController: _nameController,
-                      repNameController: _repNameController,
-                      emailController: _emailController,
-                      phoneController: _phoneController,
-                      notesController: _notesController,
-                      photoPath: _photoPath,
-                      onPhotoChanged: (path) {
-                        setState(() {
-                          _photoPath = path;
-                          _hasUnsavedChanges = true;
-                        });
-                      },
-                      isEditing: _isEditing,
-                    ),
-                  ),
-                ),
-                if (_isEditing) ...[
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: AppButton(
-                      label: 'Salvar Alterações',
-                      onPressed: _saveChanges,
-                      isLoading: _isSaving,
-                    ),
-                  ),
-                ],
-              ],
+          AppFormPageBody(
+            form: SupplierForm(
+              formKey: _formKey,
+              nameController: _nameController,
+              repNameController: _repNameController,
+              emailController: _emailController,
+              phoneController: _phoneController,
+              notesController: _notesController,
+              photoPath: _photoPath,
+              onPhotoChanged: (path) {
+                setState(() {
+                  _photoPath = path;
+                  _hasUnsavedChanges = true;
+                });
+              },
+              isEditing: _isEditing,
             ),
+            action: _isEditing
+                ? AppButton(
+                    label: 'Salvar Alterações',
+                    onPressed: _saveChanges,
+                    isLoading: _isSaving,
+                  )
+                : const SizedBox.shrink(),
           ),
 
           context: context,

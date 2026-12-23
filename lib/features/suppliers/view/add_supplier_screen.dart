@@ -2,13 +2,14 @@ import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/suppliers/viewmodel/supplier_viewmodel.dart';
-import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
 import '../widgets/supplier_form.dart';
 
@@ -69,19 +70,25 @@ class _AddSupplierScreenState extends ConsumerState<AddSupplierScreen> {
     final viewModel = ref.read(supplierViewModelProvider);
     final authViewModel = ref.read(authViewModelProvider);
     final userId = authViewModel.currentUser!.id;
-    final phoneMaskFormatter = MaskTextInputFormatter(mask: '(##) #####-####');
 
+    final bool saved;
     try {
-      await viewModel.addSupplier(
-        userId: userId,
-        name: _nameController.text,
-        representativeName: _repNameController.text.isNotEmpty
-            ? _repNameController.text
-            : null,
-        email: _emailController.text.isNotEmpty ? _emailController.text : null,
-        phoneNumber: phoneMaskFormatter.unmaskText(_phoneController.text),
-        photoPath: _photoPath,
-        notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+      saved = await confirmOrQueue(
+        viewModel.addSupplier(
+          userId: userId,
+          name: _nameController.text.trim(),
+          representativeName: _repNameController.text.isNotEmpty
+              ? _repNameController.text
+              : null,
+          email: _emailController.text.isNotEmpty
+              ? _emailController.text
+              : null,
+          phoneNumber: _phoneController.text.replaceAll(RegExp(r'[^0-9]'), ''),
+          photoPath: _photoPath,
+          notes: _notesController.text.isNotEmpty
+              ? _notesController.text
+              : null,
+        ),
       );
     } catch (_) {
       if (mounted) {
@@ -96,7 +103,14 @@ class _AddSupplierScreenState extends ConsumerState<AddSupplierScreen> {
 
     if (mounted) {
       setState(() => _isSaving = false);
-      SnackbarService.showSuccess(context, 'Fornecedor salvo com sucesso!');
+      if (saved) {
+        SnackbarService.showSuccess(context, 'Fornecedor salvo com sucesso!');
+      } else {
+        SnackbarService.showInfo(
+          context,
+          'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+        );
+      }
       _hasUnsavedChanges = false;
       Navigator.of(context).pop();
     }
@@ -108,28 +122,7 @@ class _AddSupplierScreenState extends ConsumerState<AddSupplierScreen> {
       canPop: !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
-        final shouldPop = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Descartar alterações?'),
-            content: const Text(
-              'Você tem alterações não salvas. Deseja sair sem salvar?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Cancelar'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Sair'),
-              ),
-            ],
-          ),
-          animationStyle: AppAnimations.routeStyle(context),
-        );
-        if (shouldPop == true && context.mounted) {
-          setState(() => _hasUnsavedChanges = false);
+        if (await confirmDiscardChanges(context) && context.mounted) {
           Navigator.of(context).pop(result);
         }
       },
@@ -137,37 +130,27 @@ class _AddSupplierScreenState extends ConsumerState<AddSupplierScreen> {
         maxContentWidth: 760,
         appBar: AppBar(title: const Text('Adicionar Fornecedor')),
         body: AppAnimations.fadeInFromBottom(
-          Padding(
-            padding: const EdgeInsets.all(AppTheme.defaultPadding),
-            child: Column(
-              children: [
-                Expanded(
-                  child: SupplierForm(
-                    isEditing: true,
-                    formKey: _formKey,
-                    nameController: _nameController,
-                    repNameController: _repNameController,
-                    emailController: _emailController,
-                    phoneController: _phoneController,
-                    notesController: _notesController,
-                    photoPath: _photoPath,
-                    onPhotoChanged: (path) {
-                      setState(() {
-                        _photoPath = path;
-                        _hasUnsavedChanges = true;
-                      });
-                    },
-                  ),
-                ),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    label: 'Salvar Fornecedor',
-                    onPressed: _submit,
-                    isLoading: _isSaving,
-                  ),
-                ),
-              ],
+          AppFormPageBody(
+            form: SupplierForm(
+              isEditing: true,
+              formKey: _formKey,
+              nameController: _nameController,
+              repNameController: _repNameController,
+              emailController: _emailController,
+              phoneController: _phoneController,
+              notesController: _notesController,
+              photoPath: _photoPath,
+              onPhotoChanged: (path) {
+                setState(() {
+                  _photoPath = path;
+                  _hasUnsavedChanges = true;
+                });
+              },
+            ),
+            action: AppButton(
+              label: 'Salvar Fornecedor',
+              onPressed: _submit,
+              isLoading: _isSaving,
             ),
           ),
 

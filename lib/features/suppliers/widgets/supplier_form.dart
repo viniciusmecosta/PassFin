@@ -3,11 +3,11 @@ import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/widgets/image_picker_widget.dart';
+import 'package:passfin/app/widgets/stored_image.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_text_field.dart';
 import 'package:passfin/core/utils/formatters.dart';
 import 'package:passfin/features/credentials/widgets/saved_logos_screen.dart';
-import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
 class SupplierForm extends ConsumerWidget {
   final GlobalKey<FormState> formKey;
@@ -64,11 +64,6 @@ class SupplierForm extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final phoneMaskFormatter = MaskTextInputFormatter(
-      mask: '(##) #####-####',
-      filter: {"#": RegExp(r'[0-9]')},
-    );
-
     void selectSavedLogo() async {
       final selectedLogo = await NavigationUtils.push<String>(
         context,
@@ -82,41 +77,57 @@ class SupplierForm extends ConsumerWidget {
     return Form(
       key: formKey,
       child: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           const SizedBox(height: AppSpacing.md),
           Center(
-            child: AbsorbPointer(
-              absorbing: !isEditing && photoPath != null,
-              child: ImagePickerWidget(
-                initialImagePath: photoPath,
-                onImageSelected: (path) => onPhotoChanged(path),
-                radius: 40,
-                placeholderIcon: Icons.store_mall_directory,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              TextButton.icon(
-                onPressed: selectSavedLogo,
-                icon: const Icon(Icons.collections_bookmark_outlined, size: 18),
-                label: const Text('Escolher Logo'),
-              ),
-              if (photoPath != null) ...[
-                const SizedBox(width: AppSpacing.sm),
-                TextButton.icon(
-                  onPressed: () => onPhotoChanged(null),
-                  icon: const Icon(Icons.no_photography_outlined, size: 18),
-                  label: const Text('Remover'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
+            child: isEditing
+                ? ImagePickerWidget(
+                    initialImagePath: photoPath,
+                    onImageSelected: (path) => onPhotoChanged(path),
+                    radius: 40,
+                    placeholderIcon: Icons.store_mall_directory,
+                  )
+                : CircleAvatar(
+                    radius: 40,
+                    child: ClipOval(
+                      child: StoredImage(
+                        source: photoPath,
+                        size: 80,
+                        fallback: const Icon(
+                          Icons.store_mall_directory,
+                          size: 40,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ],
           ),
+          if (isEditing) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: AppSpacing.sm,
+              children: [
+                TextButton.icon(
+                  onPressed: selectSavedLogo,
+                  icon: const Icon(
+                    Icons.collections_bookmark_outlined,
+                    size: 18,
+                  ),
+                  label: const Text('Escolher Logo'),
+                ),
+                if (photoPath != null)
+                  TextButton.icon(
+                    onPressed: () => onPhotoChanged(null),
+                    icon: const Icon(Icons.no_photography_outlined, size: 18),
+                    label: const Text('Remover'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.colorScheme.error,
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           _sectionHeader(context, 'IDENTIFICAÇÃO', Icons.store_outlined),
           const SizedBox(height: AppSpacing.sm),
@@ -128,7 +139,7 @@ class SupplierForm extends ConsumerWidget {
               textCapitalization: TextCapitalization.words,
               readOnly: !isEditing,
               textInputAction: TextInputAction.next,
-              validator: (value) => value == null || value.isEmpty
+              validator: (value) => value == null || value.trim().isEmpty
                   ? 'Informe o nome do fornecedor'
                   : null,
             ),
@@ -154,7 +165,7 @@ class SupplierForm extends ConsumerWidget {
               textInputAction: TextInputAction.next,
               validator: (value) {
                 if (value == null || value.isEmpty) return null;
-                final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
                 if (!emailRegex.hasMatch(value)) {
                   return 'Insira um email válido';
                 }
@@ -167,16 +178,14 @@ class SupplierForm extends ConsumerWidget {
               prefixIcon: Icons.phone_outlined,
               inputFormatters: [
                 PasteSanitizerInputFormatter(),
-                phoneMaskFormatter,
+                phoneInputFormatter,
               ],
               keyboardType: TextInputType.phone,
               readOnly: !isEditing,
               textInputAction: TextInputAction.next,
               validator: (value) {
                 if (value == null || value.isEmpty) return null;
-                final unmasked = phoneMaskFormatter.unmaskText(
-                  phoneController.text,
-                );
+                final unmasked = value.replaceAll(RegExp(r'[^0-9]'), '');
                 if (unmasked.isNotEmpty && unmasked.length < 10) {
                   return 'O telefone deve ter no mínimo 10 dígitos';
                 }

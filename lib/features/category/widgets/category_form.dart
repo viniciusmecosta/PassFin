@@ -39,6 +39,7 @@ class CategoryForm extends ConsumerWidget {
       key: formKey,
       onChanged: onChanged,
       child: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           const AppFormSectionHeading(
             title: 'Dados da categoria',
@@ -51,8 +52,9 @@ class CategoryForm extends ConsumerWidget {
             prefixIcon: Icons.label_outline,
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.done,
-            validator: (value) =>
-                (value == null || value.isEmpty) ? 'Insira um nome' : null,
+            validator: (value) => (value == null || value.trim().isEmpty)
+                ? 'Insira um nome'
+                : null,
           ),
           const SizedBox(height: AppSpacing.md),
           const AppFormSectionHeading(

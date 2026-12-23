@@ -1,0 +1,91 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:passfin/core/models/user_model.dart';
+import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
+import 'package:passfin/features/goals/model/savings_goal.dart';
+import 'package:passfin/features/goals/repository/savings_goal_repository.dart';
+import 'package:passfin/features/goals/view/savings_goals_screen.dart';
+
+class _Auth extends AuthViewModel {
+  _Auth() : super(listenToAuthChanges: false);
+
+  @override
+  User? get currentUser =>
+      User(id: 'user', name: 'Teste', email: 'teste@example.com');
+}
+
+class _Goals extends SavingsGoalRepository {
+  final moves = <int>[];
+  Completer<void> pending = Completer<void>();
+
+  @override
+  Stream<List<SavingsGoal>> watchGoals(String userId) => Stream.value([
+    SavingsGoal(
+      id: 'goal',
+      name: 'Reserva',
+      targetMinor: 10000,
+      savedMinor: 5000,
+      createdAt: DateTime(2026, 10, 1),
+    ),
+  ]);
+
+  @override
+  Future<void> resumePendingDeletions(String userId) async {}
+
+  @override
+  Future<void> moveAmount(String userId, String goalId, int amountMinor) {
+    moves.add(amountMinor);
+    return pending.future;
+  }
+}
+
+void main() {
+  testWidgets('movement dialog blocks double submit and survives a failure', (
+    tester,
+  ) async {
+    final repository = _Goals();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          savingsGoalRepositoryProvider.overrideWithValue(repository),
+          authViewModelProvider.overrideWith((ref) => _Auth()),
+        ],
+        child: const MaterialApp(home: SavingsGoalsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Adicionar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe um valor maior que zero'), findsOneWidget);
+
+    await tester.enterText(find.byType(EditableText), '1500');
+    await tester.tap(find.text('Confirmar'));
+    await tester.pump();
+    await tester.tap(find.text('Confirmar'), warnIfMissed: false);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(repository.moves, [1500]);
+    expect(find.byType(AlertDialog), findsOneWidget);
+
+    repository.pending.completeError(StateError('offline'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('R\$ 15,00'), findsOneWidget);
+    expect(
+      find.text('Não foi possível atualizar a meta. Tente novamente.'),
+      findsOneWidget,
+    );
+
+    repository.pending = Completer<void>()..complete();
+    await tester.tap(find.text('Confirmar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(repository.moves, [1500, 1500]);
+    await tester.pump(const Duration(seconds: 4));
+  });
+}

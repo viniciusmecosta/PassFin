@@ -1,4 +1,3 @@
-import 'package:passfin/core/design_system/widgets/app_date_picker.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,11 +8,11 @@ import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/money/money.dart';
-import 'package:passfin/core/money/money_parser.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/goals/model/savings_goal.dart';
 import 'package:passfin/features/goals/repository/savings_goal_repository.dart';
+import 'package:passfin/features/goals/widgets/goal_dialogs.dart';
 
 class SavingsGoalsScreen extends ConsumerStatefulWidget {
   const SavingsGoalsScreen({super.key});
@@ -88,142 +87,14 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
   }
 
   Future<void> _editGoal(String userId, [SavingsGoal? goal]) async {
-    final nameController = TextEditingController(text: goal?.name ?? '');
-    final targetController = TextEditingController(
-      text: goal == null
-          ? ''
-          : Money.fromCents(goal.targetMinor).formatBrl(includeSymbol: false),
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => GoalEditDialog(userId: userId, goal: goal),
+      animationStyle: AppAnimations.routeStyle(context),
     );
-    var deadline = goal?.deadline;
-    String? error;
-    final result =
-        await showDialog<({String name, int targetMinor, DateTime? deadline})>(
-          context: context,
-          builder: (dialogContext) => StatefulBuilder(
-            builder: (dialogContext, setDialogState) => AlertDialog(
-              title: Text(goal == null ? 'Nova meta' : 'Editar meta'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Nome da meta',
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextField(
-                      controller: targetController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration(
-                        labelText: 'Valor desejado',
-                        prefixText: 'R\$ ',
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        deadline == null
-                            ? 'Sem prazo'
-                            : 'Prazo: ${DateFormat('dd/MM/yyyy').format(deadline!)}',
-                      ),
-                      trailing: const Icon(Icons.calendar_today_outlined),
-                      onTap: () async {
-                        final selected = await showAppDatePicker(
-                          context: dialogContext,
-                          initialDate: deadline ?? DateTime.now(),
-                          firstDate: DateTime(1900),
-                          lastDate: DateTime(2100),
-                        );
-                        if (selected != null) {
-                          setDialogState(() => deadline = selected);
-                        }
-                      },
-                    ),
-                    if (deadline != null)
-                      TextButton(
-                        onPressed: () => setDialogState(() => deadline = null),
-                        child: const Text('Remover prazo'),
-                      ),
-                    if (error != null)
-                      Text(
-                        error!,
-                        style: TextStyle(
-                          color: Theme.of(dialogContext).colorScheme.error,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    try {
-                      final target = MoneyParser.parse(
-                        targetController.text,
-                      ).amountMinor;
-                      if (nameController.text.trim().isEmpty || target <= 0) {
-                        throw const FormatException();
-                      }
-                      Navigator.of(dialogContext).pop((
-                        name: nameController.text.trim(),
-                        targetMinor: target,
-                        deadline: deadline,
-                      ));
-                    } catch (_) {
-                      setDialogState(
-                        () => error = 'Informe nome e valor maiores que zero.',
-                      );
-                    }
-                  },
-                  child: const Text('Salvar'),
-                ),
-              ],
-            ),
-          ),
-          animationStyle: AppAnimations.routeStyle(context),
-        );
-    nameController.dispose();
-    targetController.dispose();
-    if (result == null || !mounted) return;
-    try {
-      final repository = ref.read(savingsGoalRepositoryProvider);
-      if (goal == null) {
-        await repository.createGoal(
-          userId,
-          name: result.name,
-          targetMinor: result.targetMinor,
-          deadline: result.deadline,
-        );
-      } else {
-        await repository.updateGoal(
-          userId,
-          goal.id,
-          name: result.name,
-          targetMinor: result.targetMinor,
-          deadline: result.deadline,
-        );
-      }
-      if (mounted) {
-        SnackbarService.showSuccess(context, 'Meta salva.');
-      }
-    } catch (_) {
-      if (mounted) {
-        SnackbarService.showError(
-          context,
-          'Não foi possível salvar a meta. Tente novamente.',
-        );
-      }
+    if (saved == true && mounted) {
+      SnackbarService.showSuccess(context, 'Meta salva.');
     }
   }
 
@@ -232,80 +103,15 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
     SavingsGoal goal,
     bool withdrawal,
   ) async {
-    final controller = TextEditingController();
-    String? error;
-    final amount = await showDialog<int>(
+    final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(withdrawal ? 'Retirar da meta' : 'Adicionar à meta'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: controller,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Valor',
-                  prefixText: 'R\$ ',
-                ),
-              ),
-              if (error != null)
-                Text(
-                  error!,
-                  style: TextStyle(
-                    color: Theme.of(dialogContext).colorScheme.error,
-                  ),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                try {
-                  final value = MoneyParser.parse(controller.text).amountMinor;
-                  if (value <= 0 || (withdrawal && value > goal.savedMinor)) {
-                    throw const FormatException();
-                  }
-                  Navigator.of(dialogContext).pop(withdrawal ? -value : value);
-                } catch (_) {
-                  setDialogState(
-                    () => error = withdrawal
-                        ? 'Informe um valor entre R\$ 0,01 e o saldo da meta.'
-                        : 'Informe um valor maior que zero.',
-                  );
-                }
-              },
-              child: const Text('Confirmar'),
-            ),
-          ],
-        ),
-      ),
+      barrierDismissible: false,
+      builder: (_) =>
+          GoalMoveDialog(userId: userId, goal: goal, withdrawal: withdrawal),
       animationStyle: AppAnimations.routeStyle(context),
     );
-    controller.dispose();
-    if (amount == null || !mounted) return;
-    try {
-      await ref
-          .read(savingsGoalRepositoryProvider)
-          .moveAmount(userId, goal.id, amount);
-      if (mounted) {
-        SnackbarService.showSuccess(context, 'Valor da meta atualizado.');
-      }
-    } catch (_) {
-      if (mounted) {
-        SnackbarService.showError(
-          context,
-          'Não foi possível atualizar a meta. Tente novamente.',
-        );
-      }
+    if (saved == true && mounted) {
+      SnackbarService.showSuccess(context, 'Valor da meta atualizado.');
     }
   }
 
@@ -350,14 +156,12 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                                         : Icons.remove_circle_outline,
                                   ),
                                   title: Text(
-                                    Money.fromCents(
-                                      item.amountMinor.abs(),
-                                    ).formatBrl(),
+                                    Money.fromCents(item.amountMinor.abs())
+                                        .formatBrl(),
                                   ),
                                   subtitle: Text(
-                                    DateFormat(
-                                      'dd/MM/yyyy HH:mm',
-                                    ).format(item.createdAt),
+                                    DateFormat('dd/MM/yyyy HH:mm')
+                                        .format(item.createdAt),
                                   ),
                                 );
                               },
