@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart' hide DateUtils;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/app_animations.dart';
+import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/widgets/balance_card.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
@@ -12,6 +14,7 @@ import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
+import 'package:passfin/core/design_system/widgets/app_search_field.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/category/viewmodel/category_viewmodel.dart';
 import 'package:passfin/features/expenses/view/add_expense_screen.dart';
@@ -75,10 +78,19 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     }
   }
 
+  void _closeSearch() {
+    setState(() {
+      _isSearching = false;
+      _searchController.clear();
+    });
+    ref.read(expenseViewModelProvider).setSearchQuery('');
+  }
+
   void _showCategoryFilter() {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: RoundedRectangleBorder(
         borderRadius: AppBorders.borderRadiusVerticalXL,
       ),
@@ -219,7 +231,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     });
 
     final bool isLoading =
-        (expenseViewModel.isLoading || categoryViewModel.isLoading);
+        (expenseViewModel.isLoading || categoryViewModel.isInitialLoading);
     final currencyFormatter = NumberFormat.currency(
       locale: 'pt_BR',
       symbol: 'R\$',
@@ -331,41 +343,51 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 padding: const EdgeInsets.only(
                                   top: AppSpacing.xs,
                                 ),
-                                child: Row(
+                                child: Wrap(
+                                  spacing: AppSpacing.lg,
+                                  runSpacing: AppSpacing.xs,
                                   children: [
-                                    Icon(
-                                      Icons.arrow_circle_up_rounded,
-                                      color: incomeIconColor,
-                                      size: 18,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      currencyFormatter.format(
-                                        expenseViewModel
-                                            .currentMonthIncomeTotal,
-                                      ),
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w600,
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.arrow_circle_up_rounded,
+                                          color: incomeIconColor,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            'Receitas: ${currencyFormatter.format(expenseViewModel.currentMonthIncomeTotal)}',
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                           ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: AppSpacing.lg),
-                                    Icon(
-                                      Icons.arrow_circle_down_rounded,
-                                      color: expenseIconColor,
-                                      size: 18,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      currencyFormatter.format(
-                                        expenseViewModel.currentMonthTotal,
-                                      ),
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w600,
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.arrow_circle_down_rounded,
+                                          color: expenseIconColor,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            'Despesas: ${currencyFormatter.format(expenseViewModel.currentMonthTotal)}',
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                           ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
@@ -452,17 +474,20 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       ),
     );
 
+    final isActive = ref.watch(
+      navigationViewModelProvider.select(
+        (v) => v.currentDestination == AppDestination.expenses,
+      ),
+    );
+    ref
+        .read(navigationViewModelProvider)
+        .setTabHandlesBack(AppDestination.expenses, _isSearching);
+
     return PopScope(
-      canPop: !_isSearching,
+      canPop: !(isActive && _isSearching),
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (_isSearching) {
-          setState(() {
-            _isSearching = false;
-            _searchController.clear();
-            expenseViewModel.setSearchQuery('');
-          });
-        }
+        if (didPop || !isActive) return;
+        _closeSearch();
       },
       child: AppPageScaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
@@ -470,13 +495,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           leading: _isSearching
               ? IconButton(
                   icon: const Icon(Icons.arrow_back),
-                  onPressed: () {
-                    setState(() {
-                      _isSearching = false;
-                      _searchController.clear();
-                      expenseViewModel.setSearchQuery('');
-                    });
-                  },
+                  tooltip: 'Fechar busca',
+                  onPressed: _closeSearch,
                 )
               : null,
           title: AnimatedSwitcher(
@@ -487,42 +507,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             transitionBuilder: (child, animation) =>
                 FadeTransition(opacity: animation, child: child),
             child: _isSearching
-                ? Container(
-                    key: const ValueKey('searchBox'),
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurface.withAlpha(
-                        (255 * 0.08).round(),
-                      ),
-                      borderRadius: AppBorders.borderRadiusXXL,
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      autofocus: true,
-                      textAlignVertical: TextAlignVertical.center,
-                      style: theme.textTheme.bodyLarge,
-                      decoration: InputDecoration(
-                        hintText: 'Buscar despesas...',
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear, size: 20),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  expenseViewModel.setSearchQuery('');
-                                },
-                              )
-                            : null,
-                      ),
-                      onChanged: (val) => expenseViewModel.setSearchQuery(val),
-                    ),
+                ? AppSearchField(
+                    controller: _searchController,
+                    hint: 'Buscar despesas...',
+                    onChanged: expenseViewModel.setSearchQuery,
+                    onClear: () {
+                      _searchController.clear();
+                      expenseViewModel.setSearchQuery('');
+                    },
                   )
                 : Text(
                     enableIncomes ? 'Lançamentos' : 'Despesas',
@@ -535,6 +527,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           actions: [
             if (!_isSearching)
               IconButton(
+                tooltip: 'Buscar',
                 icon: Icon(
                   Icons.search_rounded,
                   color: theme.colorScheme.onSurface,
@@ -547,6 +540,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               ),
             if (!_isSearching)
               IconButton(
+                tooltip: expenseViewModel.hasActiveFilters
+                    ? 'Filtrar, filtros ativos'
+                    : 'Filtrar',
                 icon: Badge(
                   isLabelVisible: expenseViewModel.hasActiveFilters,
                   smallSize: 8,

@@ -24,6 +24,7 @@ class MonthSelector extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: RoundedRectangleBorder(
         borderRadius: AppBorders.borderRadiusVerticalXL,
       ),
@@ -200,142 +201,157 @@ class _MonthPickerModalState extends ConsumerState<_MonthPickerModal> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: AppSurfaces.panel(context),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 40,
-            height: 4,
-            margin: const EdgeInsets.only(bottom: AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.onSurface.withAlpha((255 * 0.2).round()),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          Text(
-            'Selecione o Período',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          InkWell(
-            onTap: () {
-              widget.onAllPeriodsSelected();
-              Navigator.pop(context);
-            },
-            borderRadius: AppBorders.borderRadiusL,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-              decoration: BoxDecoration(
-                color: _isAllPeriods
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.surface,
-                borderRadius: AppBorders.borderRadiusL,
-                border: Border.all(
-                  color: _isAllPeriods
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.outline.withAlpha(
-                          (255 * 0.2).round(),
-                        ),
-                ),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                'Todo o Período',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: _isAllPeriods
-                      ? theme.colorScheme.onPrimary
-                      : theme.colorScheme.onSurface,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          const Divider(),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                icon: const Icon(Icons.chevron_left_rounded),
-                onPressed: () => setState(() {
-                  _selectedYear--;
-                  _isAllPeriods = false;
-                }),
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.onSurface.withAlpha(
+                    (255 * 0.2).round(),
+                  ),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
               Text(
-                '$_selectedYear',
+                'Selecione o Período',
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.chevron_right_rounded),
-                onPressed: () => setState(() {
-                  _selectedYear++;
-                  _isAllPeriods = false;
-                }),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
-              childAspectRatio: 1.5,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-            ),
-            itemCount: 12,
-            itemBuilder: (context, index) {
-              final isSelected =
-                  !_isAllPeriods &&
-                  _selectedYear == widget.initialMonth.year &&
-                  index + 1 == widget.initialMonth.month;
-
-              return InkWell(
+              const SizedBox(height: AppSpacing.lg),
+              InkWell(
                 onTap: () {
-                  widget.onMonthSelected(DateTime(_selectedYear, index + 1));
+                  widget.onAllPeriodsSelected();
                   Navigator.pop(context);
                 },
-                borderRadius: AppBorders.borderRadiusMD,
+                borderRadius: AppBorders.borderRadiusL,
                 child: Container(
-                  alignment: Alignment.center,
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: isSelected
+                    color: _isAllPeriods
                         ? theme.colorScheme.primary
                         : theme.colorScheme.surface,
-                    borderRadius: AppBorders.borderRadiusMD,
+                    borderRadius: AppBorders.borderRadiusL,
                     border: Border.all(
-                      color: isSelected
+                      color: _isAllPeriods
                           ? theme.colorScheme.primary
                           : theme.colorScheme.outline.withAlpha(
                               (255 * 0.2).round(),
                             ),
                     ),
                   ),
+                  alignment: Alignment.center,
                   child: Text(
-                    _months[index],
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: isSelected
+                    'Todo o Período',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: _isAllPeriods
                           ? theme.colorScheme.onPrimary
                           : theme.colorScheme.onSurface,
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.normal,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-              );
-            },
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const Divider(),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    tooltip: 'Ano anterior',
+                    icon: const Icon(Icons.chevron_left_rounded),
+                    onPressed: () => setState(() {
+                      _selectedYear--;
+                      _isAllPeriods = false;
+                    }),
+                  ),
+                  Text(
+                    '$_selectedYear',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Próximo ano',
+                    icon: const Icon(Icons.chevron_right_rounded),
+                    onPressed: () => setState(() {
+                      _selectedYear++;
+                      _isAllPeriods = false;
+                    }),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  childAspectRatio: 1.5,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                ),
+                itemCount: 12,
+                itemBuilder: (context, index) {
+                  final isSelected =
+                      !_isAllPeriods &&
+                      _selectedYear == widget.initialMonth.year &&
+                      index + 1 == widget.initialMonth.month;
+
+                  return Semantics(
+                    button: true,
+                    selected: isSelected,
+                    child: InkWell(
+                      onTap: () {
+                        widget.onMonthSelected(
+                          DateTime(_selectedYear, index + 1),
+                        );
+                        Navigator.pop(context);
+                      },
+                      borderRadius: AppBorders.borderRadiusMD,
+                      child: Container(
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.surface,
+                          borderRadius: AppBorders.borderRadiusMD,
+                          border: Border.all(
+                            color: isSelected
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.outline.withAlpha(
+                                    (255 * 0.2).round(),
+                                  ),
+                          ),
+                        ),
+                        child: Text(
+                          _months[index],
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: isSelected
+                                ? theme.colorScheme.onPrimary
+                                : theme.colorScheme.onSurface,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-        ],
+        ),
       ),
     );
   }

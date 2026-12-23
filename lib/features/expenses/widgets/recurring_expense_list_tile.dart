@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/models/recurring_expense_model.dart';
@@ -41,6 +42,19 @@ class RecurringExpenseListTile extends ConsumerWidget {
         recurrenceInfo = 'Todo dia ${expense.dayOfMonth}';
         break;
     }
+
+    final amount = Text(
+      currencyFormatter.format(expense.amount),
+      style: textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: AppContrast.accentOnSurface(
+          colorScheme.error,
+          colorScheme.surface,
+          isDark: theme.brightness == Brightness.dark,
+        ),
+      ),
+    );
+    final stackAmount = MediaQuery.textScalerOf(context).scale(14) > 19;
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -90,27 +104,23 @@ class RecurringExpenseListTile extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        recurrenceInfo,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant.withAlpha(
-                            (255 * 0.8).round(),
+                      Flexible(
+                        child: Text(
+                          recurrenceInfo,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant.withAlpha(
+                              (255 * 0.8).round(),
+                            ),
                           ),
                         ),
                       ),
                     ],
                   ),
+                  if (stackAmount) amount,
                 ],
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              currencyFormatter.format(expense.amount),
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.error,
-              ),
-            ),
+            if (!stackAmount) ...[const SizedBox(width: AppSpacing.sm), amount],
           ],
         ),
       ),

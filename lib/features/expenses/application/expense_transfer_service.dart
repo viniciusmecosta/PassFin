@@ -5,7 +5,6 @@ import 'package:passfin/core/import_export/import_preview_screen.dart';
 import 'package:passfin/core/import_export/import_service.dart';
 import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/services/csv_service.dart';
-import 'package:passfin/core/services/data_import_service.dart';
 import 'package:passfin/core/services/pdf_service.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/core/time/date_range.dart';
@@ -17,14 +16,12 @@ class ExpenseTransferService {
   final ImportService importService;
   final CsvService csvService;
   final PdfService pdfService;
-  final DataImportService dataImportService;
   final ExpenseRepository expenseRepository;
 
   const ExpenseTransferService({
     required this.importService,
     required this.csvService,
     required this.pdfService,
-    required this.dataImportService,
     required this.expenseRepository,
   });
 
@@ -61,7 +58,7 @@ class ExpenseTransferService {
     return selected..sort((a, b) => a.date.compareTo(b.date));
   }
 
-  Future<bool> exportCsv(
+  Future<bool?> exportCsv(
     BuildContext context,
     String? userId,
     List<Expense> expenses,
@@ -147,7 +144,4 @@ class ExpenseTransferService {
     );
     return result.data?.createdCount ?? 0;
   }
-
-  Future<int> importLegacyJson(String userId) =>
-      dataImportService.importExpensesFromJsons(userId);
 }

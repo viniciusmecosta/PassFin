@@ -7,6 +7,9 @@ import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/models/expense_category_model.dart';
 import 'package:passfin/core/models/recurring_expense_model.dart';
 import 'package:passfin/core/money/money_parser.dart';
@@ -40,6 +43,20 @@ class _AddEditRecurringExpenseScreenState
   late ValueNotifier<int> _advanceGenerationCount;
   bool _isSaving = false;
   bool _isDeleting = false;
+  late final Object _initialValues;
+  late final Listenable _fields;
+
+  Object get _values => (
+    _amountController.text,
+    _motivationController.text,
+    _locationController.text,
+    _selectedCategory.value?.id,
+    _frequency.value,
+    _startDate.value,
+    _endDate.value,
+    _dayOfMonth.value,
+    _advanceGenerationCount.value,
+  );
 
   @override
   void initState() {
@@ -68,14 +85,51 @@ class _AddEditRecurringExpenseScreenState
     _advanceGenerationCount = ValueNotifier(
       widget.expense?.advanceGenerationCount ?? 0,
     );
+    _initialValues = _values;
+    _fields = Listenable.merge([
+      _amountController,
+      _motivationController,
+      _locationController,
+      _selectedCategory,
+      _frequency,
+      _startDate,
+      _endDate,
+      _dayOfMonth,
+      _advanceGenerationCount,
+    ]);
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _motivationController.dispose();
+    _locationController.dispose();
+    _selectedCategory.dispose();
+    _frequency.dispose();
+    _startDate.dispose();
+    _endDate.dispose();
+    _dayOfMonth.dispose();
+    _advanceGenerationCount.dispose();
+    super.dispose();
   }
 
   void _submit() async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
     final money = MoneyParser.fromMaskedText(_amountController.text);
     if (money.isZero) {
       SnackbarService.showError(context, 'O valor não pode ser zero.');
+      return;
+    }
+    final endDate = _endDate.value;
+    if (endDate != null &&
+        DateUtils.dateOnly(endDate)
+            .isBefore(DateUtils.dateOnly(_startDate.value))) {
+      SnackbarService.showError(
+        context,
+        'A data de término deve ser posterior ao início.',
+      );
       return;
     }
 
@@ -103,6 +157,7 @@ class _AddEditRecurringExpenseScreenState
         frequency: _frequency.value,
         startDate: _startDate.value,
         endDate: _endDate.value,
+        clearEndDate: _endDate.value == null,
         dayOfMonth: _dayOfMonth.value,
         advanceGenerationCount: _advanceGenerationCount.value,
         lastInstanceDate: widget.expense?.lastInstanceDate,
@@ -125,13 +180,20 @@ class _AddEditRecurringExpenseScreenState
     }
 
     try {
-      if (isUpdating) {
-        await viewModel.updateRecurringExpense(userId, recurringExpense);
-      } else {
-        await viewModel.addRecurringExpense(userId, recurringExpense);
-      }
+      final confirmed = await confirmOrQueue(
+        isUpdating
+            ? viewModel.updateRecurringExpense(userId, recurringExpense)
+            : viewModel.addRecurringExpense(userId, recurringExpense),
+      );
       if (!mounted) return;
-      SnackbarService.showSuccess(context, 'Despesa recorrente salva!');
+      if (confirmed) {
+        SnackbarService.showSuccess(context, 'Despesa recorrente salva!');
+      } else {
+        SnackbarService.showInfo(
+          context,
+          'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+        );
+      }
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -149,6 +211,8 @@ class _AddEditRecurringExpenseScreenState
 
     final result = await showModalBottomSheet<int>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppBorders.radiusL),
@@ -156,7 +220,7 @@ class _AddEditRecurringExpenseScreenState
       ),
       builder: (BuildContext context) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -185,10 +249,15 @@ class _AddEditRecurringExpenseScreenState
                   onTap: () => Navigator.of(context).pop(1),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.delete_forever, color: Colors.red),
-                  title: const Text(
+                  leading: Icon(
+                    Icons.delete_forever,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  title: Text(
                     'Apagar todas',
-                    style: TextStyle(color: Colors.red),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                   subtitle: const Text('Apaga todo o histórico e futuras.'),
                   onTap: () => Navigator.of(context).pop(2),
@@ -202,6 +271,8 @@ class _AddEditRecurringExpenseScreenState
     );
 
     if (result == null || !mounted) return;
+    if (result == 2 && !await _confirmDeleteAll()) return;
+    if (!mounted) return;
 
     setState(() => _isDeleting = true);
 
@@ -222,10 +293,19 @@ class _AddEditRecurringExpenseScreenState
         currentContext,
         message: 'Despesa recorrente excluída.',
         onUndo: () async {
-          if (snapshot != null) {
-            await viewModel.undoDeleteRecurringExpense(userId, snapshot);
-          } else {
-            await viewModel.restoreRecurringExpense(userId, deletedExpense);
+          try {
+            if (snapshot != null) {
+              await viewModel.undoDeleteRecurringExpense(userId, snapshot);
+            } else {
+              await viewModel.restoreRecurringExpense(userId, deletedExpense);
+            }
+          } catch (_) {
+            if (screenNavigator.mounted) {
+              SnackbarService.showError(
+                screenNavigator.context,
+                'Não foi possível desfazer a exclusão.',
+              );
+            }
           }
         },
       );
@@ -238,9 +318,36 @@ class _AddEditRecurringExpenseScreenState
     }
   }
 
+  Future<bool> _confirmDeleteAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      animationStyle: AppAnimations.routeStyle(context),
+      builder: (context) => AlertDialog(
+        title: const Text('Apagar todo o histórico?'),
+        content: const Text(
+          'Todos os lançamentos desta recorrência serão removidos permanentemente, sem passar pela lixeira.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Apagar permanentemente'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AppPageScaffold(
+    final page = AppPageScaffold(
       maxContentWidth: 760,
       appBar: AppBar(
         title: Text(
@@ -263,44 +370,49 @@ class _AddEditRecurringExpenseScreenState
                   )
                 : IconButton(
                     icon: const Icon(Icons.delete_outline),
+                    tooltip: 'Excluir recorrência',
                     onPressed: _delete,
                   ),
         ],
       ),
       body: AppAnimations.fadeInFromBottom(
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            children: [
-              Expanded(
-                child: RecurringExpenseForm(
-                  formKey: _formKey,
-                  amountController: _amountController,
-                  motivationController: _motivationController,
-                  locationController: _locationController,
-                  selectedCategory: _selectedCategory,
-                  frequency: _frequency,
-                  startDate: _startDate,
-                  endDate: _endDate,
-                  dayOfMonth: _dayOfMonth,
-                  advanceGenerationCount: _advanceGenerationCount,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                width: double.infinity,
-                child: AppButton(
-                  onPressed: _submit,
-                  isLoading: _isSaving,
-                  label: 'Salvar',
-                ),
-              ),
-            ],
+        AppFormPageBody(
+          form: RecurringExpenseForm(
+            formKey: _formKey,
+            amountController: _amountController,
+            motivationController: _motivationController,
+            locationController: _locationController,
+            selectedCategory: _selectedCategory,
+            frequency: _frequency,
+            startDate: _startDate,
+            endDate: _endDate,
+            dayOfMonth: _dayOfMonth,
+            advanceGenerationCount: _advanceGenerationCount,
+          ),
+          action: AppButton(
+            onPressed: _submit,
+            isLoading: _isSaving,
+            label: 'Salvar',
           ),
         ),
 
         context: context,
       ),
+    );
+
+    return ListenableBuilder(
+      listenable: _fields,
+      builder: (context, child) => PopScope(
+        canPop: _values == _initialValues,
+        onPopInvokedWithResult: (didPop, result) async {
+          if (didPop) return;
+          if (await confirmDiscardChanges(context) && context.mounted) {
+            Navigator.of(context).pop(result);
+          }
+        },
+        child: child!,
+      ),
+      child: page,
     );
   }
 }

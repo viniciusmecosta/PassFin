@@ -1,5 +1,6 @@
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/surfaces/app_surfaces.dart';
+import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/money/brl_input_controller.dart';
@@ -55,6 +56,7 @@ class ExpenseForm extends ConsumerWidget {
   final Function(bool)? onStartNextMonthChanged;
   final bool isSingleInstallmentEdit;
   final List<Widget>? bottomWidgets;
+  final Widget? header;
 
   const ExpenseForm({
     super.key,
@@ -77,6 +79,7 @@ class ExpenseForm extends ConsumerWidget {
     this.onStartNextMonthChanged,
     this.isSingleInstallmentEdit = false,
     this.bottomWidgets,
+    this.header,
   });
 
   static String formatInstallmentDistribution(Money totalMoney, int count) {
@@ -110,10 +113,13 @@ class ExpenseForm extends ConsumerWidget {
 
   Widget _buildAmountWidget(BuildContext context) {
     final theme = Theme.of(context);
+    final semantic =
+        theme.extension<AppSemanticColors>() ??
+        (theme.brightness == Brightness.dark
+            ? AppSemanticColors.dark()
+            : AppSemanticColors.light());
     final accentColor = isIncome
-        ? (theme.brightness == Brightness.dark
-              ? const Color(0xFF6EE7B7)
-              : const Color(0xFF146C43))
+        ? semantic.onSuccessContainer
         : theme.colorScheme.primary;
 
     final String amountLabel;
@@ -146,37 +152,43 @@ class ExpenseForm extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
-          TextFormField(
-            controller: amountController,
-            readOnly: !isEditing,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            textAlign: TextAlign.center,
-            textInputAction: TextInputAction.next,
-            style: theme.textTheme.displayMedium?.copyWith(
-              color: accentColor,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.4,
+          MergeSemantics(
+            child: Semantics(
+              label: amountLabel,
+              child: TextFormField(
+                controller: amountController,
+                readOnly: !isEditing,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textAlign: TextAlign.center,
+                textInputAction: TextInputAction.next,
+                style: theme.textTheme.displayMedium?.copyWith(
+                  color: accentColor,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                ),
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  filled: false,
+                  contentPadding: EdgeInsets.zero,
+                  isDense: true,
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Informe o valor';
+                  }
+                  if (amountController.numberValue <= 0) {
+                    return 'O valor deve ser maior que zero';
+                  }
+                  return null;
+                },
+              ),
             ),
-            decoration: InputDecoration(
-              semanticCounterText: amountLabel,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              errorBorder: InputBorder.none,
-              focusedErrorBorder: InputBorder.none,
-              filled: false,
-              contentPadding: EdgeInsets.zero,
-              isDense: true,
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Informe o valor';
-              }
-              if (amountController.numberValue <= 0) {
-                return 'O valor deve ser maior que zero';
-              }
-              return null;
-            },
           ),
           if (isSingleInstallmentEdit) ...[
             const SizedBox(height: AppSpacing.xs),
@@ -250,190 +262,200 @@ class ExpenseForm extends ConsumerWidget {
     return Form(
       key: formKey,
       onChanged: onChanged,
-      child: ListView(
-        children: [
-          const SizedBox(height: AppSpacing.sm),
-          _buildAmountWidget(context),
-          const SizedBox(height: AppSpacing.md),
-          _buildSectionHeader(
-            context,
-            Icons.info_outline,
-            isIncome ? 'DADOS DA RECEITA' : 'DADOS DA DESPESA',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          if (!isIncome) ...[
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?header,
+            const SizedBox(height: AppSpacing.sm),
+            _buildAmountWidget(context),
             const SizedBox(height: AppSpacing.md),
-            CategoryPickerField(
-              label: 'Categoria',
-              prefixIcon: Icons.category_outlined,
-              value: selectedCategory,
-              categories: categoryViewModel.activeCategories,
-              isEnabled: isEditing && !categoryViewModel.isLoading,
-              onChanged: onCategoryChanged,
-              onManageCategories: () async {
-                final userId = ref.read(authViewModelProvider).currentUser?.id;
-                await NavigationUtils.push(context, const CategoriesScreen());
-                if (userId != null && context.mounted) {
-                  await ref
-                      .read(categoryViewModelProvider)
-                      .fetchCategories(userId);
-                  final categories = ref
-                      .read(categoryViewModelProvider)
-                      .categories;
-                  if (selectedCategory != null &&
-                      !categories.any((c) => c.id == selectedCategory!.id)) {
-                    onCategoryChanged(null);
-                  }
-                }
-              },
-              validator: (v) => v == null ? 'Selecione uma categoria' : null,
+            _buildSectionHeader(
+              context,
+              Icons.info_outline,
+              isIncome ? 'DADOS DA RECEITA' : 'DADOS DA DESPESA',
             ),
-            if (categoryViewModel.isLoading) ...[
-              const SizedBox(height: AppSpacing.xs),
-              const LinearProgressIndicator(),
-              const Text('Carregando categorias...'),
-            ] else if (categoryViewModel.errorMessage != null &&
-                categoryViewModel.categories.isEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                categoryViewModel.errorMessage!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-              TextButton(
-                onPressed: () {
+            const SizedBox(height: AppSpacing.sm),
+            if (!isIncome) ...[
+              const SizedBox(height: AppSpacing.md),
+              CategoryPickerField(
+                label: 'Categoria',
+                prefixIcon: Icons.category_outlined,
+                value: selectedCategory,
+                categories: categoryViewModel.activeCategories,
+                isEnabled: isEditing && !categoryViewModel.isLoading,
+                onChanged: onCategoryChanged,
+                onManageCategories: () async {
                   final userId = ref
                       .read(authViewModelProvider)
                       .currentUser
                       ?.id;
-                  if (userId != null) {
-                    ref.read(categoryViewModelProvider).fetchCategories(userId);
+                  await NavigationUtils.push(context, const CategoriesScreen());
+                  if (userId != null && context.mounted) {
+                    await ref
+                        .read(categoryViewModelProvider)
+                        .fetchCategories(userId);
+                    final categories = ref
+                        .read(categoryViewModelProvider)
+                        .categories;
+                    if (selectedCategory != null &&
+                        !categories.any((c) => c.id == selectedCategory!.id)) {
+                      onCategoryChanged(null);
+                    }
                   }
                 },
-                child: const Text('Tentar novamente'),
+                validator: (v) => v == null ? 'Selecione uma categoria' : null,
               ),
+              if (categoryViewModel.isLoading) ...[
+                const SizedBox(height: AppSpacing.xs),
+                const LinearProgressIndicator(),
+                const Text('Carregando categorias...'),
+              ] else if (categoryViewModel.errorMessage != null &&
+                  categoryViewModel.categories.isEmpty) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  categoryViewModel.errorMessage!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    final userId = ref
+                        .read(authViewModelProvider)
+                        .currentUser
+                        ?.id;
+                    if (userId != null) {
+                      ref
+                          .read(categoryViewModelProvider)
+                          .fetchCategories(userId);
+                    }
+                  },
+                  child: const Text('Tentar novamente'),
+                ),
+              ],
             ],
-          ],
-          const SizedBox(height: AppSpacing.md),
-          AbsorbPointer(
-            absorbing: !isEditing,
-            child: CategoryAutocompleteField(
-              key: ValueKey('location_${selectedCategory?.id}_$isIncome'),
-              label: 'Título *',
-              controller: locationController,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              optionsBuilder: (TextEditingValue textEditingValue) {
-                if (textEditingValue.text == '') {
-                  return const Iterable<String>.empty();
-                }
-                if (isIncome) {
-                  return expenseViewModel.getUniqueLocationsForIncome(
-                    textEditingValue.text,
-                  );
-                } else {
-                  return expenseViewModel.getUniqueLocationsForCategory(
-                    selectedCategory?.id,
-                    textEditingValue.text,
-                  );
-                }
-              },
-              onSelected: (selection) {
-                locationController.text = selection;
-              },
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Informe o título da ${isIncome ? "receita" : "despesa"}';
-                }
-                return null;
-              },
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          AbsorbPointer(
-            absorbing: !isEditing,
-            child: CategoryAutocompleteField(
-              key: ValueKey('motivation_${selectedCategory?.id}'),
-              label: 'Descrição',
-              controller: motivationController,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.done,
-              optionsBuilder: (TextEditingValue textEditingValue) {
-                if (textEditingValue.text == '') {
-                  return const Iterable<String>.empty();
-                }
-                if (isIncome) {
-                  return expenseViewModel.getUniqueMotivationsForIncome(
-                    textEditingValue.text,
-                  );
-                } else {
-                  return expenseViewModel.getUniqueMotivationsForCategory(
-                    selectedCategory?.id,
-                    textEditingValue.text,
-                  );
-                }
-              },
-              onSelected: (selection) {
-                motivationController.text = selection;
-              },
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          DatePickerField(
-            label: 'Data',
-            selectedDate: selectedDate,
-            isEditing: isEditing,
-            onDateSelected: onDateChanged,
-          ),
-          if (onInstallmentChanged != null) ...[
             const SizedBox(height: AppSpacing.md),
-            _buildSectionHeader(
-              context,
-              Icons.credit_card_outlined,
-              'PARCELAMENTO',
-            ),
-            const SizedBox(height: AppSpacing.sm),
             AbsorbPointer(
               absorbing: !isEditing,
-              child: SwitchListTile(
-                title: const Text('Parcelar Despesa'),
-                subtitle: const Text(
-                  'O valor será dividido em parcelas mensais',
-                ),
-                secondary: Icon(
-                  Icons.credit_card_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-                value: isInstallment,
-                onChanged: onInstallmentChanged,
-                contentPadding: EdgeInsets.zero,
+              child: CategoryAutocompleteField(
+                key: ValueKey('location_${selectedCategory?.id}_$isIncome'),
+                label: 'Título *',
+                controller: locationController,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                optionsBuilder: (TextEditingValue textEditingValue) {
+                  if (textEditingValue.text == '') {
+                    return const Iterable<String>.empty();
+                  }
+                  if (isIncome) {
+                    return expenseViewModel.getUniqueLocationsForIncome(
+                      textEditingValue.text,
+                    );
+                  } else {
+                    return expenseViewModel.getUniqueLocationsForCategory(
+                      selectedCategory?.id,
+                      textEditingValue.text,
+                    );
+                  }
+                },
+                onSelected: (selection) {
+                  locationController.text = selection;
+                },
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Informe o título da ${isIncome ? "receita" : "despesa"}';
+                  }
+                  return null;
+                },
               ),
             ),
-            if (isInstallment && onInstallmentsValueChanged != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              _buildInstallmentDropdown(context),
+            const SizedBox(height: AppSpacing.md),
+            AbsorbPointer(
+              absorbing: !isEditing,
+              child: CategoryAutocompleteField(
+                key: ValueKey('motivation_${selectedCategory?.id}'),
+                label: 'Descrição',
+                controller: motivationController,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                optionsBuilder: (TextEditingValue textEditingValue) {
+                  if (textEditingValue.text == '') {
+                    return const Iterable<String>.empty();
+                  }
+                  if (isIncome) {
+                    return expenseViewModel.getUniqueMotivationsForIncome(
+                      textEditingValue.text,
+                    );
+                  } else {
+                    return expenseViewModel.getUniqueMotivationsForCategory(
+                      selectedCategory?.id,
+                      textEditingValue.text,
+                    );
+                  }
+                },
+                onSelected: (selection) {
+                  motivationController.text = selection;
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            DatePickerField(
+              label: 'Data',
+              selectedDate: selectedDate,
+              isEditing: isEditing,
+              onDateSelected: onDateChanged,
+            ),
+            if (onInstallmentChanged != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              _buildSectionHeader(
+                context,
+                Icons.credit_card_outlined,
+                'PARCELAMENTO',
+              ),
               const SizedBox(height: AppSpacing.sm),
               AbsorbPointer(
                 absorbing: !isEditing,
                 child: SwitchListTile(
-                  title: const Text('Começar no próximo mês'),
+                  title: const Text('Parcelar Despesa'),
                   subtitle: const Text(
-                    'A primeira parcela será gerada no próximo mês',
+                    'O valor será dividido em parcelas mensais',
                   ),
                   secondary: Icon(
-                    Icons.calendar_month_outlined,
+                    Icons.credit_card_outlined,
                     color: theme.colorScheme.primary,
                   ),
-                  value: startNextMonth,
-                  onChanged: onStartNextMonthChanged,
+                  value: isInstallment,
+                  onChanged: onInstallmentChanged,
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
+              if (isInstallment && onInstallmentsValueChanged != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                _buildInstallmentDropdown(context),
+                const SizedBox(height: AppSpacing.sm),
+                AbsorbPointer(
+                  absorbing: !isEditing,
+                  child: SwitchListTile(
+                    title: const Text('Começar no próximo mês'),
+                    subtitle: const Text(
+                      'A primeira parcela será gerada no próximo mês',
+                    ),
+                    secondary: Icon(
+                      Icons.calendar_month_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    value: startNextMonth,
+                    onChanged: onStartNextMonthChanged,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
             ],
+            ...?bottomWidgets,
           ],
-          ...?bottomWidgets,
-        ],
+        ),
       ),
     );
   }

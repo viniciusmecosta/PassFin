@@ -51,26 +51,35 @@ class _CategoryFilterModalState extends ConsumerState<CategoryFilterModal> {
                 width: 48,
                 margin: const EdgeInsets.only(bottom: AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurface.withAlpha((255 * 0.2).round()),
+                  color: theme.colorScheme.onSurface.withAlpha(
+                    (255 * 0.2).round(),
+                  ),
                   borderRadius: AppBorders.borderRadiusS,
                 ),
               ),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Filtros',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  Text(
+                    'Filtros',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                if (_activeCount > 0)
-                  AppStatusBadge(
-                    label: '$_activeCount ${_activeCount == 1 ? "selecionado" : "selecionados"}',
-                    variant: AppBadgeVariant.info,
-                  ),
-              ],
+                  if (_activeCount > 0)
+                    AppStatusBadge(
+                      label:
+                          '$_activeCount ${_activeCount == 1 ? "selecionado" : "selecionados"}',
+                      variant: AppBadgeVariant.info,
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             if (enableIncomes) ...[
@@ -178,7 +187,9 @@ class _CategoryFilterModalState extends ConsumerState<CategoryFilterModal> {
                 Expanded(
                   child: AppButton(
                     onPressed: () {
-                      ref.read(expenseViewModelProvider).setFilters(
+                      ref
+                          .read(expenseViewModelProvider)
+                          .setFilters(
                             categories: _tempCategoryIds,
                             type: _tempFilterIsIncome,
                           );
