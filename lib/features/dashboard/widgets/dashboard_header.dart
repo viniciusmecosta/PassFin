@@ -24,7 +24,11 @@ class DashboardHeader extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final user = ref.watch(authViewModelProvider).currentUser;
+    final (name, avatarPath) = ref.watch(
+      authViewModelProvider.select(
+        (v) => (v.currentUser?.name, v.currentUser?.avatarPath),
+      ),
+    );
 
     final hour = DateTime.now().hour;
     final String greeting;
@@ -36,9 +40,7 @@ class DashboardHeader extends ConsumerWidget implements PreferredSizeWidget {
       greeting = 'Boa noite,';
     }
 
-    final userName = user?.name.trim().isNotEmpty == true
-        ? user!.name.trim()
-        : 'Usuário';
+    final userName = name?.trim().isNotEmpty == true ? name!.trim() : 'Usuário';
 
     return AppBar(
       systemOverlayStyle:
@@ -123,7 +125,7 @@ class DashboardHeader extends ConsumerWidget implements PreferredSizeWidget {
                             .withAlpha(25),
                     child: ClipOval(
                       child: StoredImage(
-                        source: user?.avatarPath,
+                        source: avatarPath,
                         size: 36,
                         fallback: Icon(
                           Icons.person,

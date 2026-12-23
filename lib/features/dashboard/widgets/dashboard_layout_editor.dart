@@ -229,8 +229,11 @@ class _DashboardLayoutEditorState extends ConsumerState<DashboardLayoutEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final suppliersEnabled =
-        ref.watch(authViewModelProvider).currentUser?.enableSuppliers ?? false;
+    final suppliersEnabled = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableSuppliers ?? false,
+      ),
+    );
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(

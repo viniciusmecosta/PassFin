@@ -222,8 +222,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final expenseViewModel = ref.watch(expenseViewModelProvider);
     final categoryViewModel = ref.watch(categoryViewModelProvider);
 
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(expenseViewModelProvider).setEnableIncomes(enableIncomes);
     });
@@ -276,7 +279,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   child: ExpenseSyncIndicator(
                     status: expenseViewModel.syncStatus,
                     onRetry: () {
-                      final userId = authViewModel.currentUser?.id;
+                      final userId = ref
+                          .read(authViewModelProvider)
+                          .currentUser
+                          ?.id;
                       if (userId != null) {
                         expenseViewModel.retryListenToExpenses(userId);
                       }

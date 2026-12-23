@@ -313,7 +313,9 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userId = ref.watch(authViewModelProvider).currentUser?.id;
+    final userId = ref.watch(
+      authViewModelProvider.select((v) => v.currentUser?.id),
+    );
     if (userId != null && _recoveredUserId != userId) {
       _recoveredUserId = userId;
       WidgetsBinding.instance.addPostFrameCallback((_) {

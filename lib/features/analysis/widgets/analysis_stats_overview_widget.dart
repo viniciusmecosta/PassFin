@@ -16,8 +16,11 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final viewModel = ref.watch(analysisViewModelProvider);
-    final enableIncomes =
-        ref.watch(authViewModelProvider).currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
 
     if (enableIncomes) {
       return _buildIncomesLayout(context, viewModel);

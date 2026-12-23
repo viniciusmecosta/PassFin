@@ -20,9 +20,13 @@ class DashboardSkeleton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
-    final enableIncomes =
+    final bool enableIncomes =
         enableIncomesOverride ??
-        (ref.watch(authViewModelProvider).currentUser?.enableIncomes ?? false);
+        ref.watch(
+          authViewModelProvider.select(
+            (v) => v.currentUser?.enableIncomes ?? false,
+          ),
+        );
     final integrated =
         layout.integratedSummary && layout.cards.contains('balance');
     Widget bar(double width, double height) => Container(

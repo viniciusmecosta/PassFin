@@ -32,9 +32,11 @@ class ActivityTile extends ConsumerWidget {
       symbol: 'R\$',
     );
 
-    final category = ref
-        .read(categoryViewModelProvider)
-        .getCategoryById(expense.categoryId);
+    final category = ref.watch(
+      categoryViewModelProvider.select(
+        (v) => v.getCategoryById(expense.categoryId),
+      ),
+    );
 
     final categoryColor = AppContrast.accentOnSurface(
       category?.color ?? colorScheme.primary,

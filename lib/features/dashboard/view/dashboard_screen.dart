@@ -160,10 +160,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(dashboardViewModelProvider);
-    final expenseViewModel = ref.watch(expenseViewModelProvider);
+    final isLoading = ref.watch(
+      dashboardViewModelProvider.select((v) => v.isLoading),
+    );
+    final syncStatus = ref.watch(
+      expenseViewModelProvider.select((v) => v.syncStatus),
+    );
     final theme = Theme.of(context);
-    final userId = ref.watch(authViewModelProvider).currentUser?.id;
+    final userId = ref.watch(
+      authViewModelProvider.select((v) => v.currentUser?.id),
+    );
     final layoutState = userId == null
         ? null
         : ref.watch(dashboardLayoutProvider(userId));
@@ -176,7 +182,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final cards = layout.cards
         .where((id) => !integrated || id != 'balance')
         .toList();
-    if (!viewModel.isLoading) _hasRenderedContent = true;
+    if (!isLoading) _hasRenderedContent = true;
     return AppPageScaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: PreferredSize(
@@ -203,7 +209,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ),
       ),
       body: SafeArea(
-        child: viewModel.isLoading && !_hasRenderedContent
+        child: isLoading && !_hasRenderedContent
             ? ResponsiveCenter(
                 maxWidth: 1200,
                 child: DashboardSkeleton(layout: layout),
@@ -236,14 +242,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             horizontal: AppSpacing.md,
                           ),
                           child: ExpenseSyncIndicator(
-                            status: expenseViewModel.syncStatus,
+                            status: syncStatus,
                             onRetry: () {
                               final userId = ref
                                   .read(authViewModelProvider)
                                   .currentUser
                                   ?.id;
                               if (userId != null) {
-                                expenseViewModel.retryListenToExpenses(userId);
+                                ref
+                                    .read(expenseViewModelProvider)
+                                    .retryListenToExpenses(userId);
                               }
                             },
                           ),

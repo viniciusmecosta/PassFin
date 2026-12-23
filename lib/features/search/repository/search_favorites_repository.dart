@@ -1,3 +1,4 @@
+import 'package:passfin/app/utils/keep_alive.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,6 +32,8 @@ final searchFavoritesRepositoryProvider = Provider<SearchFavoritesRepository>(
   (ref) => SearchFavoritesRepository(),
 );
 
-final searchFavoritesProvider = StreamProvider.family<Set<String>, String>(
-  (ref, userId) => ref.read(searchFavoritesRepositoryProvider).watch(userId),
-);
+final searchFavoritesProvider = StreamProvider.autoDispose
+    .family<Set<String>, String>((ref, userId) {
+      ref.keepAliveFor();
+      return ref.read(searchFavoritesRepositoryProvider).watch(userId);
+    });

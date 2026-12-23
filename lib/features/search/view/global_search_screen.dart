@@ -104,8 +104,18 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(authViewModelProvider).currentUser;
-    final userId = user?.id;
+    final (userId, hidesDocuments, hidesSuppliers, enableSuppliers) = ref.watch(
+      authViewModelProvider.select((v) {
+        final user = v.currentUser;
+        final hidden = user?.hiddenNavigationDestinations ?? const <String>[];
+        return (
+          user?.id,
+          hidden.contains('documents'),
+          hidden.contains('suppliers'),
+          user?.enableSuppliers == true,
+        );
+      }),
+    );
     if (userId != null) _bindSources(userId);
     final favorites = userId == null
         ? null
@@ -122,13 +132,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
             credentials: credentials.allCredentials,
             documents: documents.allDocuments,
             suppliers: suppliers.allSuppliers,
-            includeDocuments:
-                !(user?.hiddenNavigationDestinations.contains('documents') ??
-                    false),
-            includeSuppliers:
-                user?.enableSuppliers == true &&
-                !(user?.hiddenNavigationDestinations.contains('suppliers') ??
-                    false),
+            includeDocuments: !hidesDocuments,
+            includeSuppliers: enableSuppliers && !hidesSuppliers,
           )
         : <GlobalSearchResult>[];
     final favoriteIds = favorites?.value ?? const <String>{};

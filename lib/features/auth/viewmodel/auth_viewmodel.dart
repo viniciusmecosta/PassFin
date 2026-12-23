@@ -1,3 +1,9 @@
+import 'package:passfin/features/trash/repository/trash_repository.dart';
+import 'package:passfin/features/search/repository/search_favorites_repository.dart';
+import 'package:passfin/features/goals/repository/savings_goal_repository.dart';
+import 'package:passfin/features/expenses/repository/expense_period_providers.dart';
+import 'package:passfin/features/category/repository/category_budget_repository.dart';
+
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart' as firebase;
@@ -549,6 +555,11 @@ final authViewModelProvider = ChangeNotifierProvider<AuthViewModel>(
       ref.read(supplierViewModelProvider).clearData();
       ref.read(categoryViewModelProvider).clearData();
       ref.read(navigationViewModelProvider).clearData(notify: false);
+      ref.invalidate(trashEntriesProvider);
+      ref.invalidate(searchFavoritesProvider);
+      ref.invalidate(savingsGoalsProvider);
+      ref.invalidate(expensesForMonthProvider);
+      ref.invalidate(categoryBudgetsForMonthProvider);
     },
   ),
 );

@@ -96,7 +96,9 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userId = ref.watch(authViewModelProvider).currentUser?.id;
+    final userId = ref.watch(
+      authViewModelProvider.select((v) => v.currentUser?.id),
+    );
     final entries = userId == null
         ? null
         : ref.watch(trashEntriesProvider(userId));

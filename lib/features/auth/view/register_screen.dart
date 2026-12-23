@@ -133,10 +133,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(authViewModelProvider);
+    final operation = ref.watch(
+      authViewModelProvider.select((v) => v.currentOperation),
+    );
     final theme = Theme.of(context);
     final semanticColors = theme.extension<AppSemanticColors>();
-    final isRegistering = viewModel.isOperating(AuthOperation.register);
+    final isRegistering = operation == AuthOperation.register;
 
     final password = _passwordController.text;
     final hasMinLength = password.length >= 6;
@@ -594,7 +596,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   label: isRegistering ? 'Criando conta...' : 'Criar conta',
                   isFullWidth: true,
                   isLoading: isRegistering,
-                  onPressed: viewModel.isLoading ? null : _submit,
+                  onPressed: operation != AuthOperation.none ? null : _submit,
                 ),
               ],
             ),

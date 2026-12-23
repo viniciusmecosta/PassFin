@@ -41,12 +41,12 @@ class ExpenseActionsPopupMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final viewModel = ref.watch(expenseViewModelProvider);
 
     return PopupMenuButton<String>(
       icon: Icon(Icons.more_vert_rounded, color: theme.colorScheme.onSurface),
       shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusMD),
       itemBuilder: (context) {
+        final viewModel = ref.read(expenseViewModelProvider);
         final authViewModel = ref.read(authViewModelProvider);
         final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
 

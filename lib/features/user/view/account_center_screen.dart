@@ -95,7 +95,9 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(authViewModelProvider).currentUser;
+    final profile = ref.watch(
+      authViewModelProvider.select((v) => v.currentUser),
+    );
     if (profile == null) {
       return AppPageScaffold(
         appBar: AppBar(title: const Text('Conta e recuperação')),

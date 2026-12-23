@@ -13,7 +13,17 @@ class MainBottomNavigationBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final navigation = ref.watch(navigationViewModelProvider);
-    final user = ref.watch(authViewModelProvider).currentUser;
+    final (_, enableIncomes, _, _) = ref.watch(
+      authViewModelProvider.select(
+        (v) => (
+          v.currentUser?.enableSuppliers ?? false,
+          v.currentUser?.enableIncomes ?? false,
+          v.currentUser?.hiddenNavigationDestinations.join(','),
+          v.currentUser?.navigationOrder.join(','),
+        ),
+      ),
+    );
+    final user = ref.read(authViewModelProvider).currentUser;
     final theme = Theme.of(context);
     final destinations = AppDestination.getAvailable(
       enableSuppliers: user?.enableSuppliers ?? false,
@@ -25,12 +35,11 @@ class MainBottomNavigationBar extends ConsumerWidget {
     Widget destinationButton(AppDestination destination) {
       final selected = navigation.currentDestination == destination;
       final accessibleLabel =
-          destination == AppDestination.expenses &&
-              !(user?.enableIncomes ?? false)
+          destination == AppDestination.expenses && !enableIncomes
           ? 'Despesas'
           : destination.label;
       final label = switch (destination) {
-        AppDestination.expenses when user?.enableIncomes ?? false => 'Finanças',
+        AppDestination.expenses when enableIncomes => 'Finanças',
         AppDestination.credentials => 'Cofre',
         AppDestination.documents => 'Docs',
         AppDestination.suppliers => 'Fornec.',

@@ -1,3 +1,4 @@
+import 'package:passfin/app/utils/keep_alive.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/models/expense_model.dart';
@@ -149,9 +150,9 @@ class TrashRepository {
       if (occurrence == null) {
         throw StateError('Este lançamento não pertence a uma recorrência.');
       }
-      final occurrenceDocument = _user(
-        userId,
-      ).collection('recurrence_occurrences').doc(occurrence.occurrenceKey);
+      final occurrenceDocument = _user(userId)
+          .collection('recurrence_occurrences')
+          .doc(occurrence.occurrenceKey);
       final currentOccurrence = await transaction.get(occurrenceDocument);
       final previous = currentOccurrence.exists
           ? RecurrenceOccurrence.fromMap(
@@ -234,9 +235,9 @@ class TrashRepository {
             state: OccurrenceState.materialized,
           );
           if (occurrence == null) continue;
-          final reference = _user(
-            userId,
-          ).collection('recurrence_occurrences').doc(occurrence.occurrenceKey);
+          final reference = _user(userId)
+              .collection('recurrence_occurrences')
+              .doc(occurrence.occurrenceKey);
           final current = await transaction.get(reference);
           if (current.exists) {
             final existing = RecurrenceOccurrence.fromMap(
@@ -321,6 +322,8 @@ final trashRepositoryProvider = Provider<TrashRepository>(
   (ref) => TrashRepository(),
 );
 
-final trashEntriesProvider = StreamProvider.family<List<TrashEntry>, String>(
-  (ref, userId) => ref.read(trashRepositoryProvider).watch(userId),
-);
+final trashEntriesProvider = StreamProvider.autoDispose
+    .family<List<TrashEntry>, String>((ref, userId) {
+      ref.keepAliveFor();
+      return ref.read(trashRepositoryProvider).watch(userId);
+    });

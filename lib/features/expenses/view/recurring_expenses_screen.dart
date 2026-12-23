@@ -17,9 +17,11 @@ class RecurringExpensesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final viewModel = ref.watch(expenseViewModelProvider);
-    final recurringExpenses = viewModel.recurringExpenses;
-    final error = viewModel.recurringError;
+    final (recurringExpenses, error, recurringLoaded) = ref.watch(
+      expenseViewModelProvider.select(
+        (v) => (v.recurringExpenses, v.recurringError, v.recurringLoaded),
+      ),
+    );
     const padding = EdgeInsets.fromLTRB(
       AppSpacing.md,
       AppSpacing.md,
@@ -48,10 +50,14 @@ class RecurringExpensesScreen extends ConsumerWidget {
                       .read(authViewModelProvider)
                       .currentUser
                       ?.id;
-                  if (userId != null) viewModel.retryListenToExpenses(userId);
+                  if (userId != null) {
+                    ref
+                        .read(expenseViewModelProvider)
+                        .retryListenToExpenses(userId);
+                  }
                 },
               )
-            : !viewModel.recurringLoaded
+            : !recurringLoaded
             ? ListView(
                 padding: padding,
                 children: List.filled(4, const AppSkeletonTile()),

@@ -14,7 +14,13 @@ enum DashboardInsight { accumulated, periods, upcoming, daily, weekdays }
 
 final dashboardInsightsProvider = Provider<DashboardInsights>(
   (ref) => DashboardInsights.fromExpenses(
-    ref.watch(dashboardViewModelProvider).allExpenses,
+    ref
+        .watch(
+          dashboardViewModelProvider.select(
+            (v) => (v.allExpenses, v.refreshCount),
+          ),
+        )
+        .$1,
     DateTime.now(),
   ),
 );

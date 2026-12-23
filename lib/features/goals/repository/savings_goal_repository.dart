@@ -1,3 +1,4 @@
+import 'package:passfin/app/utils/keep_alive.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/features/goals/model/savings_goal.dart';
@@ -51,17 +52,19 @@ class SavingsGoalRepository {
       );
 
   Stream<List<GoalMovement>> watchMovements(String userId, String goalId) =>
-      _movements(userId).where('goalId', isEqualTo: goalId).snapshots().map((
-        snapshot,
-      ) {
-        final movements = snapshot.docs
-            .map(
-              (document) => GoalMovement.fromMap(document.id, document.data()),
-            )
-            .toList();
-        movements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        return movements;
-      });
+      _movements(userId)
+          .where('goalId', isEqualTo: goalId)
+          .snapshots()
+          .map((snapshot) {
+            final movements = snapshot.docs
+                .map(
+                  (document) =>
+                      GoalMovement.fromMap(document.id, document.data()),
+                )
+                .toList();
+            movements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            return movements;
+          });
 
   Future<void> createGoal(
     String userId, {
@@ -173,9 +176,8 @@ class SavingsGoalRepository {
   }
 
   Future<void> resumePendingDeletions(String userId) async {
-    final jobs = await _deletions(
-      userId,
-    ).get(const GetOptions(source: Source.server));
+    final jobs = await _deletions(userId)
+        .get(const GetOptions(source: Source.server));
     var failed = false;
     for (final job in jobs.docs) {
       try {
@@ -194,12 +196,14 @@ final savingsGoalRepositoryProvider = Provider<SavingsGoalRepository>(
   (ref) => SavingsGoalRepository(),
 );
 
-final savingsGoalsProvider = StreamProvider.family<List<SavingsGoal>, String>(
-  (ref, userId) => ref.read(savingsGoalRepositoryProvider).watchGoals(userId),
-);
+final savingsGoalsProvider = StreamProvider.autoDispose
+    .family<List<SavingsGoal>, String>((ref, userId) {
+      ref.keepAliveFor();
+      return ref.read(savingsGoalRepositoryProvider).watchGoals(userId);
+    });
 
-final goalMovementsProvider =
-    StreamProvider.family<List<GoalMovement>, ({String userId, String goalId})>(
+final goalMovementsProvider = StreamProvider.autoDispose
+    .family<List<GoalMovement>, ({String userId, String goalId})>(
       (ref, scope) => ref
           .read(savingsGoalRepositoryProvider)
           .watchMovements(scope.userId, scope.goalId),

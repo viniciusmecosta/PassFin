@@ -94,11 +94,12 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(expenseViewModelProvider);
-    final isExporting =
-        _running != null ||
-        viewModel.isExportingCsv ||
-        viewModel.isExportingPdf;
+    final isViewModelExporting = ref.watch(
+      expenseViewModelProvider.select(
+        (v) => v.isExportingCsv || v.isExportingPdf,
+      ),
+    );
+    final isExporting = _running != null || isViewModelExporting;
 
     return AppPageScaffold(
       maxContentWidth: 760,

@@ -21,7 +21,12 @@ class _DashboardCategorySummaryState
 
   @override
   Widget build(BuildContext context) {
-    final model = ref.watch(dashboardViewModelProvider);
+    ref.watch(
+      dashboardViewModelProvider.select(
+        (v) => (v.allExpenses, v.categoryViewModel.categories),
+      ),
+    );
+    final model = ref.read(dashboardViewModelProvider);
     final theme = Theme.of(context);
     final now = DateTime.now();
     final tomorrow = DateTime(now.year, now.month, now.day + 1);

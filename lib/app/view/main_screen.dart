@@ -35,6 +35,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   Timer? _automaticBackupTimer;
   bool _isPurgingTrash = false;
   String? _lastUserId;
+  Object? _syncedSession;
 
   void _onLockChanged() {
     if (!_appLockService.isLocked) {
@@ -120,14 +121,23 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final navigationViewModel = ref.watch(navigationViewModelProvider);
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableSuppliers = authViewModel.currentUser?.enableSuppliers ?? false;
-    final hiddenIds =
-        authViewModel.currentUser?.hiddenNavigationDestinations ??
-        const <String>[];
-    final order =
-        authViewModel.currentUser?.navigationOrder ?? const <String>[];
-    final currentUserId = authViewModel.currentUser?.id ?? 'anonymous';
+    final session = ref.watch(
+      authViewModelProvider.select(
+        (v) => (
+          userId: v.currentUser?.id,
+          enableIncomes: v.currentUser?.enableIncomes ?? false,
+          enableSuppliers: v.currentUser?.enableSuppliers ?? false,
+          hidden: v.currentUser?.hiddenNavigationDestinations.join(','),
+          order: v.currentUser?.navigationOrder.join(','),
+          loggingOut: v.isOperating(AuthOperation.logout),
+        ),
+      ),
+    );
+    final user = ref.read(authViewModelProvider).currentUser;
+    final enableSuppliers = session.enableSuppliers;
+    final hiddenIds = user?.hiddenNavigationDestinations ?? const <String>[];
+    final order = user?.navigationOrder ?? const <String>[];
+    final currentUserId = session.userId ?? 'anonymous';
 
     if (_lastUserId != currentUserId) {
       _lastUserId = currentUserId;
@@ -145,21 +155,26 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         : availableDestinations.first;
     _loadedDestinations.add(currentDestination);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        final user = ref.read(authViewModelProvider).currentUser;
-        if (user != null) {
-          final expenses = ref.read(expenseViewModelProvider);
-          expenses.setEnableIncomes(user.enableIncomes ?? false);
-          expenses.listenToExpenses(user.id);
-        }
-        navigationViewModel.updateAvailability(
-          enableSuppliers: enableSuppliers,
-          hiddenIds: hiddenIds,
-          order: order,
-        );
+    if (_syncedSession != session) {
+      _syncedSession = session;
+      if (!session.loggingOut) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            final user = ref.read(authViewModelProvider).currentUser;
+            if (user != null) {
+              final expenses = ref.read(expenseViewModelProvider);
+              expenses.setEnableIncomes(user.enableIncomes ?? false);
+              expenses.listenToExpenses(user.id);
+            }
+            navigationViewModel.updateAvailability(
+              enableSuppliers: enableSuppliers,
+              hiddenIds: hiddenIds,
+              order: order,
+            );
+          }
+        });
       }
-    });
+    }
 
     final activeIndex = availableDestinations.indexOf(currentDestination);
     final navigationIndex = activeIndex >= 0 ? activeIndex : 0;

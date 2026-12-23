@@ -18,9 +18,14 @@ class DashboardMonthlyChart extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final viewModel = ref.watch(dashboardViewModelProvider);
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    final allExpenses = ref.watch(
+      dashboardViewModelProvider.select((v) => v.allExpenses),
+    );
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
     final theme = Theme.of(context);
     final incomeChartColor = AppContrast.accentOnSurface(
       Colors.greenAccent[400]!,
@@ -39,7 +44,7 @@ class DashboardMonthlyChart extends ConsumerWidget {
     final Map<int, int> incomesByMonth = {};
 
     int maxMonthIndexWithData = -1;
-    for (var exp in viewModel.allExpenses) {
+    for (var exp in allExpenses) {
       if (!exp.date.isBefore(firstFutureDay)) continue;
       if (!enableIncomes && exp.isIncome == true) continue;
       final monthsDifference =
@@ -60,7 +65,7 @@ class DashboardMonthlyChart extends ConsumerWidget {
       incomesByMonth[i] = 0;
     }
 
-    for (var exp in viewModel.allExpenses) {
+    for (var exp in allExpenses) {
       if (!exp.date.isBefore(firstFutureDay)) continue;
       if (!enableIncomes && exp.isIncome == true) continue;
       final monthsDifference =

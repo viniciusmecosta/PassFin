@@ -83,11 +83,17 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(dashboardViewModelProvider);
+    ref.watch(
+      dashboardViewModelProvider.select((v) => (v.refreshCount, v.allExpenses)),
+    );
+    final viewModel = ref.read(dashboardViewModelProvider);
     final theme = Theme.of(context);
     const cardTextColor = Colors.white;
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
 
     final currentValue = enableIncomes
         ? viewModel.realizedBalanceForMonth

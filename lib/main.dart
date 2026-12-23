@@ -221,8 +221,11 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(authViewModelProvider).currentUser;
-    final themeColor = user?.themeColor;
+    final (themeColor, themeMode) = ref.watch(
+      authViewModelProvider.select(
+        (v) => (v.currentUser?.themeColor, v.currentUser?.effectiveThemeMode),
+      ),
+    );
 
     return MaterialApp(
       navigatorKey: navigatorKey,
@@ -230,7 +233,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
       themeAnimationStyle: AppAnimations.themeStyle(context),
       theme: AppTheme.getTheme(isDark: false, colorValue: themeColor),
       darkTheme: AppTheme.getTheme(isDark: true, colorValue: themeColor),
-      themeMode: _resolveThemeMode(user?.effectiveThemeMode),
+      themeMode: _resolveThemeMode(themeMode),
       debugShowCheckedModeBanner: false,
       scrollBehavior: const AppScrollBehavior(),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -240,25 +243,27 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
       builder: (context, navigator) {
         return Consumer(
           builder: (context, ref, _) {
-            final appLock = ref.watch(appLockServiceProvider);
+            final isLocked = ref.watch(
+              appLockServiceProvider.select((v) => v.isLocked),
+            );
             return AppSystemUi.builder(
               context,
               Stack(
                 children: [
                   ExcludeSemantics(
-                    excluding: appLock.isLocked,
+                    excluding: isLocked,
                     child: ExcludeFocus(
-                      excluding: appLock.isLocked,
+                      excluding: isLocked,
                       child: AbsorbPointer(
-                        absorbing: appLock.isLocked,
+                        absorbing: isLocked,
                         child: TickerMode(
-                          enabled: !appLock.isLocked,
+                          enabled: !isLocked,
                           child: navigator ?? const SizedBox.shrink(),
                         ),
                       ),
                     ),
                   ),
-                  if (appLock.isLocked)
+                  if (isLocked)
                     LockScreen(
                       onSignedOut: () =>
                           navigatorKey.currentState?.pushAndRemoveUntil(

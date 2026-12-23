@@ -16,14 +16,17 @@ class QuickActionsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authViewModel = ref.watch(authViewModelProvider);
+    final (enableIncomes, enableSuppliers) = ref.watch(
+      authViewModelProvider.select((v) {
+        final user = v.currentUser;
+        return (
+          user?.enableIncomes ?? false,
+          (user?.enableSuppliers ?? false) &&
+              !user!.hiddenNavigationDestinations.contains('suppliers'),
+        );
+      }),
+    );
     final navigationViewModel = ref.read(navigationViewModelProvider);
-
-    final user = authViewModel.currentUser;
-    final enableIncomes = user?.enableIncomes ?? false;
-    final enableSuppliers =
-        (user?.enableSuppliers ?? false) &&
-        !user!.hiddenNavigationDestinations.contains('suppliers');
 
     final availableActions = <String, _QuickActionItem>{
       'expense': _QuickActionItem(

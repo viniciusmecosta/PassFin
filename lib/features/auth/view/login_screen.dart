@@ -94,9 +94,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(authViewModelProvider);
-    final isLoggingIn = viewModel.isOperating(AuthOperation.emailLogin);
-    final isGoogleLoggingIn = viewModel.isOperating(AuthOperation.googleLogin);
+    final operation = ref.watch(
+      authViewModelProvider.select((v) => v.currentOperation),
+    );
+    final isLoggingIn = operation == AuthOperation.emailLogin;
+    final isGoogleLoggingIn = operation == AuthOperation.googleLogin;
 
     return AuthPageLayout(
       title: 'Entre na sua conta',
@@ -129,7 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const SizedBox(height: AppSpacing.lg),
           _GoogleSignInButton(
             isLoading: isGoogleLoggingIn,
-            onPressed: viewModel.isLoading ? null : _submitGoogle,
+            onPressed: operation != AuthOperation.none ? null : _submitGoogle,
           ),
           const SizedBox(height: AppSpacing.xl),
           Wrap(
@@ -282,7 +284,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 label: isLoggingIn ? 'Entrando...' : 'Entrar',
                 isFullWidth: true,
                 isLoading: isLoggingIn,
-                onPressed: viewModel.isLoading ? null : _submit,
+                onPressed: operation != AuthOperation.none ? null : _submit,
               ),
             ],
           ),

@@ -34,8 +34,11 @@ class _CategoryFilterModalState extends ConsumerState<CategoryFilterModal> {
   @override
   Widget build(BuildContext context) {
     final categoryViewModel = ref.watch(categoryViewModelProvider);
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
     final theme = Theme.of(context);
 
     return SafeArea(

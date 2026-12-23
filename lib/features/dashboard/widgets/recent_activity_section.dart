@@ -18,9 +18,15 @@ class RecentActivitySection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final viewModel = ref.watch(dashboardViewModelProvider);
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    ref.watch(
+      dashboardViewModelProvider.select((v) => (v.isLoading, v.allExpenses)),
+    );
+    final viewModel = ref.read(dashboardViewModelProvider);
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
     final recentExpenses = viewModel.getRecentExpenses(enableIncomes);
 
     if (viewModel.isLoading && recentExpenses.isEmpty) {

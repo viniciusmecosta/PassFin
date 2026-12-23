@@ -1,3 +1,5 @@
+import 'package:passfin/app/utils/keep_alive.dart';
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -178,14 +180,16 @@ final categoryBudgetRepositoryProvider = Provider<CategoryBudgetRepository>(
   (ref) => CategoryBudgetRepository(),
 );
 
-final categoryBudgetsProvider = StreamProvider.family<Map<String, int>, String>(
-  (ref, userId) =>
-      ref.read(categoryBudgetRepositoryProvider).watchBudgets(userId),
-);
-
-final categoryBudgetsForMonthProvider =
-    StreamProvider.family<Map<String, int>, ({String userId, DateTime month})>(
-      (ref, scope) => ref
-          .read(categoryBudgetRepositoryProvider)
-          .watchBudgetsForMonth(scope.userId, scope.month),
+final categoryBudgetsProvider = StreamProvider.autoDispose
+    .family<Map<String, int>, String>(
+      (ref, userId) =>
+          ref.read(categoryBudgetRepositoryProvider).watchBudgets(userId),
     );
+
+final categoryBudgetsForMonthProvider = StreamProvider.autoDispose
+    .family<Map<String, int>, ({String userId, DateTime month})>((ref, scope) {
+      ref.keepAliveFor();
+      return ref
+          .read(categoryBudgetRepositoryProvider)
+          .watchBudgetsForMonth(scope.userId, scope.month);
+    });

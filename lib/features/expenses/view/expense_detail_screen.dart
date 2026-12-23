@@ -251,14 +251,20 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (widget.expense.installmentGroupId != null) {
+      ref.watch(expenseViewModelProvider.select((v) => v.allExpenses));
+    }
     final related = widget.expense.installmentGroupId != null
         ? ref
-              .watch(expenseViewModelProvider)
+              .read(expenseViewModelProvider)
               .getRelatedInstallments(widget.expense.installmentGroupId!)
         : <Expense>[];
 
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
     final showIcons = MediaQuery.textScalerOf(context).scale(14) <= 18;
 
     final page = AppPageScaffold(

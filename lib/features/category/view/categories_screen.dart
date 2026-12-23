@@ -120,7 +120,9 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           Consumer(
             builder: (context, ref, _) {
               final viewModel = ref.watch(categoryViewModelProvider);
-              final userId = ref.watch(authViewModelProvider).currentUser?.id;
+              final userId = ref.watch(
+                authViewModelProvider.select((v) => v.currentUser?.id),
+              );
               final monthExpenses = userId == null
                   ? null
                   : ref.watch(

@@ -12,7 +12,9 @@ class ExpenseList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isAllPeriods = ref.watch(expenseViewModelProvider).searchAllPeriods;
+    final isAllPeriods = ref.watch(
+      expenseViewModelProvider.select((v) => v.searchAllPeriods),
+    );
 
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, 96.0),

@@ -102,8 +102,11 @@ class _MonthlyTrendSectionWidgetState
   @override
   Widget build(BuildContext context) {
     final viewModel = ref.watch(analysisViewModelProvider);
-    final enableIncomes =
-        ref.watch(authViewModelProvider).currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
 
     final trendSnapshot = viewModel.trendSnapshot;
     final points = trendSnapshot.monthlySeries;

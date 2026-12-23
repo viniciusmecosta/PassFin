@@ -68,8 +68,10 @@ class UserScreen extends ConsumerWidget {
       body: SafeArea(
         child: Consumer(
           builder: (context, ref, _) {
-            final authViewModel = ref.watch(authViewModelProvider);
-            final user = authViewModel.currentUser;
+            final user = ref.watch(
+              authViewModelProvider.select((v) => v.currentUser),
+            );
+            final authViewModel = ref.read(authViewModelProvider);
             final layoutState = user == null
                 ? null
                 : ref.watch(dashboardLayoutProvider(user.id));

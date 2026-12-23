@@ -85,7 +85,7 @@ class _NavigationCustomizationScreenState
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(authViewModelProvider).currentUser;
+    final user = ref.watch(authViewModelProvider.select((v) => v.currentUser));
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
     return AppPageScaffold(
       appBar: AppBar(title: const Text('Personalizar abas')),
