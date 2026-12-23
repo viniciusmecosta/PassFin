@@ -11,7 +11,9 @@ import 'package:passfin/app/widgets/tab_selection_transition.dart';
 import 'package:passfin/core/models/document_model.dart';
 import 'package:passfin/core/models/user_model.dart';
 import 'package:passfin/core/security/vault_session.dart';
+
 import '../../core/security/memory_vault_store.dart';
+
 import 'package:passfin/features/auth/repository/auth_repository.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/category/viewmodel/category_viewmodel.dart';
@@ -185,9 +187,8 @@ Widget createMainScreenTestWidget({
       theme: theme ?? AppTheme.lightTheme,
       builder: (context, child) {
         return MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(disableAnimations: disableAnimations),
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: disableAnimations),
           child: child!,
         );
       },
@@ -266,6 +267,63 @@ void main() {
         expect(find.text('Adicionar Despesa'), findsOneWidget);
       },
     );
+
+    testWidgets('system back returns to the first tab unless the tab uses it', (
+      tester,
+    ) async {
+      final nav = NavigationViewModel();
+      final auth = FakeAuthVM(
+        mockUser: User(id: 'u1', name: 'Tester', email: 't@t.com'),
+      );
+      await tester.pumpWidget(
+        createMainScreenTestWidget(
+          navVM: nav,
+          authVM: auth,
+          disableAnimations: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final route = ModalRoute.of(tester.element(find.byType(Scaffold).first))!;
+      expect(route.popDisposition, RoutePopDisposition.bubble);
+
+      nav.navigateTo(AppDestination.expenses);
+      await tester.pumpAndSettle();
+      expect(route.popDisposition, RoutePopDisposition.doNotPop);
+
+      nav.setTabHandlesBack(AppDestination.expenses, true);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(nav.currentDestination, AppDestination.expenses);
+
+      nav.setTabHandlesBack(AppDestination.expenses, false);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(nav.currentDestination, AppDestination.dashboard);
+    });
+
+    testWidgets('landscape rail scrolls and consumes the left inset once', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(844, 300);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(left: 44);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        createMainScreenTestWidget(
+          navVM: NavigationViewModel(),
+          authVM: FakeAuthVM(
+            mockUser: User(id: 'u1', name: 'Tester', email: 't@t.com'),
+          ),
+          disableAnimations: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
+      expect(rail.scrollable, isTrue);
+      final content = tester.element(find.byType(TabSelectionTransition));
+      expect(MediaQuery.paddingOf(content).left, 0);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
       'MainScreen uses the same transition on first and later visits',
@@ -382,9 +440,8 @@ void main() {
               builder: (context, setState) {
                 update = setState;
                 return MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(disableAnimations: reducedMotion),
+                  data: MediaQuery.of(context)
+                      .copyWith(disableAnimations: reducedMotion),
                   child: Scaffold(
                     body: TabSelectionTransition(
                       revision: 0,
@@ -688,9 +745,8 @@ void main() {
           ],
           child: MaterialApp(
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: const TextScaler.linear(2)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
               child: child!,
             ),
             home: const Scaffold(
@@ -732,9 +788,8 @@ void main() {
           ],
           child: MaterialApp(
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: const TextScaler.linear(2)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
               child: child!,
             ),
             home: const Scaffold(

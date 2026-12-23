@@ -48,12 +48,6 @@ class AppLockService extends ChangeNotifier {
       _justUnlocked = false;
     }
   }
-
-  void resetIfStuck() {
-    if (isAuthenticating) {
-      isAuthenticating = false;
-    }
-  }
 }
 
 final appLockServiceProvider = ChangeNotifierProvider<AppLockService>(

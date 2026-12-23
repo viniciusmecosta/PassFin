@@ -1,4 +1,3 @@
-import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/view/main_screen.dart';
@@ -7,7 +6,7 @@ import 'package:passfin/features/auth/view/login_screen.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/app/view/startup_screen.dart';
 
-enum AuthStatus { pending, success, failed }
+enum AuthStatus { pending, success }
 
 class AuthGate extends ConsumerStatefulWidget {
   const AuthGate({super.key});
@@ -71,10 +70,6 @@ class _AuthGateState extends ConsumerState<AuthGate> {
     switch (_status) {
       case AuthStatus.success:
         return MainScreen(key: ValueKey(authViewModel.currentUser!.id));
-      case AuthStatus.failed:
-        return const AppPageScaffold(
-          body: Center(child: Text("Falha na autenticação")),
-        );
       case AuthStatus.pending:
         return const StartupScreen();
     }

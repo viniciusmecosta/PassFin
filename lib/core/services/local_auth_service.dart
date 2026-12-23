@@ -131,31 +131,6 @@ class LocalAuthService {
     return result == LocalAuthResult.success;
   }
 
-  Future<void> stopAuthentication() async {
-    try {
-      await _auth.stopAuthentication();
-    } catch (_) {}
-  }
-
-  Future<void> saveCredentials(String email, String password) async {
-
-  }
-
-  Future<Map<String, String>?> getCredentials() async {
-    try {
-      final email = await _storage.read(key: _emailKey);
-      final password = await _storage.read(key: _passwordKey);
-      if (email != null && password != null) {
-        return {'email': email, 'password': password};
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        print("Error reading credentials: $e");
-      }
-    }
-    return null;
-  }
-
   Future<void> clearCredentials() async {
     try {
       await _storage.delete(key: _emailKey);

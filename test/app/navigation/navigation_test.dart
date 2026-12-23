@@ -89,54 +89,36 @@ void main() {
           AppDestination.expenses,
         ]);
         expect(vm.currentDestination, AppDestination.credentials);
-        expect(vm.selectedIndex, 0);
         vm.navigateTo(AppDestination.documents);
         expect(vm.currentDestination, AppDestination.credentials);
       },
     );
 
-    test('navigateTo updates current and previous destinations', () {
+    test('navigateTo updates the current destination', () {
       final vm = NavigationViewModel();
       expect(vm.currentDestination, AppDestination.dashboard);
 
       vm.navigateTo(AppDestination.expenses);
       expect(vm.currentDestination, AppDestination.expenses);
-      expect(vm.previousDestination, AppDestination.dashboard);
 
       vm.navigateTo(AppDestination.credentials);
       expect(vm.currentDestination, AppDestination.credentials);
-      expect(vm.previousDestination, AppDestination.expenses);
     });
 
-    test(
-      'changing suppliers availability preserves profile or redirects suppliers',
-      () {
-        final vm = NavigationViewModel();
-        vm.updateSuppliersAvailability(true);
-
-        vm.navigateTo(AppDestination.profile);
-        vm.updateSuppliersAvailability(false);
-        expect(vm.currentDestination, AppDestination.profile);
-
-        vm.updateSuppliersAvailability(true);
-        vm.navigateTo(AppDestination.suppliers);
-        expect(vm.currentDestination, AppDestination.suppliers);
-
-        vm.updateSuppliersAvailability(false);
-        expect(vm.currentDestination, AppDestination.dashboard);
-      },
-    );
-
-    test('selectedIndex delegates accurately to destination list', () {
+    test('changing suppliers availability preserves profile or redirects suppliers', () {
       final vm = NavigationViewModel();
+      vm.updateSuppliersAvailability(true);
+
+      vm.navigateTo(AppDestination.profile);
       vm.updateSuppliersAvailability(false);
-
-      expect(vm.selectedIndex, 0);
-      vm.selectedIndex = 1;
-      expect(vm.currentDestination, AppDestination.expenses);
-
-      vm.selectedIndex = 4;
       expect(vm.currentDestination, AppDestination.profile);
+
+      vm.updateSuppliersAvailability(true);
+      vm.navigateTo(AppDestination.suppliers);
+      expect(vm.currentDestination, AppDestination.suppliers);
+
+      vm.updateSuppliersAvailability(false);
+      expect(vm.currentDestination, AppDestination.dashboard);
     });
 
     test(

@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:passfin/app/config/app_config.dart';
 import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/app/utils/app_scroll_behavior.dart';
+import 'package:passfin/app/utils/app_system_ui.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/view/auth_gate.dart';
 import 'package:passfin/app/view/lock_screen.dart';
@@ -73,6 +75,7 @@ class _AppInitializerState extends ConsumerState<AppInitializer> {
           themeMode: ThemeMode.system,
           debugShowCheckedModeBanner: false,
           scrollBehavior: const AppScrollBehavior(),
+          builder: AppSystemUi.builder,
           home: const StartupScreen(),
         );
       },
@@ -179,6 +182,13 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   }
 
   @override
+  Future<bool> didPopRoute() async {
+    if (!ref.read(appLockServiceProvider).isLocked) return false;
+    await SystemNavigator.pop();
+    return true;
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     final appLockService = ref.read(appLockServiceProvider);
@@ -214,20 +224,31 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
         return Consumer(
           builder: (context, ref, _) {
             final appLock = ref.watch(appLockServiceProvider);
-            return Stack(
-              children: [
-                ExcludeSemantics(
-                  excluding: appLock.isLocked,
-                  child: AbsorbPointer(
-                    absorbing: appLock.isLocked,
-                    child: TickerMode(
-                      enabled: !appLock.isLocked,
-                      child: navigator ?? const SizedBox.shrink(),
+            return AppSystemUi.builder(
+              context,
+              Stack(
+                children: [
+                  ExcludeSemantics(
+                    excluding: appLock.isLocked,
+                    child: ExcludeFocus(
+                      excluding: appLock.isLocked,
+                      child: AbsorbPointer(
+                        absorbing: appLock.isLocked,
+                        child: TickerMode(
+                          enabled: !appLock.isLocked,
+                          child: navigator ?? const SizedBox.shrink(),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                if (appLock.isLocked) const LockScreen(),
-              ],
+                  if (appLock.isLocked)
+                    LockScreen(
+                      onSignedOut: () => navigatorKey.currentState?.popUntil(
+                        (route) => route.isFirst,
+                      ),
+                    ),
+                ],
+              ),
             );
           },
         );
@@ -247,6 +268,7 @@ class ErrorScreen extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
+      builder: AppSystemUi.builder,
       home: Scaffold(
         body: SafeArea(
           child: AppFeedbackPanel(

@@ -78,6 +78,35 @@ void main() {
     expect(find.text('Desbloquear'), findsOneWidget);
   });
 
+  testWidgets('sign out works when mounted beside the navigator', (
+    tester,
+  ) async {
+    final auth = _SignedInAuthViewModel();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authViewModelProvider.overrideWith((ref) => auth)],
+        child: MaterialApp(
+          home: const SizedBox(),
+          builder: (context, navigator) => Stack(
+            children: [
+              navigator!,
+              LockScreen(localAuthService: _CancelledLocalAuthService()),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sair da Conta'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Sair da conta?'), findsOneWidget);
+    await tester.tap(find.text('Sair'));
+    await tester.pumpAndSettle();
+    expect(auth.logoutAttempts, 1);
+  });
+
   testWidgets('lock screen remains usable in landscape with large text', (
     tester,
   ) async {
@@ -93,9 +122,8 @@ void main() {
         ],
         child: MaterialApp(
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
             child: child!,
           ),
           home: LockScreen(localAuthService: _CancelledLocalAuthService()),

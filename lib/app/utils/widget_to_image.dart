@@ -79,8 +79,6 @@ class WidgetToImage {
     Widget widget, {
     Duration? wait,
   }) async {
-    // We use the offline renderer but wrap it in the required context providers
-    // to avoid Impeller culling the widget on the live overlay.
     return captureWidget(
       context,
       UncontrolledProviderScope(

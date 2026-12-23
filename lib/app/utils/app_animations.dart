@@ -8,7 +8,6 @@ class AppAnimations {
 
   static const Duration duration = transition;
   static const Duration durationSlow = major;
-  static const Duration durationFast = feedback;
 
   static AnimationStyle themeStyle(BuildContext context) {
     final reduced =

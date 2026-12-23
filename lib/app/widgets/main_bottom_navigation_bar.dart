@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/navigation/app_destination.dart';
+import 'package:passfin/app/utils/app_system_ui.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
@@ -81,16 +82,18 @@ class MainBottomNavigationBar extends ConsumerWidget {
                       ),
                       if (!largeText) ...[
                         const SizedBox(height: 4),
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: color,
-                            fontSize: 12,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: color,
+                              fontSize: 12,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
@@ -105,13 +108,7 @@ class MainBottomNavigationBar extends ConsumerWidget {
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        systemNavigationBarColor: theme.colorScheme.surface,
-        systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarIconBrightness: theme.brightness == Brightness.dark
-            ? Brightness.light
-            : Brightness.dark,
-      ),
+      value: AppSystemUi.overlayFor(theme.brightness),
       child: Material(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         clipBehavior: Clip.antiAlias,
@@ -120,21 +117,7 @@ class MainBottomNavigationBar extends ConsumerWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: destinations.length <= 6
-                ? Row(children: destinations.map(destinationButton).toList())
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < destinations.length; i += 4)
-                        Row(
-                          children: destinations
-                              .skip(i)
-                              .take(4)
-                              .map(destinationButton)
-                              .toList(),
-                        ),
-                    ],
-                  ),
+            child: Row(children: destinations.map(destinationButton).toList()),
           ),
         ),
       ),

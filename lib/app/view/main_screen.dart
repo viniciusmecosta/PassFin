@@ -1,4 +1,3 @@
-import 'package:passfin/app/utils/navigation_utils.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/import_export/automatic_backup_service.dart';
 import 'package:passfin/core/services/app_lock_service.dart';
 import 'package:passfin/app/navigation/app_destination.dart';
+import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/widgets/main_bottom_navigation_bar.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
@@ -196,65 +196,71 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       ),
     );
 
-    return Scaffold(
-      appBar: hiddenIds.contains(AppDestination.profile.id)
-          ? AppBar(
-              title: Text(currentDestination.label),
-              actions: [
-                IconButton(
-                  tooltip: 'Abrir perfil e configurações',
-                  icon: const Icon(Icons.settings_outlined),
-                  onPressed: () =>
-                      NavigationUtils.push<void>(context, const UserScreen()),
-                ),
-              ],
-            )
-          : null,
-      body: Row(
-        children: [
-          if (!isCompact)
-            NavigationRail(
-              backgroundColor: theme.colorScheme.surface,
-              selectedIndex: navigationIndex,
-              onDestinationSelected: (int index) {
-                if (index >= 0 && index < availableDestinations.length) {
-                  navigationViewModel.navigateTo(availableDestinations[index]);
-                }
-              },
-              labelType: isExpanded
-                  ? NavigationRailLabelType.all
-                  : NavigationRailLabelType.selected,
-              selectedIconTheme: IconThemeData(
-                color: theme.colorScheme.primary,
+    final homeDestination = availableDestinations.first;
+
+    return PopScope(
+      canPop: currentDestination == homeDestination,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || navigationViewModel.tabHandlesBack(currentDestination)) {
+          return;
+        }
+        navigationViewModel.navigateTo(homeDestination);
+      },
+      child: Scaffold(
+        appBar: hiddenIds.contains(AppDestination.profile.id)
+            ? AppBar(
+                title: Text(currentDestination.label),
+                actions: [
+                  IconButton(
+                    tooltip: 'Abrir perfil e configurações',
+                    icon: const Icon(Icons.settings_outlined),
+                    onPressed: () =>
+                        NavigationUtils.push<void>(context, const UserScreen()),
+                  ),
+                ],
+              )
+            : null,
+        body: Row(
+          children: [
+            if (!isCompact)
+              NavigationRail(
+                scrollable: true,
+                selectedIndex: navigationIndex,
+                onDestinationSelected: (int index) {
+                  if (index >= 0 && index < availableDestinations.length) {
+                    navigationViewModel.navigateTo(
+                      availableDestinations[index],
+                    );
+                  }
+                },
+                labelType: isExpanded
+                    ? NavigationRailLabelType.all
+                    : NavigationRailLabelType.selected,
+                destinations: availableDestinations.map((dest) {
+                  return NavigationRailDestination(
+                    icon: Icon(dest.icon),
+                    selectedIcon: Icon(dest.selectedIcon),
+                    label: Text(dest.label),
+                  );
+                }).toList(),
               ),
-              selectedLabelTextStyle: TextStyle(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w600,
+            if (!isCompact)
+              VerticalDivider(
+                thickness: 1,
+                width: 1,
+                color: theme.dividerTheme.color,
               ),
-              unselectedIconTheme: IconThemeData(
-                color: theme.colorScheme.onSurfaceVariant,
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeLeft: !isCompact,
+                child: stack,
               ),
-              unselectedLabelTextStyle: TextStyle(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              destinations: availableDestinations.map((dest) {
-                return NavigationRailDestination(
-                  icon: Icon(dest.icon),
-                  selectedIcon: Icon(dest.selectedIcon),
-                  label: Text(dest.label),
-                );
-              }).toList(),
             ),
-          if (!isCompact)
-            VerticalDivider(
-              thickness: 1,
-              width: 1,
-              color: theme.dividerTheme.color,
-            ),
-          Expanded(child: stack),
-        ],
+          ],
+        ),
+        bottomNavigationBar: isCompact ? const MainBottomNavigationBar() : null,
       ),
-      bottomNavigationBar: isCompact ? const MainBottomNavigationBar() : null,
     );
   }
 }
