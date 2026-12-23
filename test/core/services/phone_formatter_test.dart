@@ -43,6 +43,7 @@ void main() {
 
   test('pasting a number with country code keeps the national digits', () {
     expect(_edit('', '+55 11 98765-4321'), saved);
+    expect(_edit('(55) 99999-1234', '(55) 99999-12345'), '(55) 99999-1234');
   });
 
   test('formats initial values without destroying long numbers', () {

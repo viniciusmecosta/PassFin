@@ -33,7 +33,7 @@ String _maskPhone(String digits) => MaskTextInputFormatter(
 ).maskText(digits);
 
 final TextInputFormatter phoneInputFormatter = TextInputFormatter.withFunction((
-  _,
+  oldValue,
   newValue,
 ) {
   final cursor = newValue.selection.isValid
@@ -41,7 +41,10 @@ final TextInputFormatter phoneInputFormatter = TextInputFormatter.withFunction((
       : newValue.text.length;
   var digits = _digitsOf(newValue.text);
   var digitsBeforeCursor = _digitsOf(newValue.text.substring(0, cursor)).length;
-  if (digits.length > 11 && digits.startsWith('55')) {
+  final typedOneDigit =
+      oldValue.selection.isCollapsed &&
+      digits.length == _digitsOf(oldValue.text).length + 1;
+  if (!typedOneDigit && digits.length > 11 && digits.startsWith('55')) {
     digits = digits.substring(2);
     digitsBeforeCursor -= 2;
   }

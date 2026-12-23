@@ -9,7 +9,6 @@ import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
 import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
 import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
-import 'package:passfin/core/operations/operation_result.dart';
 import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/models/expense_category_model.dart';
 import 'package:passfin/core/models/expense_model.dart';
@@ -102,7 +101,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     try {
       final bool confirmed;
       if (!_isIncome && _isInstallment) {
-        OperationResult<List<Expense>>? result;
         confirmed = await confirmOrQueue(
           expenseViewModel
               .addInstallmentExpenses(
@@ -111,20 +109,16 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 _installmentsValue,
                 _startNextMonth,
               )
-              .then((value) => result = value),
+              .then((value) {
+                if (!value.isSuccess) {
+                  throw StateError(
+                    value.safeError ??
+                        value.message ??
+                        'Não foi possível gerar as parcelas.',
+                  );
+                }
+              }),
         );
-        final failure = result;
-        if (failure != null && !failure.isSuccess) {
-          if (scaffoldContext.mounted) {
-            SnackbarService.showError(
-              scaffoldContext,
-              failure.safeError ??
-                  failure.message ??
-                  'Não foi possível gerar as parcelas.',
-            );
-          }
-          return;
-        }
       } else {
         confirmed = await confirmOrQueue(
           expenseViewModel.addExpense(userId, newExpense),
@@ -140,11 +134,11 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
         );
       }
       navigator.pop();
-    } catch (_) {
+    } catch (error) {
       if (scaffoldContext.mounted) {
         SnackbarService.showError(
           scaffoldContext,
-          'Não foi possível salvar o lançamento. Confira sua conexão e tente novamente.',
+          error is StateError ? error.message : 'Não foi possível salvar o lançamento. Confira sua conexão e tente novamente.',
         );
       }
     } finally {

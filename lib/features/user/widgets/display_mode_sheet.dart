@@ -62,14 +62,14 @@ void showDisplayModeSheet(BuildContext context, WidgetRef ref) {
                         )
                       : null,
                   onTap: () async {
+                    if (authViewModel.isLoading) return;
                     final result = await authViewModel.updateUser(
                       name: user.name,
                       themeMode: option.value,
                     );
                     if (!sheetContext.mounted) return;
-                    if (result.profileUpdated) {
-                      Navigator.of(sheetContext).pop();
-                    } else {
+                    Navigator.of(sheetContext).pop();
+                    if (!result.profileUpdated && context.mounted) {
                       SnackbarService.showError(
                         context,
                         result.errorMessage ??

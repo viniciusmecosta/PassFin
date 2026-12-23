@@ -686,6 +686,7 @@ class ExpenseViewModel extends ChangeNotifier {
     BuildContext? context,
     String? rawCsvContent,
     String? fileName,
+    VoidCallback? onFilePicking,
     VoidCallback? onFilePicked,
   }) async {
     _setImportingCsv(true);
@@ -701,6 +702,7 @@ class ExpenseViewModel extends ChangeNotifier {
         context: context,
         rawCsvContent: rawCsvContent,
         fileName: fileName,
+        onFilePicking: onFilePicking,
         onFilePicked: onFilePicked,
       );
     } finally {

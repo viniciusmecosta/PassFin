@@ -290,7 +290,10 @@ class _AddEditRecurringExpenseScreenState
       );
       final confirmed = result != 0 || await confirmOrQueue(deletion);
       final snapshot = confirmed ? await deletion : null;
-      if (!currentContext.mounted) return;
+      if (!currentContext.mounted ||
+          !ModalRoute.of(currentContext)!.isCurrent) {
+        return;
+      }
       SnackbarService.showUndoSnackbar(
         currentContext,
         message: 'Despesa recorrente excluída.',
@@ -405,7 +408,7 @@ class _AddEditRecurringExpenseScreenState
     return ListenableBuilder(
       listenable: _fields,
       builder: (context, child) => PopScope(
-        canPop: !_isSaving && !_isDeleting && _values == _initialValues,
+        canPop: !_isSaving && (_isDeleting || _values == _initialValues),
         onPopInvokedWithResult: (didPop, result) async {
           if (didPop || _isSaving || _isDeleting) return;
           if (await confirmDiscardChanges(context) && context.mounted) {

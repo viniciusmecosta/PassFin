@@ -19,11 +19,11 @@ class ExpenseActionsPopupMenu extends ConsumerWidget {
     final appLock = ref.read(appLockServiceProvider);
     final scaffoldContext = context;
 
-    appLock.beginExternalPick();
     try {
       await viewModel.importExpensesFromCsv(
         authViewModel.currentUser!.id,
         context: scaffoldContext,
+        onFilePicking: appLock.beginExternalPick,
         onFilePicked: appLock.endExternalPick,
       );
     } catch (_) {
