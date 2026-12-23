@@ -321,7 +321,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                               ? 'Todo o período'
                               : formattedPeriod,
                           totalValue: value,
-                          integrated: true,
+                          backgroundColor:
+                              theme.colorScheme.surfaceContainerHighest,
                           isCompact: enableIncomes,
                           subtitle: enableIncomes
                               ? Padding(
@@ -414,8 +415,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             ),
             if (isLoading)
               const ExpensesListSkeleton()
-            else if ((loadFailed ||
-                    categoryViewModel.errorMessage != null) &&
+            else if ((loadFailed || categoryViewModel.errorMessage != null) &&
                 expenseViewModel.allExpenses.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,

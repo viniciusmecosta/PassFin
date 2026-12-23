@@ -55,7 +55,7 @@ class BalanceCard extends ConsumerWidget {
           borderRadius: AppBorders.borderRadiusL,
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: integrated ? AppSpacing.lg : AppSpacing.xl,
+              horizontal: AppSpacing.lg,
               vertical: isCompact ? AppSpacing.md : AppSpacing.lg,
             ),
             child: Column(

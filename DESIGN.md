@@ -26,6 +26,7 @@ Inter, com texto corrente de 14–16 pontos e legendas a partir de 12 pontos. Pe
 ## 4. Component Stylings
 - **Buttons:** cantos suavemente arredondados (16 pontos), rótulos claros e estado de carregamento. O botão flutuante (`AppFab`) mostra só o ícone ao rolar para baixo ou com fonte ampliada.
 - **Lists:** `AppListRow`, sem caixa, separadas por uma linha fina. Títulos ocupam até duas linhas.
+- **Total de Lançamentos:** bloco cinza neutro (`surfaceContainerHighest`), sem borda, alinhado às linhas da lista. O bloco de cor continua só no Painel.
 - **Cards/Containers:** só para agrupar resumos, gráficos e blocos de conteúdo; superfície lisa, sem borda, sombra ou gradiente, cantos de 20 pontos. Modais mantêm cantos amplos (24 pontos).
 - **Inputs/Forms:** contorno suave, foco explícito e mensagens próximas do campo.
 - **Sheets:** `showAppSheet` com `AppSheet`: alça, título à esquerda, rolagem e teclado tratados. Formulários curtos usam folha, não diálogo; quando há rascunho ou salvamento em curso, `isDismissible: false`.
