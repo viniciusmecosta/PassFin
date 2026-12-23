@@ -70,7 +70,7 @@ class _FailingPick extends DocumentViewModel {
   String? get errorMessage => _message;
 
   @override
-  Future<Attachment?> pickAndUploadFile() async {
+  Future<Attachment?> pickAndUploadFile({VoidCallback? onPicked}) async {
     _message = 'O anexo deve ter no máximo 25 MB.';
     return null;
   }

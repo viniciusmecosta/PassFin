@@ -407,6 +407,9 @@ class AuthViewModel extends ChangeNotifier {
       pendingSync = !await confirmOrQueue(
         _authRepository.updateUserProfile(updatedUser),
       );
+      if (_currentUser?.id != updatedUser.id) {
+        return UpdateUserResult(profileUpdated: true, pendingSync: pendingSync);
+      }
       _currentUser = updatedUser;
       profileSaved = true;
       unawaited(

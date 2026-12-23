@@ -145,9 +145,9 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
         _confirmPasswordController,
       ]),
       builder: (context, child) => PopScope(
-        canPop: !_isDirty,
+        canPop: !_isSaving && !_isDirty,
         onPopInvokedWithResult: (didPop, result) async {
-          if (didPop) return;
+          if (didPop || _isSaving) return;
           if (await confirmDiscardChanges(context) && context.mounted) {
             Navigator.of(context).pop();
           }

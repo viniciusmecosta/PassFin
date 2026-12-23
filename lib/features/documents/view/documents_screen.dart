@@ -9,7 +9,6 @@ import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/widgets/animated_item_sliver.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_search_field.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
@@ -216,9 +215,6 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
               NavigationUtils.push(context, const AddDocumentScreen()),
           label: const Text('Novo Documento'),
           icon: const Icon(Icons.add),
-          shape: RoundedRectangleBorder(
-            borderRadius: AppBorders.borderRadiusXXL,
-          ),
         ),
       ),
     );

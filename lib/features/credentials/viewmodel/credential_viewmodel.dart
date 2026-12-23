@@ -251,7 +251,7 @@ class CredentialViewModel extends ChangeNotifier {
 
   Future<void> createFolder(String userId, String name, {String? color}) async {
     final folder = Folder(name: name, color: color, createdAt: DateTime.now());
-    await _repository.addFolder(userId, folder);
+    await confirmOrQueue(_repository.addFolder(userId, folder));
   }
 
   Future<void> deleteFolder(String userId, String folderId) async {
@@ -391,6 +391,7 @@ class CredentialViewModel extends ChangeNotifier {
     BuildContext? context,
     String? rawCsvContent,
     String? fileName,
+    VoidCallback? onFilePicked,
   }) async {
     return _transferService.importCsv(
       userId,
@@ -399,6 +400,7 @@ class CredentialViewModel extends ChangeNotifier {
       context: context,
       rawCsvContent: rawCsvContent,
       fileName: fileName,
+      onFilePicked: onFilePicked,
     );
   }
 

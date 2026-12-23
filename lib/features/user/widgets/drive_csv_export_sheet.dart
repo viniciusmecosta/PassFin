@@ -47,34 +47,34 @@ class _DriveCsvExportSheetState extends ConsumerState<DriveCsvExportSheet> {
 
   List<DriveCsvExport> _exports() {
     final csv = CsvService();
+    final userId = ref.read(authViewModelProvider).currentUser?.id;
+    final expenses = ref.read(expenseRepositoryProvider);
+    final recurring = ref.read(expenseViewModelProvider);
+    final credentials = ref.read(credentialViewModelProvider);
+    final categories = ref.read(categoryViewModelProvider);
     final all = <DriveCsvExport>[
       (
         label: 'Despesas',
         fileName: 'despesas_backup.csv',
         content: () async {
-          final userId = ref.read(authViewModelProvider).currentUser?.id;
           if (userId == null) {
             throw StateError('Entre na sua conta para exportar.');
           }
           return csv.generateExpensesCsvString(
-            await ref
-                .read(expenseRepositoryProvider)
-                .getAllPaged(userId, requireServer: true),
+            await expenses.getAllPaged(userId, requireServer: true),
           );
         },
       ),
       (
         label: 'Despesas Recorrentes',
         fileName: 'despesas_recorrentes_backup.csv',
-        content: () async => csv.generateRecurringExpensesCsvString(
-          ref.read(expenseViewModelProvider).recurringExpenses,
-        ),
+        content: () async =>
+            csv.generateRecurringExpensesCsvString(recurring.recurringExpenses),
       ),
       (
         label: 'Credenciais',
         fileName: 'credenciais_backup.csv',
         content: () async {
-          final credentials = ref.read(credentialViewModelProvider);
           return csv.generateCredentialsCsvString(
             credentials.allCredentials,
             (credential) => credentials.decryptPassword(
@@ -87,9 +87,8 @@ class _DriveCsvExportSheetState extends ConsumerState<DriveCsvExportSheet> {
       (
         label: 'Categorias',
         fileName: 'categorias_backup.csv',
-        content: () async => csv.generateCategoriesCsvString(
-          ref.read(categoryViewModelProvider).categories,
-        ),
+        content: () async =>
+            csv.generateCategoriesCsvString(categories.categories),
       ),
     ];
     return all.where((export) => _selected[export.label]!).toList();
@@ -136,68 +135,71 @@ class _DriveCsvExportSheetState extends ConsumerState<DriveCsvExportSheet> {
     final theme = Theme.of(context);
     final semantic = theme.extension<AppSemanticColors>();
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          0,
-          AppSpacing.lg,
-          AppSpacing.md,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Backup no Google Drive',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Selecione os dados que deseja exportar em formato CSV diretamente para o seu Drive.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            for (final label in _selected.keys)
-              CheckboxListTile(
-                title: Text(
-                  label,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+    return PopScope(
+      canPop: !_isExporting,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Backup no Google Drive',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
                 ),
-                value: _selected[label],
-                onChanged: _isExporting
-                    ? null
-                    : (value) =>
-                          setState(() => _selected[label] = value ?? false),
               ),
-            if (_selected['Credenciais']!)
-              Container(
-                margin: const EdgeInsets.only(top: AppSpacing.sm),
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: semantic?.warningContainer,
-                  borderRadius: AppBorders.borderRadiusM,
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Selecione os dados que deseja exportar em formato CSV diretamente para o seu Drive.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                child: Text(
-                  'O arquivo CSV inclui as senhas em texto legível. Compartilhe somente com um destino confiável e apague a cópia quando terminar.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: semantic?.onWarningContainer,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              for (final label in _selected.keys)
+                CheckboxListTile(
+                  title: Text(
+                    label,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  value: _selected[label],
+                  onChanged: _isExporting
+                      ? null
+                      : (value) =>
+                            setState(() => _selected[label] = value ?? false),
+                ),
+              if (_selected['Credenciais']!)
+                Container(
+                  margin: const EdgeInsets.only(top: AppSpacing.sm),
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: semantic?.warningContainer,
+                    borderRadius: AppBorders.borderRadiusM,
+                  ),
+                  child: Text(
+                    'O arquivo CSV inclui as senhas em texto legível. Compartilhe somente com um destino confiável e apague a cópia quando terminar.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: semantic?.onWarningContainer,
+                    ),
                   ),
                 ),
+              const SizedBox(height: AppSpacing.lg),
+              AppButton(
+                label: 'Iniciar Backup',
+                isFullWidth: true,
+                isLoading: _isExporting,
+                onPressed: _selected.containsValue(true) ? _export : null,
               ),
-            const SizedBox(height: AppSpacing.lg),
-            AppButton(
-              label: 'Iniciar Backup',
-              isFullWidth: true,
-              isLoading: _isExporting,
-              onPressed: _selected.containsValue(true) ? _export : null,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -22,6 +22,29 @@ void main() {
     expect(_edit('(11) 9876', '(11) 98765'), '(11) 9876-5');
   });
 
+  test('editing in the middle keeps every other digit and the cursor', () {
+    TextEditingValue at(String text, int offset) => TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: offset),
+    );
+    final deleted = phoneInputFormatter.formatEditUpdate(
+      at('(85) 91234-5678', 6),
+      at('(85) 1234-5678', 5),
+    );
+    expect(deleted.text, '(85) 1234-5678');
+    expect(deleted.selection.extentOffset, lessThanOrEqualTo(5));
+    final inserted = phoneInputFormatter.formatEditUpdate(
+      at('(11) 3333-4444', 10),
+      at('(11) 3333-94444', 11),
+    );
+    expect(inserted.text, '(11) 33339-4444');
+    expect(inserted.selection.extentOffset, 10);
+  });
+
+  test('pasting a number with country code keeps the national digits', () {
+    expect(_edit('', '+55 11 98765-4321'), saved);
+  });
+
   test('formats initial values without destroying long numbers', () {
     expect(formatPhone('11987654321'), saved);
     expect(formatPhone('(11) 9.8765.4321'), saved);

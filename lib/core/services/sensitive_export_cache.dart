@@ -8,7 +8,13 @@ class SensitiveExportCache {
     try {
       final directory = await getTemporaryDirectory();
       final threshold = DateTime.now().subtract(const Duration(hours: 1));
-      await for (final entry in directory.list()) {
+      final shared = Directory(p.join(directory.path, 'share_plus'));
+      final entries = [
+        ...await directory.list().toList(),
+        if (await shared.exists())
+          ...await shared.list(recursive: true).toList(),
+      ];
+      for (final entry in entries) {
         if (entry is! File) continue;
         final name = p.basename(entry.path);
         if (name != 'credenciais_backup.csv' &&

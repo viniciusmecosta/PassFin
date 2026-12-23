@@ -78,6 +78,7 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
       await viewModel.importCredentialsFromCsv(
         authViewModel.currentUser!.id,
         context: context,
+        onFilePicked: appLock.endExternalPick,
       );
     } finally {
       appLock.endExternalPick();

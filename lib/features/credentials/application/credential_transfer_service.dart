@@ -38,12 +38,14 @@ class CredentialTransferService {
     BuildContext? context,
     String? rawCsvContent,
     String? fileName,
+    VoidCallback? onFilePicked,
   }) async {
     try {
       String? content = rawCsvContent;
       String name = fileName ?? 'credentials.csv';
       if (content == null) {
         final file = await csvService.pickCsvFile();
+        onFilePicked?.call();
         if (file == null) return 0;
         name = file.uri.pathSegments.last;
         content = await file.readAsString();

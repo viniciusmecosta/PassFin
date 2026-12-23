@@ -156,8 +156,9 @@ class _DocumentFormState extends ConsumerState<DocumentForm> {
                         viewModel.clearErrorMessage();
                         appLock.beginExternalPick();
                         try {
-                          final attachment = await viewModel
-                              .pickAndUploadFile();
+                          final attachment = await viewModel.pickAndUploadFile(
+                            onPicked: appLock.endExternalPick,
+                          );
                           if (mounted && attachment != null) {
                             setState(() {
                               widget.attachments.value.add(attachment);

@@ -129,9 +129,9 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
   Widget build(BuildContext context) {
     final viewModel = ref.watch(documentViewModelProvider);
     return PopScope(
-      canPop: !_hasUnsavedChanges,
+      canPop: !_isSaving && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
+        if (didPop || _isSaving) return;
         if (await confirmDiscardChanges(context) && context.mounted) {
           Navigator.of(context).pop(result);
         }

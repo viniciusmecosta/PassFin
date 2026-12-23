@@ -298,8 +298,8 @@ class _ManualBackupTabState extends ConsumerState<ManualBackupTab>
                       : 'Ocultar senha',
                   icon: Icon(
                     _obscureCreatePass
-                        ? Icons.visibility_off
-                        : Icons.visibility,
+                        ? Icons.visibility
+                        : Icons.visibility_off,
                   ),
                   onPressed: () {
                     setState(() {

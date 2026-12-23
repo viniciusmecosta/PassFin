@@ -384,11 +384,13 @@ class UserScreen extends ConsumerWidget {
                                   backgroundColor: theme.colorScheme.error,
                                   foregroundColor: theme.colorScheme.onError,
                                 ),
-                                onPressed: () {
-                                  Navigator.of(context).pop();
-                                  ref
+                                onPressed: () async {
+                                  final navigator = Navigator.of(context)
+                                    ..pop();
+                                  await ref
                                       .read(authViewModelProvider)
                                       .logout(context, ref);
+                                  navigator.popUntil((route) => route.isFirst);
                                 },
                                 child: Text(
                                   "Sair",

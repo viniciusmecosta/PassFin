@@ -155,6 +155,7 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
                                   const SizedBox(height: AppSpacing.sm),
                                   Wrap(
                                     alignment: WrapAlignment.spaceBetween,
+                                    spacing: AppSpacing.md,
                                     runSpacing: AppSpacing.xs,
                                     children: [
                                       if (plan.totalIncomeMinor > 0)
@@ -426,7 +427,10 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
                   ),
                 ),
                 if (trailing != null)
-                  Flexible(
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                    ),
                     child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
                   ),
               ],

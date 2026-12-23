@@ -431,7 +431,7 @@ class DocumentViewModel extends ChangeNotifier {
     }
   }
 
-  Future<Attachment?> pickAndUploadFile() async {
+  Future<Attachment?> pickAndUploadFile({VoidCallback? onPicked}) async {
     _isUploading = true;
     _uploadProgress = 0.0;
     notifyListeners();
@@ -441,6 +441,7 @@ class DocumentViewModel extends ChangeNotifier {
         type: FileType.custom,
         allowedExtensions: ['jpg', 'png', 'webp', 'pdf'],
       );
+      onPicked?.call();
 
       if (selected != null) {
         final filePath = selected.path;

@@ -91,6 +91,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                     FilledButton(
                       style: FilledButton.styleFrom(
                         backgroundColor: theme.colorScheme.error,
+                        foregroundColor: theme.colorScheme.onError,
                       ),
                       onPressed: () => Navigator.of(ctx).pop(true),
                       child: const Text('Excluir'),

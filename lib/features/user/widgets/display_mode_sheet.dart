@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
+import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 
 void showDisplayModeSheet(BuildContext context, WidgetRef ref) {
@@ -65,8 +66,15 @@ void showDisplayModeSheet(BuildContext context, WidgetRef ref) {
                       name: user.name,
                       themeMode: option.value,
                     );
-                    if (sheetContext.mounted && result.profileUpdated) {
+                    if (!sheetContext.mounted) return;
+                    if (result.profileUpdated) {
                       Navigator.of(sheetContext).pop();
+                    } else {
+                      SnackbarService.showError(
+                        context,
+                        result.errorMessage ??
+                            'Não foi possível alterar o modo de exibição.',
+                      );
                     }
                   },
                 );

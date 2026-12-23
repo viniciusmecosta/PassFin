@@ -364,7 +364,7 @@ class _RestoreBackupTabState extends ConsumerState<RestoreBackupTab>
                     ? 'Mostrar senha'
                     : 'Ocultar senha',
                 icon: Icon(
-                  _obscureRestorePass ? Icons.visibility_off : Icons.visibility,
+                  _obscureRestorePass ? Icons.visibility : Icons.visibility_off,
                 ),
                 onPressed: () {
                   setState(() {

@@ -136,9 +136,9 @@ class _AddCredentialScreenState extends ConsumerState<AddCredentialScreen> {
     final vm = ref.watch(credentialViewModelProvider);
 
     return PopScope(
-      canPop: !_hasUnsavedChanges,
+      canPop: !_isSaving && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
+        if (didPop || _isSaving) return;
         if (await confirmDiscardChanges(context) && context.mounted) {
           Navigator.of(context).pop(result);
         }

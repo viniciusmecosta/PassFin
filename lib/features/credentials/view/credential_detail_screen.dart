@@ -294,9 +294,9 @@ class _CredentialDetailScreenState extends ConsumerState<CredentialDetailScreen>
     final theme = Theme.of(context);
 
     return PopScope(
-      canPop: !(_isEditing && _hasUnsavedChanges),
+      canPop: !_isSaving && !(_isEditing && _hasUnsavedChanges),
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
+        if (didPop || _isSaving) return;
         if (await confirmDiscardChanges(context) && context.mounted) {
           Navigator.of(context).pop(result);
         }

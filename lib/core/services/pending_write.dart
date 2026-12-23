@@ -1,3 +1,23 @@
-Future<bool> confirmOrQueue(Future<void> write) => write
-    .then((_) => true)
-    .timeout(const Duration(seconds: 5), onTimeout: () => false);
+import 'dart:async';
+
+void Function()? onQueuedWriteRejected;
+
+Future<bool> confirmOrQueue(Future<void> write) {
+  var queued = false;
+  final confirmed = write.then((_) => true);
+  unawaited(
+    confirmed.then<void>(
+      (_) {},
+      onError: (_) {
+        if (queued) onQueuedWriteRejected?.call();
+      },
+    ),
+  );
+  return confirmed.timeout(
+    const Duration(seconds: 5),
+    onTimeout: () {
+      queued = true;
+      return false;
+    },
+  );
+}

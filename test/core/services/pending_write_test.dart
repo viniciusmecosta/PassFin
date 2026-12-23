@@ -14,6 +14,9 @@ void main() {
     early.completeError(StateError('negado'));
     await failure;
 
+    var rejected = 0;
+    onQueuedWriteRejected = () => rejected++;
+    addTearDown(() => onQueuedWriteRejected = null);
     final late = Completer<void>();
     bool? confirmed;
     unawaited(confirmOrQueue(late.future).then((value) => confirmed = value));
@@ -24,5 +27,6 @@ void main() {
     late.completeError(StateError('tarde'));
     await tester.pump();
     expect(tester.takeException(), isNull);
+    expect(rejected, 1);
   });
 }

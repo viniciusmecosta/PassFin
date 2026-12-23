@@ -83,6 +83,24 @@ void main() {
     expect(find.byType(EditUserScreen), findsNothing);
   });
 
+  testWidgets('a queued profile write never restores a signed out session', (
+    tester,
+  ) async {
+    final repository = _Repository()..write = Completer<void>().future;
+    await _open(tester, repository);
+    final auth = ProviderScope.containerOf(
+      tester.element(find.byType(EditUserScreen)),
+    ).read(authViewModelProvider);
+
+    final update = auth.updateUser(name: 'Outra');
+    await tester.pump(const Duration(seconds: 1));
+    auth.currentUser = null;
+    await tester.pump(const Duration(seconds: 5));
+
+    expect((await update).pendingSync, isTrue);
+    expect(auth.currentUser, isNull);
+  });
+
   testWidgets('a queued offline write closes with the sync notice', (
     tester,
   ) async {

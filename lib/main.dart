@@ -16,7 +16,9 @@ import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/services/app_lock_service.dart';
 import 'package:passfin/core/services/home_widget_service.dart';
 import 'package:passfin/core/services/notification_service.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/services/sensitive_export_cache.dart';
+import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/app/view/startup_screen.dart';
 import 'package:passfin/features/expenses/view/add_expense_screen.dart';
@@ -100,6 +102,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    onQueuedWriteRejected = _showRejectedWrite;
     _widgetClickedSubscription = HomeWidget.widgetClicked.listen(
       _launchedFromWidget,
     );
@@ -162,6 +165,15 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     _isWaitingForWidgetReady = false;
   }
 
+  void _showRejectedWrite() {
+    final navigationContext = navigatorKey.currentContext;
+    if (navigationContext == null) return;
+    SnackbarService.showError(
+      navigationContext,
+      'Uma alteração feita sem conexão não pôde ser sincronizada. Confira seus dados.',
+    );
+  }
+
   ThemeMode _resolveThemeMode(String? storedMode) {
     switch (storedMode) {
       case 'light':
@@ -176,6 +188,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    onQueuedWriteRejected = null;
     _removeWidgetReadinessListeners();
     _widgetClickedSubscription?.cancel();
     super.dispose();
@@ -193,6 +206,10 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     super.didChangeAppLifecycleState(state);
     final appLockService = ref.read(appLockServiceProvider);
     final authViewModel = ref.read(authViewModelProvider);
+
+    if (state == AppLifecycleState.resumed) {
+      unawaited(SensitiveExportCache.clearExpired());
+    }
 
     if (state == AppLifecycleState.paused &&
         authViewModel.currentUser != null) {
@@ -243,9 +260,15 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
                   ),
                   if (appLock.isLocked)
                     LockScreen(
-                      onSignedOut: () => navigatorKey.currentState?.popUntil(
-                        (route) => route.isFirst,
-                      ),
+                      onSignedOut: () =>
+                          navigatorKey.currentState?.pushAndRemoveUntil(
+                            PageRouteBuilder<void>(
+                              pageBuilder: (_, _, _) => const AuthGate(),
+                              transitionDuration: Duration.zero,
+                              reverseTransitionDuration: Duration.zero,
+                            ),
+                            (_) => false,
+                          ),
                     ),
                 ],
               ),
