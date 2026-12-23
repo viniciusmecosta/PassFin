@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/widgets/stored_image.dart';
@@ -29,14 +30,7 @@ class CredentialListTile extends ConsumerWidget {
             child: StoredImage(
               source: credential.logoPath,
               size: 48,
-              fallback: ColoredBox(
-                color: theme.colorScheme.surfaceContainerHighest,
-                child: Icon(
-                  Icons.vpn_key_outlined,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  size: 24,
-                ),
-              ),
+              fallback: const AppIconBadge(Icons.vpn_key_outlined),
             ),
           ),
           const SizedBox(width: AppSpacing.md),

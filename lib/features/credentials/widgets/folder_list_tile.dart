@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/design_system/widgets/app_sheet.dart';
@@ -25,22 +26,23 @@ class FolderListTile extends ConsumerWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: folder.color != null
-                  ? Color(int.parse(folder.color!))
-                  : Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: AppBorders.borderRadiusM,
+          if (folder.color == null)
+            AppIconBadge(Icons.folder, borderRadius: AppBorders.borderRadiusM)
+          else
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Color(int.parse(folder.color!)),
+                borderRadius: AppBorders.borderRadiusM,
+              ),
+              child: Icon(
+                Icons.folder,
+                color: AppContrast.foregroundOn(
+                  Color(int.parse(folder.color!)),
+                ),
+              ),
             ),
-            child: Icon(
-              Icons.folder,
-              color: folder.color != null
-                  ? AppContrast.foregroundOn(Color(int.parse(folder.color!)))
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(

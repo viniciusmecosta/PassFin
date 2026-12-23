@@ -28,7 +28,7 @@ class ProfileHeader extends StatelessWidget {
               fallback: Icon(
                 Icons.person,
                 size: 36,
-                color: theme.colorScheme.onPrimaryContainer,
+                color: theme.colorScheme.primary,
               ),
             ),
           ),

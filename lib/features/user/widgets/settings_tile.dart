@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 
 class SettingsTile extends ConsumerWidget {
   final IconData icon;
@@ -26,10 +27,7 @@ class SettingsTile extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return ListTile(
-      leading: Icon(
-        icon,
-        color: iconColor ?? theme.colorScheme.onSurfaceVariant,
-      ),
+      leading: AppIconBadge(icon, size: 40, color: iconColor),
       title: Text(
         title,
         style: textColor != null
@@ -74,10 +72,7 @@ class SettingsSwitchTile extends StatelessWidget {
     final theme = Theme.of(context);
 
     return SwitchListTile(
-      secondary: Icon(
-        icon,
-        color: iconColor ?? theme.colorScheme.onSurfaceVariant,
-      ),
+      secondary: AppIconBadge(icon, size: 40, color: iconColor),
       title: Text(
         title,
         style: theme.textTheme.titleMedium?.copyWith(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -28,15 +29,7 @@ class DocumentListTile extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            child: Icon(
-              Icons.description_outlined,
-              color: theme.colorScheme.onSurfaceVariant,
-              size: 24,
-            ),
-          ),
+          const AppIconBadge(Icons.description_outlined),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(

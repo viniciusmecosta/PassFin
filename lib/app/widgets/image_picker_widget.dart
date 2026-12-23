@@ -88,9 +88,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
         onTap: _pickImage,
         child: CircleAvatar(
           radius: widget.radius,
-          backgroundColor: theme.colorScheme.secondary.withAlpha(
-            (255 * 0.1).round(),
-          ),
+          backgroundColor: theme.colorScheme.primaryContainer,
           child: ClipOval(
             child: StoredImage(
               source: _imageBase64,
@@ -98,7 +96,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
               fallback: Icon(
                 widget.placeholderIcon,
                 size: widget.radius,
-                color: theme.colorScheme.secondary,
+                color: theme.colorScheme.primary,
               ),
             ),
           ),

@@ -191,6 +191,7 @@ Future<GlobalKey> pumpApp(
   bool root = false,
   bool signedOut = false,
   bool legacyVault = false,
+  bool incomes = true,
   Fakes? fakes,
 }) async {
   final repos = fakes ?? Fakes();
@@ -213,7 +214,7 @@ Future<GlobalKey> pumpApp(
   final auth = AuthViewModel(
     authRepository: FakeAuthRepo(),
     listenToAuthChanges: false,
-  )..currentUser = signedOut ? null : user;
+  )..currentUser = signedOut ? null : user.copyWith(enableIncomes: incomes);
   final categoryVM = CategoryViewModel(repository: repos.category);
   final expenseVM = FakeExpenseVM(
     repository: repos.expense,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
@@ -104,15 +105,7 @@ class _QuickActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final icon = Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        shape: BoxShape.circle,
-      ),
-      child: Icon(action.icon, color: theme.colorScheme.primary, size: 22),
-    );
+    final icon = AppIconBadge(action.icon, size: 52);
     final label = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: horizontal ? Alignment.centerLeft : Alignment.center,

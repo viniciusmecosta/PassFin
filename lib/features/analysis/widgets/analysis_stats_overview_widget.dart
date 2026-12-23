@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:passfin/app/config/app_theme.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
@@ -34,12 +34,13 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
               viewModel.totalCurrentMonth,
               Theme.of(context).colorScheme.primary,
               icon: Icons.calendar_today_rounded,
+              highlighted: true,
             ),
             _buildEnhancedStatCard(
               context,
               'Mês anterior',
               viewModel.lastMonthExpense,
-              Theme.of(context).colorScheme.secondary,
+              Theme.of(context).colorScheme.primary,
               icon: Icons.history_rounded,
             ),
           ],
@@ -51,14 +52,14 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
               context,
               'Gasto total',
               viewModel.totalOverall,
-              Theme.of(context).colorScheme.tertiary,
+              Theme.of(context).colorScheme.primary,
               icon: Icons.account_balance_wallet_rounded,
             ),
             _buildEnhancedStatCard(
               context,
               'Média (${viewModel.trendMonthsCount} meses)',
               viewModel.averageMonthlyExpense,
-              AppTheme.chartColors[2],
+              Theme.of(context).colorScheme.primary,
               icon: Icons.insights_rounded,
             ),
           ],
@@ -89,6 +90,7 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
           absoluteChange: balanceDiff,
           hasBase: viewModel.lastMonthBalance != 0,
           showMissingBase: true,
+          highlighted: true,
         ),
         const SizedBox(height: AppSpacing.md),
         _StatPair(
@@ -139,8 +141,17 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
     bool invertColors = false,
     bool hasBase = true,
     bool showMissingBase = false,
+    bool highlighted = false,
   }) {
     final theme = Theme.of(context);
+    final background = AppContrast.primaryWithWhiteText(
+      theme.colorScheme.primary,
+      minimumRatio: 7,
+    );
+    final foreground = highlighted ? Colors.white : theme.colorScheme.onSurface;
+    final muted = highlighted
+        ? Colors.white
+        : theme.colorScheme.onSurfaceVariant;
     final currencyFormatter = NumberFormat.currency(
       locale: 'pt_BR',
       symbol: 'R\$',
@@ -167,9 +178,7 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
         padding: const EdgeInsets.only(top: AppSpacing.sm),
         child: Text(
           'Sem base de comparação',
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.labelSmall?.copyWith(color: muted),
         ),
       );
     } else if (hasBase && percentageChange != null && absoluteChange != null) {
@@ -177,8 +186,8 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
       final isZero = percentageChange == 0.0;
       final bool isGood = invertColors ? isIncrease : !isIncrease;
 
-      final badgeColor = isZero
-          ? theme.colorScheme.onSurfaceVariant
+      final badgeColor = isZero || highlighted
+          ? muted
           : (isGood ? _semantic(theme).success : theme.colorScheme.error);
 
       final arrowIcon = isZero
@@ -214,20 +223,25 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
     }
 
     return AppCard(
+      color: highlighted ? background : null,
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon ?? Icons.analytics, color: color, size: 20),
+              Icon(
+                icon ?? Icons.analytics,
+                color: highlighted ? foreground : color,
+                size: 20,
+              ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   title,
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: muted,
                   ),
                 ),
               ),
@@ -241,7 +255,7 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
               formattedValue,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: theme.colorScheme.onSurface,
+                color: foreground,
               ),
             ),
           ),

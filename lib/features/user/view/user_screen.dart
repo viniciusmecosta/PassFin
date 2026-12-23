@@ -114,7 +114,7 @@ class UserScreen extends ConsumerWidget {
                       subtitle: 'Personalize a cor principal',
                       onTap: () => showThemeColorSheet(context, ref),
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsTile(
                       icon: Icons.brightness_auto_outlined,
                       title: 'Modo de exibição',
@@ -131,7 +131,7 @@ class UserScreen extends ConsumerWidget {
                       ),
                       onTap: () => showDisplayModeSheet(context, ref),
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsTile(
                       icon: Icons.dashboard_customize_outlined,
                       title: 'Personalizar painel',
@@ -163,7 +163,7 @@ class UserScreen extends ConsumerWidget {
                     ),
                     if (!kIsWeb &&
                         defaultTargetPlatform == TargetPlatform.android) ...[
-                      const Divider(height: 1, indent: 56),
+                      const Divider(height: 1, indent: 64),
                       SettingsTile(
                         icon: Icons.widgets_outlined,
                         title: 'Widgets do celular',
@@ -185,7 +185,7 @@ class UserScreen extends ConsumerWidget {
                         const GlobalSearchScreen(),
                       ),
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsTile(
                       icon: Icons.view_week_outlined,
                       title: 'Personalizar abas',
@@ -195,7 +195,7 @@ class UserScreen extends ConsumerWidget {
                         const NavigationCustomizationScreen(),
                       ),
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsSwitchTile(
                       icon: Icons.account_balance_wallet_outlined,
                       title: 'Habilitar receitas',
@@ -213,7 +213,7 @@ class UserScreen extends ConsumerWidget {
                         }
                       },
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsSwitchTile(
                       icon: Icons.storefront_outlined,
                       title: 'Habilitar fornecedores',
@@ -231,7 +231,7 @@ class UserScreen extends ConsumerWidget {
                         }
                       },
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsTile(
                       icon: Icons.category_outlined,
                       title: 'Gerenciar categorias',
@@ -240,7 +240,7 @@ class UserScreen extends ConsumerWidget {
                         NavigationUtils.push(context, const CategoriesScreen());
                       },
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsTile(
                       icon: Icons.flag_outlined,
                       title: 'Metas',
@@ -258,13 +258,13 @@ class UserScreen extends ConsumerWidget {
                     SettingsTile(
                       icon: Icons.manage_accounts_outlined,
                       title: 'Conta e recuperação',
-                      subtitle: 'Email, verificação e opções de acesso',
+                      subtitle: 'E-mail, verificação e opções de acesso',
                       onTap: () => NavigationUtils.push(
                         context,
                         const AccountCenterScreen(),
                       ),
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsSwitchTile(
                       icon: Icons.lock_outline,
                       title: 'Bloquear ao sair do aplicativo',
@@ -283,7 +283,7 @@ class UserScreen extends ConsumerWidget {
                         }
                       },
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsSwitchTile(
                       icon: Icons.screen_lock_portrait_outlined,
                       title: 'Proteger captura de tela',
@@ -313,7 +313,7 @@ class UserScreen extends ConsumerWidget {
                         const DriveConnectionScreen(),
                       ),
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsTile(
                       icon: Icons.delete_outline,
                       title: 'Lixeira',
@@ -321,7 +321,7 @@ class UserScreen extends ConsumerWidget {
                       onTap: () =>
                           NavigationUtils.push(context, const TrashScreen()),
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsTile(
                       icon: Icons.shield_outlined,
                       title: 'Backup',
@@ -333,7 +333,7 @@ class UserScreen extends ConsumerWidget {
                         );
                       },
                     ),
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, indent: 64),
                     SettingsTile(
                       icon: Icons.cloud_upload_outlined,
                       title: 'Exportar planilhas CSV',

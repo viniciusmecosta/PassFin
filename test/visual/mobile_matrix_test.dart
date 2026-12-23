@@ -55,6 +55,7 @@ class Screen {
     this.root = false,
     this.signedOut = false,
     this.legacyVault = false,
+    this.incomes = true,
     this.query,
   });
 
@@ -64,6 +65,7 @@ class Screen {
   final bool root;
   final bool signedOut;
   final bool legacyVault;
+  final bool incomes;
   final String? query;
 }
 
@@ -144,6 +146,27 @@ final screens = <Screen>[
     root: true,
   ),
   Screen('import_preview', build: importPreview),
+  for (final tab in [
+    AppDestination.dashboard,
+    AppDestination.expenses,
+    AppDestination.profile,
+  ])
+    Screen('sem_receitas_tab_${tab.id}', tab: tab, incomes: false),
+  Screen(
+    'sem_receitas_add_expense',
+    build: () => const AddExpenseScreen(),
+    incomes: false,
+  ),
+  Screen(
+    'sem_receitas_expense_detail',
+    build: () => ExpenseDetailScreen(expense: expenses.first),
+    incomes: false,
+  ),
+  Screen(
+    'sem_receitas_analysis',
+    build: () => const AnalysisScreen(),
+    incomes: false,
+  ),
   Screen(
     'vault_migration',
     build: () => const VaultMigrationScreen(),
@@ -198,6 +221,7 @@ void main() {
             root: screen.root,
             signedOut: screen.signedOut,
             legacyVault: screen.legacyVault,
+            incomes: screen.incomes,
           );
           if (screen.query != null) {
             await tester.enterText(

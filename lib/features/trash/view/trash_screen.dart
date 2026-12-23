@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
 import 'package:passfin/core/design_system/widgets/app_list_row.dart';
@@ -31,6 +32,14 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     'documents' => 'Documento',
     'suppliers' => 'Fornecedor',
     _ => 'Item',
+  };
+
+  IconData _typeIcon(String collection) => switch (collection) {
+    'expenses' => Icons.receipt_long_outlined,
+    'credentials' => Icons.key_outlined,
+    'documents' => Icons.description_outlined,
+    'suppliers' => Icons.storefront_outlined,
+    _ => Icons.delete_outline,
   };
 
   Future<void> _restore(String userId, TrashEntry entry) async {
@@ -139,6 +148,10 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
                           return AppListRow(
                             padding: EdgeInsets.zero,
                             child: ListTile(
+                              leading: AppIconBadge(
+                                _typeIcon(entry.collection),
+                                size: 40,
+                              ),
                               title: Text(entry.title),
                               subtitle: Text(
                                 '${_typeName(entry.collection)} · disponível até ${DateFormat('dd/MM/yyyy').format(entry.expiresAt)}',

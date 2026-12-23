@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
@@ -118,18 +119,11 @@ class SupplierListTile extends ConsumerWidget {
               },
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                child: ClipOval(
-                  child: StoredImage(
-                    source: photoPath,
-                    size: 48,
-                    fallback: Icon(
-                      Icons.store_outlined,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+              ClipOval(
+                child: StoredImage(
+                  source: photoPath,
+                  size: 48,
+                  fallback: const AppIconBadge(Icons.store_outlined),
                 ),
               ),
               const SizedBox(width: AppTheme.spaceM),

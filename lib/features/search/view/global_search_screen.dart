@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
@@ -235,7 +236,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                           return AppListRow(
                             padding: EdgeInsets.zero,
                             child: ListTile(
-                              leading: Icon(switch (result.kind) {
+                              leading: AppIconBadge(switch (result.kind) {
                                 GlobalSearchKind.expense =>
                                   Icons.receipt_long_outlined,
                                 GlobalSearchKind.credential =>
@@ -244,7 +245,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                                   Icons.description_outlined,
                                 GlobalSearchKind.supplier =>
                                   Icons.storefront_outlined,
-                              }),
+                              }, size: 40),
                               title: Text(
                                 result.title,
                                 maxLines: 1,

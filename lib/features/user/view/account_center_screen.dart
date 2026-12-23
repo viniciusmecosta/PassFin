@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -118,7 +119,6 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
         : hasGoogle
         ? 'Google'
         : 'E-mail e senha';
-    final theme = Theme.of(context);
 
     return AppPageScaffold(
       appBar: AppBar(title: const Text('Conta e recuperação')),
@@ -132,26 +132,27 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.alternate_email),
+                    leading: const AppIconBadge(
+                      Icons.alternate_email,
+                      size: 40,
+                    ),
                     title: const Text('E-mail da conta'),
                     subtitle: Text(email),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.login_outlined),
+                    leading: const AppIconBadge(Icons.login_outlined, size: 40),
                     title: const Text('Forma de acesso'),
                     subtitle: Text(method),
                   ),
                   if (account != null && email.isNotEmpty) ...[
                     const Divider(height: 1),
                     ListTile(
-                      leading: Icon(
+                      leading: AppIconBadge(
                         account.emailVerified
                             ? Icons.verified_outlined
                             : Icons.mark_email_unread_outlined,
-                        color: account.emailVerified
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurfaceVariant,
+                        size: 40,
                       ),
                       title: Text(
                         account.emailVerified

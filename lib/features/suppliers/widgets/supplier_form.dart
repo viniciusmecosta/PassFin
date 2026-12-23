@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,9 +91,9 @@ class SupplierForm extends ConsumerWidget {
                       child: StoredImage(
                         source: photoPath,
                         size: 80,
-                        fallback: const Icon(
+                        fallback: const AppIconBadge(
                           Icons.store_mall_directory,
-                          size: 40,
+                          size: 80,
                         ),
                       ),
                     ),
