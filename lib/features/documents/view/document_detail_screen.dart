@@ -2,8 +2,6 @@ import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/surfaces/app_surfaces.dart';
 import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +13,8 @@ import 'package:passfin/core/models/document_model.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/documents/viewmodel/document_viewmodel.dart';
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import 'package:passfin/features/documents/utils/document_expiry_helper.dart';
+import 'package:passfin/features/documents/widgets/attachment_preview.dart';
 
 import 'add_document_screen.dart';
 import 'edit_document_screen.dart';
@@ -30,6 +29,13 @@ class DocumentDetailScreen extends ConsumerWidget {
     final viewModel = ref.watch(documentViewModelProvider);
     final userId = ref.read(authViewModelProvider).currentUser!.id;
     final theme = Theme.of(context);
+    final document =
+        viewModel.allDocuments
+            .expand((d) => [d, ...d.versions])
+            .where((d) => d.id == this.document.id)
+            .firstOrNull ??
+        this.document;
+    final expiry = DocumentExpiryHelper.calculate(document.expiryDate);
     final isHistoricalVersion =
         document.originalDocumentId != null &&
         document.versions.isEmpty &&
@@ -161,7 +167,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                     label: 'Validade',
                     value: document.expiryDate == null
                         ? 'Não informada'
-                        : DateFormat('dd/MM/yyyy').format(document.expiryDate!),
+                        : '${DateFormat('dd/MM/yyyy').format(document.expiryDate!)}${expiry.variant == AppBadgeVariant.neutral ? '' : ' · ${expiry.label}'}',
                   ),
                 ];
                 if (constraints.maxWidth < 520 ||
@@ -216,7 +222,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                 'VERSÕES ANTERIORES',
               ),
               const SizedBox(height: AppSpacing.md),
-              _buildVersionsList(context, viewModel, userId),
+              _buildVersionsList(context, document, viewModel, userId),
             ],
           ],
         ),
@@ -270,6 +276,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Compartilhar ${attachment.name}',
                   icon: Icon(
                     Icons.share_outlined,
                     color: theme.colorScheme.primary,
@@ -277,6 +284,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                   onPressed: () async {
                     final viewModel = ref.read(documentViewModelProvider);
                     final scaffoldContext = context;
+                    viewModel.clearErrorMessage();
                     await viewModel.shareAttachment(attachment);
                     if (scaffoldContext.mounted &&
                         viewModel.errorMessage != null) {
@@ -290,63 +298,24 @@ class DocumentDetailScreen extends ConsumerWidget {
               ],
             ),
           ),
-          GestureDetector(
-            onTap: () async {
-              final viewModel = ref.read(documentViewModelProvider);
-              final scaffoldContext = context;
-              if (isPdf) {
-                final file = await viewModel.getAttachmentFile(attachment);
-                if (file != null && scaffoldContext.mounted) {
-                  await viewModel.openFile(attachment);
-                  if (scaffoldContext.mounted &&
-                      viewModel.errorMessage != null) {
-                    SnackbarService.showError(
-                      scaffoldContext,
-                      viewModel.errorMessage ?? 'Erro ao abrir PDF',
-                    );
-                  }
-                }
-              } else {
+          Semantics(
+            button: true,
+            label: 'Abrir ${attachment.name}',
+            child: InkWell(
+              onTap: () async {
+                final viewModel = ref.read(documentViewModelProvider);
+                viewModel.clearErrorMessage();
                 await viewModel.openFile(attachment);
-                if (scaffoldContext.mounted && viewModel.errorMessage != null) {
-                  SnackbarService.showError(
-                    scaffoldContext,
-                    viewModel.errorMessage ?? 'Erro ao abrir imagem',
-                  );
+                if (context.mounted && viewModel.errorMessage != null) {
+                  SnackbarService.showError(context, viewModel.errorMessage!);
                 }
-              }
-            },
-            child: SizedBox(
-              height: 200,
-              child: FutureBuilder<String?>(
-                future: ref
-                    .read(documentViewModelProvider)
-                    .getAttachmentAsBase64(attachment),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snapshot.hasError || !snapshot.hasData) {
-                    return const Center(child: Icon(Icons.error_outline));
-                  }
-                  final base64 = snapshot.data!;
-                  return isPdf
-                      ? Stack(
-                          children: [
-                            SfPdfViewer.memory(
-                              base64Decode(base64),
-                              enableDoubleTapZooming: false,
-                              interactionMode: PdfInteractionMode.pan,
-                            ),
-                            Container(color: Colors.transparent),
-                          ],
-                        )
-                      : Image.memory(
-                          base64Decode(base64),
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                        );
-                },
+              },
+              child: SizedBox(
+                height: 200,
+                child: AttachmentPreview(
+                  key: ValueKey(attachment.driveId),
+                  attachment: attachment,
+                ),
               ),
             ),
           ),
@@ -357,6 +326,7 @@ class DocumentDetailScreen extends ConsumerWidget {
 
   Widget _buildVersionsList(
     BuildContext context,
+    Document document,
     DocumentViewModel viewModel,
     String userId,
   ) {

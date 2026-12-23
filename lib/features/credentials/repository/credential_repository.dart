@@ -49,26 +49,26 @@ class CredentialRepository {
   }
 
   Stream<List<Credential>> getCredentialsStreamForUser(String userId) {
-    final querySnapshot = _getCredentialsCollection(
-      userId,
-    ).orderBy('location').snapshots();
+    final querySnapshot = _getCredentialsCollection(userId)
+        .orderBy('location')
+        .snapshots();
     return querySnapshot.map(
       (snapshot) => snapshot.docs.map((doc) => doc.data()).toList(),
     );
   }
 
   Future<List<Credential>> getCredentialsForUser(String userId) async {
-    final querySnapshot = await _getCredentialsCollection(
-      userId,
-    ).orderBy('location').get();
+    final querySnapshot = await _getCredentialsCollection(userId)
+        .orderBy('location')
+        .get();
     return querySnapshot.docs.map((doc) => doc.data()).toList();
   }
 
   Future<void> updateCredential(String userId, Credential credential) async {
     _validateId(credential);
-    await _getCredentialsCollection(
-      userId,
-    ).doc(credential.id).update(credential.toMap());
+    await _getCredentialsCollection(userId)
+        .doc(credential.id)
+        .update(credential.toMap());
   }
 
   void _validateId(Credential credential) {
@@ -81,21 +81,10 @@ class CredentialRepository {
     await _getCredentialsCollection(userId).doc(credentialId).delete();
   }
 
-  Future<List<String>> getUniqueLogoPathsForUser(String userId) async {
-    final querySnapshot = await _getCredentialsCollection(userId).get();
-    final logoPaths = querySnapshot.docs
-        .map((doc) => doc.data().logoPath)
-        .whereType<String>()
-        .where((path) => path.isNotEmpty)
-        .toSet()
-        .toList();
-    return logoPaths;
-  }
-
   Stream<List<Folder>> getFoldersStreamForUser(String userId) {
-    final querySnapshot = _getFoldersCollection(
-      userId,
-    ).orderBy('name').snapshots();
+    final querySnapshot = _getFoldersCollection(userId)
+        .orderBy('name')
+        .snapshots();
     return querySnapshot.map(
       (snapshot) => snapshot.docs.map((doc) => doc.data()).toList(),
     );
@@ -106,9 +95,9 @@ class CredentialRepository {
   }
 
   Future<void> deleteFolder(String userId, String folderId) async {
-    final credentials = await _getCredentialsCollection(
-      userId,
-    ).where('folder_id', isEqualTo: folderId).get();
+    final credentials = await _getCredentialsCollection(userId)
+        .where('folder_id', isEqualTo: folderId)
+        .get();
 
     for (var offset = 0; offset < credentials.docs.length; offset += 450) {
       final batch = _firestore.batch();

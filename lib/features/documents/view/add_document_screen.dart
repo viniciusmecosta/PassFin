@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
 import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
 import 'package:passfin/core/models/document_model.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
@@ -35,6 +36,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
   final _additionalFields = ValueNotifier<List<Map<String, String>>>([]);
   final _attachments = ValueNotifier<List<Attachment>>([]);
   bool _hasUnsavedChanges = false;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -59,7 +61,13 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
   }
 
   void _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSaving) return;
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      Scrollable.ensureVisible(invalid.first.context);
+      return;
+    }
+    setState(() => _isSaving = true);
     HapticFeedback.mediumImpact();
 
     final viewModel = ref.read(documentViewModelProvider);
@@ -82,6 +90,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
     );
 
     final newId = await viewModel.addDocument(userId, newDocumentData);
+    final queued = viewModel.saveQueued;
 
     if (mounted) {
       if (newId != null) {
@@ -99,9 +108,15 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
           );
         }
         if (!mounted) return;
-        _hasUnsavedChanges = false;
+        if (queued) {
+          SnackbarService.showInfo(
+            context,
+            'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+          );
+        }
         Navigator.of(context).pop();
       } else {
+        setState(() => _isSaving = false);
         SnackbarService.showError(
           context,
           viewModel.errorMessage ?? 'Ocorreu um erro.',
@@ -113,39 +128,12 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
   @override
   Widget build(BuildContext context) {
     final viewModel = ref.watch(documentViewModelProvider);
-    final theme = Theme.of(context);
     return PopScope(
       canPop: !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
-        final shouldPop = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Descartar alterações?'),
-            content: const Text(
-              'Você tem alterações não salvas. Deseja sair sem salvar?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancelar'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                ),
-                child: const Text('Sair'),
-              ),
-            ],
-          ),
-          animationStyle: AppAnimations.routeStyle(context),
-        );
-        if (shouldPop ?? false) {
-          if (context.mounted) {
-            setState(() => _hasUnsavedChanges = false);
-            Navigator.of(context).pop(result);
-          }
+        if (await confirmDiscardChanges(context) && context.mounted) {
+          Navigator.of(context).pop(result);
         }
       },
       child: AppPageScaffold(
@@ -173,7 +161,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
             ),
             action: AppButton(
               onPressed: _submit,
-              isLoading: viewModel.isLoading,
+              isLoading: _isSaving || viewModel.isLoading,
               label: 'Salvar',
             ),
           ),

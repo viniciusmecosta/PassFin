@@ -26,9 +26,11 @@ class DocumentRepository {
         );
   }
 
-  Future<String> addDocument(String userId, Document document) async {
-    final docRef = await getDocumentsCollection(userId).add(document);
-    return docRef.id;
+  String reserveDocumentId(String userId) =>
+      getDocumentsCollection(userId).doc().id;
+
+  Future<void> addDocument(String userId, Document document) async {
+    await getDocumentsCollection(userId).doc(document.id).set(document);
   }
 
   Stream<List<Document>> getDocumentsStream(String userId) {
@@ -39,16 +41,16 @@ class DocumentRepository {
   }
 
   Future<List<Document>> getDocumentsForUser(String userId) async {
-    final querySnapshot = await getDocumentsCollection(
-      userId,
-    ).orderBy('documentName').get();
+    final querySnapshot = await getDocumentsCollection(userId)
+        .orderBy('documentName')
+        .get();
     return querySnapshot.docs.map((doc) => doc.data()).toList();
   }
 
   Future<void> updateDocument(String userId, Document document) async {
-    await getDocumentsCollection(
-      userId,
-    ).doc(document.id).update(document.toMap());
+    await getDocumentsCollection(userId)
+        .doc(document.id)
+        .update(document.toMap());
   }
 
   Future<void> updateDocumentWithCleanup(
@@ -76,12 +78,11 @@ class DocumentRepository {
   }
 
   Future<Set<String>> getReferencedAttachmentIds(String userId) async {
-    final snapshot = await getDocumentsCollection(
-      userId,
-    ).get(const GetOptions(source: Source.server));
-    final trashSnapshot = await _userRef(
-      userId,
-    ).collection('trash').get(const GetOptions(source: Source.server));
+    final snapshot = await getDocumentsCollection(userId)
+        .get(const GetOptions(source: Source.server));
+    final trashSnapshot = await _userRef(userId)
+        .collection('trash')
+        .get(const GetOptions(source: Source.server));
     final referenced = <String>{
       for (final doc in snapshot.docs)
         for (final attachment in doc.data().attachments) attachment.driveId,

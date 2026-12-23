@@ -1,9 +1,8 @@
-import 'dart:convert';
-
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
+import 'package:passfin/app/widgets/stored_image.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/models/credential_model.dart';
@@ -17,7 +16,6 @@ class CredentialListTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final logoPath = credential.logoPath;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -29,21 +27,21 @@ class CredentialListTile extends ConsumerWidget {
       },
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: logoPath != null && logoPath.isNotEmpty
-                ? Colors.transparent
-                : theme.colorScheme.secondary.withAlpha((255 * 0.1).round()),
-            backgroundImage: logoPath != null && logoPath.isNotEmpty
-                ? MemoryImage(base64Decode(logoPath))
-                : null,
-            child: logoPath == null || logoPath.isEmpty
-                ? Icon(
-                    Icons.vpn_key_outlined,
-                    color: theme.colorScheme.secondary,
-                    size: 24,
-                  )
-                : null,
+          ClipOval(
+            child: StoredImage(
+              source: credential.logoPath,
+              size: 48,
+              fallback: ColoredBox(
+                color: theme.colorScheme.secondary.withAlpha(
+                  (255 * 0.1).round(),
+                ),
+                child: Icon(
+                  Icons.vpn_key_outlined,
+                  color: theme.colorScheme.secondary,
+                  size: 24,
+                ),
+              ),
+            ),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(

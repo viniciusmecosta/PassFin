@@ -3,7 +3,9 @@ import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
+import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/widgets/animated_item_sliver.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
@@ -55,35 +57,41 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     }
   }
 
+  void _closeSearch() {
+    setState(() {
+      _isSearching = false;
+      _searchController.clear();
+    });
+    ref.read(documentViewModelProvider).setSearchQuery('');
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewModel = ref.watch(documentViewModelProvider);
     final theme = Theme.of(context);
 
+    final isActive = ref.watch(
+      navigationViewModelProvider.select(
+        (v) => v.currentDestination == AppDestination.documents,
+      ),
+    );
+    ref
+        .read(navigationViewModelProvider)
+        .setTabHandlesBack(AppDestination.documents, _isSearching);
+
     return PopScope(
-      canPop: !_isSearching,
+      canPop: !(isActive && _isSearching),
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (_isSearching) {
-          setState(() {
-            _isSearching = false;
-            _searchController.clear();
-            viewModel.setSearchQuery('');
-          });
-        }
+        if (didPop || !isActive) return;
+        _closeSearch();
       },
       child: AppPageScaffold(
         appBar: AppBar(
           leading: _isSearching
               ? IconButton(
                   icon: const Icon(Icons.arrow_back),
-                  onPressed: () {
-                    setState(() {
-                      _isSearching = false;
-                      _searchController.clear();
-                      viewModel.setSearchQuery('');
-                    });
-                  },
+                  tooltip: 'Voltar',
+                  onPressed: _closeSearch,
                 )
               : null,
           title: AnimatedSwitcher(
@@ -109,6 +117,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
             if (!_isSearching)
               IconButton(
                 icon: const Icon(Icons.search),
+                tooltip: 'Buscar',
                 onPressed: () {
                   setState(() {
                     _isSearching = true;

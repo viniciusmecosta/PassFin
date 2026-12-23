@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
@@ -9,6 +8,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:passfin/core/models/document_model.dart';
 import 'package:passfin/core/search/search_normalizer.dart';
 import 'package:passfin/core/services/drive_service.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/features/documents/repository/document_repository.dart';
 import 'package:passfin/features/trash/repository/trash_repository.dart';
 import 'package:open_file/open_file.dart';
@@ -125,6 +125,9 @@ class DocumentViewModel extends ChangeNotifier {
   bool _isUploading = false;
   double? _uploadProgress;
   String _searchQuery = '';
+  bool _saveQueued = false;
+
+  bool get saveQueued => _saveQueued;
 
   bool get isUploading => _isUploading;
 
@@ -270,8 +273,11 @@ class DocumentViewModel extends ChangeNotifier {
   Future<String?> addDocument(String userId, Document document) async {
     _setLoading(true);
     try {
-      final newId = await _repository.addDocument(userId, document);
-      return newId;
+      final id = _repository.reserveDocumentId(userId);
+      _saveQueued = !await confirmOrQueue(
+        _repository.addDocument(userId, document.copyWith(id: id)),
+      );
+      return id;
     } catch (e) {
       _setErrorMessage('Não foi possível adicionar o documento.');
       return null;
@@ -295,15 +301,17 @@ class DocumentViewModel extends ChangeNotifier {
                 !currentAttachments.any((cAtt) => cAtt.driveId == att.driveId),
           )
           .toList();
-      await _repository.updateDocumentWithCleanup(
-        userId,
-        document,
-        attachmentsToDelete
-            .map((attachment) => attachment.driveId)
-            .toSet()
-            .toList(),
+      _saveQueued = !await confirmOrQueue(
+        _repository.updateDocumentWithCleanup(
+          userId,
+          document,
+          attachmentsToDelete
+              .map((attachment) => attachment.driveId)
+              .toSet()
+              .toList(),
+        ),
       );
-      await retryPendingAttachmentCleanup(userId);
+      if (!_saveQueued) await retryPendingAttachmentCleanup(userId);
       return true;
     } catch (e) {
       _setErrorMessage('Não foi possível atualizar o documento.');
@@ -413,8 +421,7 @@ class DocumentViewModel extends ChangeNotifier {
         final docRef = _repository.getDocumentsCollection(userId).doc(doc.id);
         batch.update(docRef, {'isPrincipal': doc.id == newPrincipal.id});
       }
-      await batch.commit();
-      await forceRefresh(userId);
+      if (await confirmOrQueue(batch.commit())) await forceRefresh(userId);
       return true;
     } catch (e) {
       _setErrorMessage('Não foi possível definir como principal.');
@@ -508,11 +515,11 @@ class DocumentViewModel extends ChangeNotifier {
 
   Future<File?> getAttachmentFile(Attachment attachment) async {
     try {
+      final file = await _getLocalFile(attachment);
       if (!allowedAttachmentTypes.contains(attachment.type.toLowerCase())) {
         _setErrorMessage('Este formato de anexo não é permitido.');
         return null;
       }
-      final file = await _getLocalFile(attachment);
 
       if (await file.exists()) {
         if (await file.length() > maxAttachmentBytes) {
@@ -556,14 +563,6 @@ class DocumentViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> deleteAttachmentFile(Attachment attachment) async {
-    final file = await _getLocalFile(attachment);
-    if (await file.exists()) {
-      await file.delete();
-    }
-    await _driveService.deleteFile(attachment.driveId);
-  }
-
   Future<void> openFile(Attachment attachment) async {
     final file = await getAttachmentFile(attachment);
     if (file != null) {
@@ -586,15 +585,6 @@ class DocumentViewModel extends ChangeNotifier {
     } else {
       _setErrorMessage('Não foi possível obter o arquivo para compartilhar.');
     }
-  }
-
-  Future<String?> getAttachmentAsBase64(Attachment attachment) async {
-    final file = await getAttachmentFile(attachment);
-    if (file != null) {
-      final bytes = await file.readAsBytes();
-      return base64Encode(bytes);
-    }
-    return null;
   }
 
   void _setLoading(bool value) {

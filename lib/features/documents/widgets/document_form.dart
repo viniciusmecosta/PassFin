@@ -9,6 +9,7 @@ import 'package:passfin/core/design_system/widgets/app_text_field.dart';
 import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart';
 import 'package:passfin/core/models/document_model.dart';
 import 'package:passfin/core/services/app_lock_service.dart';
+import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/documents/viewmodel/document_viewmodel.dart';
 
 class DocumentForm extends ConsumerStatefulWidget {
@@ -66,111 +67,126 @@ class _DocumentFormState extends ConsumerState<DocumentForm> {
     return Form(
       key: widget.formKey,
       onChanged: widget.onChanged,
-      child: ListView(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.md),
-        children: [
-          const AppFormSectionHeading(
-            title: 'Informações principais',
-            icon: Icons.description_outlined,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _pairedFields(
-            AppTextField(
-              controller: widget.nameController,
-              label: 'Nome do Documento *',
-              textInputAction: TextInputAction.next,
-              validator: (value) =>
-                  value!.isEmpty ? 'Informe o nome do documento' : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AppFormSectionHeading(
+              title: 'Informações principais',
+              icon: Icons.description_outlined,
             ),
-            AppTextField(
-              controller: widget.numberController,
-              label: 'Número',
-              textInputAction: TextInputAction.next,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _pairedFields(
-            _buildDatePicker(context, 'Data de Expedição', widget.issueDate),
-            _buildDatePicker(context, 'Validade', widget.expiryDate),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          const AppFormSectionHeading(
-            title: 'Campos adicionais',
-            icon: Icons.list_alt_outlined,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          ..._buildAdditionalFields(theme),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              icon: const Icon(Icons.add_circle_outline),
-              label: const Text('Adicionar Campo'),
-              onPressed: () {
-                setState(() {
-                  widget.additionalFields.value.add({'name': '', 'value': ''});
-                });
-                widget.onChanged?.call();
-              },
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          const AppFormSectionHeading(
-            title: 'Anexos',
-            icon: Icons.attach_file_outlined,
-          ),
-          ..._buildAttachments(context),
-          if (viewModel.isUploading)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LinearProgressIndicator(
-                    value: viewModel.uploadProgress,
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text('Enviando arquivo...', style: theme.textTheme.bodySmall),
-                ],
+            const SizedBox(height: AppSpacing.sm),
+            _pairedFields(
+              AppTextField(
+                controller: widget.nameController,
+                label: 'Nome do Documento *',
+                textInputAction: TextInputAction.next,
+                validator: (value) =>
+                    value!.isEmpty ? 'Informe o nome do documento' : null,
+              ),
+              AppTextField(
+                controller: widget.numberController,
+                label: 'Número',
+                textInputAction: TextInputAction.next,
               ),
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              icon: const Icon(Icons.upload_file_outlined),
-              label: const Text('Adicionar Anexo'),
-              onPressed: viewModel.isUploading
-                  ? null
-                  : () async {
-                      final appLock = ref.read(appLockServiceProvider);
-                      appLock.beginExternalPick();
-                      try {
-                        final attachment = await viewModel.pickAndUploadFile();
-                        if (mounted && attachment != null) {
-                          setState(() {
-                            widget.attachments.value.add(attachment);
-                          });
-                          widget.onChanged?.call();
-                        }
-                      } catch (_) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Não foi possível anexar o arquivo. Confira a conexão e tente novamente.',
-                              ),
-                            ),
-                          );
-                        }
-                      } finally {
-                        appLock.endExternalPick();
-                      }
-                    },
+            const SizedBox(height: AppSpacing.md),
+            _pairedFields(
+              _buildDatePicker(context, 'Data de Expedição', widget.issueDate),
+              _buildDatePicker(context, 'Validade', widget.expiryDate),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            const AppFormSectionHeading(
+              title: 'Campos adicionais',
+              icon: Icons.list_alt_outlined,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            ..._buildAdditionalFields(theme),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.add_circle_outline),
+                label: const Text('Adicionar Campo'),
+                onPressed: () {
+                  setState(() {
+                    widget.additionalFields.value.add({
+                      'name': '',
+                      'value': '',
+                    });
+                  });
+                  widget.onChanged?.call();
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const AppFormSectionHeading(
+              title: 'Anexos',
+              icon: Icons.attach_file_outlined,
+            ),
+            ..._buildAttachments(context),
+            if (viewModel.isUploading)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LinearProgressIndicator(
+                      value: viewModel.uploadProgress,
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Enviando arquivo...',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.upload_file_outlined),
+                label: const Text('Adicionar Anexo'),
+                onPressed: viewModel.isUploading
+                    ? null
+                    : () async {
+                        final appLock = ref.read(appLockServiceProvider);
+                        viewModel.clearErrorMessage();
+                        appLock.beginExternalPick();
+                        try {
+                          final attachment = await viewModel
+                              .pickAndUploadFile();
+                          if (mounted && attachment != null) {
+                            setState(() {
+                              widget.attachments.value.add(attachment);
+                            });
+                            widget.onChanged?.call();
+                          } else if (context.mounted &&
+                              viewModel.errorMessage != null) {
+                            SnackbarService.showError(
+                              context,
+                              viewModel.errorMessage!,
+                            );
+                            viewModel.clearErrorMessage();
+                          }
+                        } catch (_) {
+                          if (context.mounted) {
+                            SnackbarService.showError(
+                              context,
+                              'Não foi possível anexar o arquivo. Confira a conexão e tente novamente.',
+                            );
+                          }
+                        } finally {
+                          appLock.endExternalPick();
+                        }
+                      },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ),
       ),
     );
   }

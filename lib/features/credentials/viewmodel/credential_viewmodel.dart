@@ -7,10 +7,11 @@ import 'package:passfin/core/models/credential_model.dart';
 import 'package:passfin/core/models/folder_model.dart';
 import 'package:passfin/core/search/search_normalizer.dart';
 import 'package:passfin/core/services/csv_service.dart';
-import 'package:passfin/core/services/data_import_service.dart';
 import 'package:passfin/core/services/encryption_service.dart';
+import 'package:passfin/core/security/vault_crypto.dart';
 import 'package:passfin/core/security/vault_session.dart';
 import 'package:passfin/core/services/pdf_service.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/features/credentials/application/credential_transfer_service.dart';
 import 'package:passfin/features/credentials/repository/credential_repository.dart';
 import 'package:passfin/features/expenses/repository/expense_repository.dart';
@@ -23,7 +24,6 @@ class CredentialViewModel extends ChangeNotifier {
   final EncryptionService Function()? encryptionResolver;
   final CsvService _csvService;
   final PdfService _pdfService;
-  final DataImportService _dataImportService;
   final ImportService _importService;
   final TrashRepository _trashRepository;
   late final CredentialTransferService _transferService;
@@ -34,18 +34,11 @@ class CredentialViewModel extends ChangeNotifier {
     this.encryptionResolver,
     CsvService? csvService,
     PdfService? pdfService,
-    DataImportService? dataImportService,
     ImportService? importService,
     TrashRepository? trashRepository,
   }) : _repository = repository ?? CredentialRepository(),
        _csvService = csvService ?? CsvService(),
        _pdfService = pdfService ?? PdfService(),
-       _dataImportService =
-           dataImportService ??
-           DataImportService(
-             encryptionService: encryptionService,
-             encryptionResolver: encryptionResolver,
-           ),
        _trashRepository = trashRepository ?? TrashRepository(),
        _importService =
            importService ??
@@ -59,7 +52,6 @@ class CredentialViewModel extends ChangeNotifier {
     _transferService = CredentialTransferService(
       csvService: _csvService,
       pdfService: _pdfService,
-      dataImportService: _dataImportService,
       importService: _importService,
     );
   }
@@ -188,8 +180,7 @@ class CredentialViewModel extends ChangeNotifier {
 
   void _handleLoadError(String userId) {
     if (_listeningUserId != userId) return;
-    _loadErrorMessage =
-        'Não foi possível carregar o cofre. Confira sua conexão e tente novamente.';
+    _loadErrorMessage = 'Não foi possível carregar o cofre. Confira sua conexão e tente novamente.';
     _isListening = false;
     _setLoading(false);
     notifyListeners();
@@ -205,7 +196,11 @@ class CredentialViewModel extends ChangeNotifier {
 
     if (_currentFolderId == null) {
       newList.addAll(_allFolders);
-      newList.addAll(_allCredentials.where((c) => c.folderId == null));
+      newList.addAll(
+        _searchQuery.isEmpty
+            ? _allCredentials.where((c) => c.folderId == null)
+            : _allCredentials,
+      );
     } else {
       newList.addAll(
         _allCredentials.where((c) => c.folderId == _currentFolderId),
@@ -263,7 +258,7 @@ class CredentialViewModel extends ChangeNotifier {
     await _repository.deleteFolder(userId, folderId);
   }
 
-  Future<void> addCredential({
+  Future<bool> addCredential({
     required String userId,
     required String location,
     required String login,
@@ -291,10 +286,10 @@ class CredentialViewModel extends ChangeNotifier {
       folderId: folderId ?? _currentFolderId,
     );
 
-    await _repository.addCredential(userId, newCredential);
+    return confirmOrQueue(_repository.addCredential(userId, newCredential));
   }
 
-  Future<void> updateCredential({
+  Future<bool> updateCredential({
     required String userId,
     required Credential originalCredential,
     required String location,
@@ -307,13 +302,21 @@ class CredentialViewModel extends ChangeNotifier {
     String? folderId,
   }) async {
     final encryption = _activeEncryptionService;
-    final decryptedOriginal = encryption.decryptData(
+    var passwordToSave = originalCredential.encryptedPassword;
+    String decryptOriginal() => encryption.decryptData(
       originalCredential.encryptedPassword,
       recordId: originalCredential.id,
     );
-    String passwordToSave = originalCredential.encryptedPassword;
-    if (newPlainPassword != null && newPlainPassword.isNotEmpty) {
-      if (newPlainPassword != decryptedOriginal) {
+    if (newPlainPassword == null || newPlainPassword.isEmpty) {
+      decryptOriginal();
+    } else {
+      String? current;
+      try {
+        current = decryptOriginal();
+      } on VaultException {
+        current = null;
+      }
+      if (newPlainPassword != current) {
         passwordToSave = encryption.encryptData(
           newPlainPassword,
           recordId: originalCredential.id,
@@ -332,7 +335,9 @@ class CredentialViewModel extends ChangeNotifier {
       folderId: folderId,
     );
 
-    await _repository.updateCredential(userId, updatedCredential);
+    return confirmOrQueue(
+      _repository.updateCredential(userId, updatedCredential),
+    );
   }
 
   Future<void> deleteCredential(String userId, String credentialId) async {
@@ -345,10 +350,6 @@ class CredentialViewModel extends ChangeNotifier {
       ids: [credentialId],
       title: credential?.location ?? 'Credencial',
     );
-  }
-
-  Future<void> restoreCredential(String userId, Credential credential) async {
-    await _repository.restoreCredential(userId, credential);
   }
 
   Future<bool> exportCredentialsToCsv(BuildContext context) async {
@@ -399,13 +400,6 @@ class CredentialViewModel extends ChangeNotifier {
       rawCsvContent: rawCsvContent,
       fileName: fileName,
     );
-  }
-
-  Future<int> importCredentialsFromJson(String userId) async {
-    _setLoading(true);
-    final count = await _transferService.importLegacyJson(userId);
-    _setLoading(false);
-    return count;
   }
 
   String decryptPassword(String encryptedPassword, {String? recordId}) {

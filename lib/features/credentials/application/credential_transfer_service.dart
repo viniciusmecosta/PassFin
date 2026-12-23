@@ -5,20 +5,17 @@ import 'package:passfin/core/import_export/import_preview_screen.dart';
 import 'package:passfin/core/import_export/import_service.dart';
 import 'package:passfin/core/models/credential_model.dart';
 import 'package:passfin/core/services/csv_service.dart';
-import 'package:passfin/core/services/data_import_service.dart';
 import 'package:passfin/core/services/pdf_service.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 
 class CredentialTransferService {
   final CsvService csvService;
   final PdfService pdfService;
-  final DataImportService dataImportService;
   final ImportService importService;
 
   const CredentialTransferService({
     required this.csvService,
     required this.pdfService,
-    required this.dataImportService,
     required this.importService,
   });
 
@@ -100,7 +97,4 @@ class CredentialTransferService {
       return 0;
     }
   }
-
-  Future<int> importLegacyJson(String userId) =>
-      dataImportService.importCredentialsFromJson(userId);
 }

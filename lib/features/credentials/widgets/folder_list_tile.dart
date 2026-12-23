@@ -2,6 +2,7 @@ import 'package:passfin/app/utils/app_animations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/models/folder_model.dart';
@@ -37,7 +38,7 @@ class FolderListTile extends ConsumerWidget {
             child: Icon(
               Icons.folder,
               color: folder.color != null
-                  ? Colors.white
+                  ? AppContrast.foregroundOn(Color(int.parse(folder.color!)))
                   : Theme.of(context).colorScheme.onPrimaryContainer,
             ),
           ),
@@ -45,13 +46,13 @@ class FolderListTile extends ConsumerWidget {
           Expanded(
             child: Text(
               folder.name,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.more_vert),
+            tooltip: 'Opções da pasta ${folder.name}',
             onPressed: () {
               showModalBottomSheet(
                 context: context,
