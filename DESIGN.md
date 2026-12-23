@@ -14,9 +14,9 @@ Interface financeira calma, legível e organizada. A saudação e o resumo mensa
 - Contorno de campos com contraste mínimo de 3:1 sobre a superfície.
 - Tinta azul (#102B50) e branco suave (#F5F7FA): texto principal conforme o tema.
 
-As cores personalizadas passam pelos ajustes de contraste existentes. O resumo do painel é o único
-bloco de cor da interface: preserva a cor escolhida no tema, lisa, com contraste mínimo de 7:1 com
-texto branco e cantos inferiores de 28 pontos. No restante, a cor só aparece onde informa: ações,
+As cores personalizadas passam pelos ajustes de contraste existentes. O resumo do painel e o
+total de Lançamentos são os únicos blocos de cor da interface: preservam a cor escolhida no tema,
+lisa, com contraste mínimo de 7:1 com texto branco. O do painel tem cantos inferiores de 28 pontos. No restante, a cor só aparece onde informa: ações,
 seleção, categorias e receitas. Despesas usam a cor de texto padrão com sinal negativo; vermelho fica
 para erro, limite excedido e exclusão.
 
@@ -26,7 +26,7 @@ Inter, com texto corrente de 14–16 pontos e legendas a partir de 12 pontos. Pe
 ## 4. Component Stylings
 - **Buttons:** cantos suavemente arredondados (16 pontos), rótulos claros e estado de carregamento. O botão flutuante (`AppFab`) mostra só o ícone ao rolar para baixo ou com fonte ampliada.
 - **Lists:** `AppListRow`, sem caixa, separadas por uma linha fina. Títulos ocupam até duas linhas.
-- **Total de Lançamentos:** bloco cinza neutro (`surfaceContainerHighest`), sem borda, alinhado às linhas da lista. O bloco de cor continua só no Painel.
+- **Total de Lançamentos:** bloco liso na cor do tema com texto branco, a mesma cor do resumo do Painel, alinhado às linhas da lista.
 - **Cards/Containers:** só para agrupar resumos, gráficos e blocos de conteúdo; superfície lisa, sem borda, sombra ou gradiente, cantos de 20 pontos. Modais mantêm cantos amplos (24 pontos).
 - **Inputs/Forms:** contorno suave, foco explícito e mensagens próximas do campo.
 - **Sheets:** `showAppSheet` com `AppSheet`: alça, título à esquerda, rolagem e teclado tratados. Formulários curtos usam folha, não diálogo; quando há rascunho ou salvamento em curso, `isDismissible: false`.

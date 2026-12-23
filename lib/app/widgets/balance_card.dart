@@ -90,7 +90,7 @@ class BalanceCard extends ConsumerWidget {
                                   '• $period',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: textColor.withAlpha(
-                                      (255 * 0.7).round(),
+                                      (255 * 0.85).round(),
                                     ),
                                     fontWeight: FontWeight.w500,
                                   ),

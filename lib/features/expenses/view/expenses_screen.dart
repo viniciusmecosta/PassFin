@@ -1,5 +1,5 @@
 import 'package:passfin/core/design_system/widgets/app_sheet.dart';
-import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart' hide DateUtils;
@@ -321,8 +321,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                               ? 'Todo o período'
                               : formattedPeriod,
                           totalValue: value,
-                          backgroundColor:
-                              theme.colorScheme.surfaceContainerHighest,
+                          backgroundColor: AppContrast.primaryWithWhiteText(
+                            theme.colorScheme.primary,
+                            minimumRatio: 7,
+                          ),
+                          foregroundColor: Colors.white,
                           isCompact: enableIncomes,
                           subtitle: enableIncomes
                               ? Padding(
@@ -338,8 +341,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                         children: [
                                           Icon(
                                             Icons.arrow_circle_up_rounded,
-                                            color: AppSemanticColors.of(context)
-                                                .success,
+                                            color: Colors.white,
                                             size: 18,
                                           ),
                                           const SizedBox(width: 6),
@@ -353,9 +355,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                                     .textTheme
                                                     .bodyMedium
                                                     ?.copyWith(
-                                                      color: theme
-                                                          .colorScheme
-                                                          .onSurface,
+                                                      color: Colors.white,
                                                       fontWeight:
                                                           FontWeight.w600,
                                                     ),
@@ -369,9 +369,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                         children: [
                                           Icon(
                                             Icons.arrow_circle_down_rounded,
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
+                                            color: Colors.white,
                                             size: 18,
                                           ),
                                           const SizedBox(width: 6),
@@ -385,9 +383,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                                     .textTheme
                                                     .bodyMedium
                                                     ?.copyWith(
-                                                      color: theme
-                                                          .colorScheme
-                                                          .onSurface,
+                                                      color: Colors.white,
                                                       fontWeight:
                                                           FontWeight.w600,
                                                     ),
