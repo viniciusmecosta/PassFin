@@ -51,10 +51,7 @@ class CategoryAutocompleteField extends ConsumerWidget {
               onChanged: (value) => controller.text = value,
               maxLines: maxLines,
               textInputAction: textInputAction,
-              onFieldSubmitted: (val) {
-                onFieldSubmitted();
-                this.onFieldSubmitted?.call(val);
-              },
+              onFieldSubmitted: this.onFieldSubmitted,
             );
           },
     );

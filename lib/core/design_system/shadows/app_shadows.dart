@@ -9,13 +9,4 @@ class AppShadows {
       spreadRadius: 0,
     ),
   ];
-
-  static final List<BoxShadow> medium = [
-    BoxShadow(
-      color: Colors.black.withAlpha((255 * 0.08).round()),
-      blurRadius: 20,
-      offset: const Offset(0, 8),
-      spreadRadius: 0,
-    ),
-  ];
 }

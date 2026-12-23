@@ -102,6 +102,7 @@ class _AnimatedItemSliverState<T> extends State<AnimatedItemSliver<T>> {
     itemBuilder: (context, index, animation) {
       if (index >= _visibleItems.length) return const SizedBox.shrink();
       return AnimatedListItem(
+        key: ValueKey(widget.identity(_visibleItems[index])),
         animation: animation,
         child: widget.itemBuilder(context, _visibleItems[index]),
       );

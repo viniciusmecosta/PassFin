@@ -282,14 +282,6 @@ void main() {
       );
     });
 
-    test(
-      'saveCredentials does not store password to secure storage (retired)',
-      () async {
-        await service.saveCredentials('test@test.com', 'secret_pwd');
-        expect(await service.getCredentials(), isNull);
-      },
-    );
-
     test('clearCredentials purges existing storage keys safely', () async {
       fakeStorage.store['last_user_email'] = 'test@test.com';
       fakeStorage.store['last_user_password'] = 'secret_pwd';

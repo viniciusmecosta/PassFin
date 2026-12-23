@@ -99,13 +99,7 @@ class AppFeedbackPanel extends StatelessWidget {
                 ],
                 if (actionLabel != null && onAction != null) ...[
                   const SizedBox(height: AppSpacing.lg),
-                  AppButton(
-                    label: actionLabel!,
-                    onPressed: onAction,
-                    variant: type == AppFeedbackType.error
-                        ? AppButtonVariant.destructive
-                        : AppButtonVariant.primary,
-                  ),
+                  AppButton(label: actionLabel!, onPressed: onAction),
                 ],
               ],
             ),

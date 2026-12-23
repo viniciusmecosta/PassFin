@@ -5,7 +5,6 @@ import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
-import 'package:passfin/app/widgets/animated_list_item.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
@@ -106,15 +105,13 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               FilledButton(
                 onPressed: () {
                   try {
-                    final amount = MoneyParser.parse(
-                      controller.text,
-                    ).amountMinor;
+                    final amount = MoneyParser.parse(controller.text)
+                        .amountMinor;
                     if (amount <= 0) throw const FormatException();
                     Navigator.of(dialogContext).pop(amount);
                   } catch (_) {
                     setDialogState(() {
-                      validationMessage =
-                          'Informe um valor maior que zero com até 2 casas decimais.';
+                      validationMessage = 'Informe um valor maior que zero com até 2 casas decimais.';
                     });
                   }
                 },
@@ -310,9 +307,11 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                           sliver: SliverList(
                             delegate: SliverChildListDelegate(
                               viewModel.activeCategories.map((category) {
-                                return AnimatedListItem(
+                                return Padding(
                                   key: ValueKey(category.id),
-                                  animation: const AlwaysStoppedAnimation(1.0),
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.sm,
+                                  ),
                                   child: AppCard(
                                     onTap: () {
                                       NavigationUtils.push(

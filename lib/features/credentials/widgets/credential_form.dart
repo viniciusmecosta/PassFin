@@ -162,7 +162,6 @@ class CredentialForm extends ConsumerWidget {
             controller: passwordController,
             labelText: 'Senha *',
             readOnly: !isEditing,
-            forceVisible: isEditing,
             textInputAction: TextInputAction.next,
             validator: (value) => value!.isEmpty ? 'Informe a senha' : null,
           ),

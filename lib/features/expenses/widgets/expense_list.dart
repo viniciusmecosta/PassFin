@@ -23,7 +23,6 @@ class ExpenseList extends ConsumerWidget {
           return ActivityTile(
             key: ValueKey(expense.id ?? 'expense_$index'),
             expense: expense,
-            index: index,
             showFullDate: isAllPeriods,
           );
         },

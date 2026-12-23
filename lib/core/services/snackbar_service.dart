@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:passfin/app/config/app_theme.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
+import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 
 class SnackbarService {
   static const Duration _defaultDuration = Duration(seconds: 3);
@@ -13,15 +15,16 @@ class SnackbarService {
     SnackBarAction? action,
     Duration? duration,
   }) {
-    final messenger = ScaffoldMessenger.of(context);
-    final displayDuration = duration ?? _defaultDuration;
+    final background = backgroundColor ?? Theme.of(context).colorScheme.primary;
+    final foreground = textColor ?? AppContrast.foregroundOn(background);
 
-    messenger
+    ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
           action: action,
-          duration: displayDuration,
+          persist: false,
+          duration: duration ?? _defaultDuration,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -30,7 +33,7 @@ class SnackbarService {
                   title,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: textColor ?? Theme.of(context).colorScheme.onError,
+                    color: foreground,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -38,33 +41,26 @@ class SnackbarService {
                 message,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: textColor ?? Theme.of(context).colorScheme.onError,
+                  color: foreground,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ],
           ),
-          backgroundColor:
-              backgroundColor ?? Theme.of(context).colorScheme.primary,
+          backgroundColor: background,
           behavior: SnackBarBehavior.floating,
           dismissDirection: DismissDirection.down,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTheme.radiusL),
           ),
-          margin: EdgeInsets.fromLTRB(
+          margin: const EdgeInsets.fromLTRB(
             AppTheme.spaceM,
             0,
             AppTheme.spaceM,
-            MediaQuery.of(context).viewInsets.bottom + 95.0,
+            AppTheme.spaceM,
           ),
         ),
       );
-
-    Future.delayed(displayDuration, () {
-      try {
-        messenger.hideCurrentSnackBar();
-      } catch (_) {}
-    });
   }
 
   static void showError(BuildContext context, String message, {String? title}) {
@@ -88,7 +84,9 @@ class SnackbarService {
       context,
       message,
       title: title,
-      backgroundColor: Colors.green.shade600,
+      backgroundColor: AppContrast.primaryWithWhiteText(
+        _semantic(context).success,
+      ),
       textColor: Colors.white,
       action: action,
       duration: duration,
@@ -103,7 +101,7 @@ class SnackbarService {
     showSuccess(
       context,
       message,
-      duration: const Duration(seconds: 3),
+      duration: const Duration(seconds: 6),
       action: SnackBarAction(
         label: 'Desfazer',
         textColor: Colors.white,
@@ -117,22 +115,18 @@ class SnackbarService {
       context,
       message,
       title: title,
-      backgroundColor: Colors.blue.shade600,
+      backgroundColor: AppContrast.primaryWithWhiteText(
+        _semantic(context).info,
+      ),
       textColor: Colors.white,
     );
   }
 
-  static void showWarning(
-    BuildContext context,
-    String message, {
-    String? title,
-  }) {
-    showSnackbar(
-      context,
-      message,
-      title: title,
-      backgroundColor: Colors.orange.shade600,
-      textColor: Colors.white,
-    );
+  static AppSemanticColors _semantic(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.extension<AppSemanticColors>() ??
+        (theme.brightness == Brightness.dark
+            ? AppSemanticColors.dark()
+            : AppSemanticColors.light());
   }
 }

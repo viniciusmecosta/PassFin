@@ -107,7 +107,7 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
                 onPressed: isExporting ? null : _pickDateRange,
                 icon: Icons.date_range,
                 label: 'Selecionar Período',
-                variant: AppButtonVariant.secondary,
+                variant: AppButtonVariant.outline,
               ),
               const SizedBox(height: AppSpacing.md),
               if (_startDate != null && _endDate != null)

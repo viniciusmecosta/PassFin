@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+
 import 'money.dart';
 
 /// Cent-based monetary entry. Keeps the cursor beside the edited digit when
@@ -48,7 +49,6 @@ class BrlInputController extends TextEditingController {
       return;
     }
     final digits = next.text.replaceAll(_nonDigits, '');
-    // Bound input to the precision supported by existing financial operations.
     if (digits.length > 14) return;
     final formatted = _format(int.tryParse(digits) ?? 0);
     int mapOffset(int offset) {

@@ -6,7 +6,7 @@ class PasswordFormField extends ConsumerStatefulWidget {
   final String labelText;
   final String? Function(String?)? validator;
   final bool readOnly;
-  final bool forceVisible;
+  final Iterable<String>? autofillHints;
   final FocusNode? focusNode;
   final TextInputAction? textInputAction;
   final void Function(String)? onFieldSubmitted;
@@ -17,7 +17,7 @@ class PasswordFormField extends ConsumerStatefulWidget {
     required this.labelText,
     this.validator,
     this.readOnly = false,
-    this.forceVisible = false,
+    this.autofillHints,
     this.focusNode,
     this.textInputAction,
     this.onFieldSubmitted,
@@ -31,27 +31,18 @@ class _PasswordFormFieldState extends ConsumerState<PasswordFormField> {
   bool _isPasswordVisible = false;
 
   @override
-  void initState() {
-    super.initState();
-    _isPasswordVisible = widget.forceVisible;
-  }
-
-  @override
-  void didUpdateWidget(covariant PasswordFormField oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.forceVisible != oldWidget.forceVisible) {
-      setState(() {
-        _isPasswordVisible = widget.forceVisible;
-      });
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     return TextFormField(
       controller: widget.controller,
       obscureText: !_isPasswordVisible,
       readOnly: widget.readOnly,
+      autofillHints: widget.autofillHints,
+      keyboardType: TextInputType.visiblePassword,
+      autocorrect: false,
+      enableSuggestions: false,
+      enableIMEPersonalizedLearning: false,
+      smartDashesType: SmartDashesType.disabled,
+      smartQuotesType: SmartQuotesType.disabled,
       focusNode: widget.focusNode,
       textInputAction: widget.textInputAction,
       onFieldSubmitted: widget.onFieldSubmitted,

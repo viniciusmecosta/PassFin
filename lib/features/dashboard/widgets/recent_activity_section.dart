@@ -40,7 +40,7 @@ class RecentActivitySection extends ConsumerWidget {
             itemCount: recentExpenses.length > 5 ? 5 : recentExpenses.length,
             itemBuilder: (context, index) {
               return AppAnimations.listFadeIn(
-                ActivityTile(expense: recentExpenses[index], index: index),
+                ActivityTile(expense: recentExpenses[index]),
                 index: index,
 
                 context: context,

@@ -210,7 +210,7 @@ void main() {
 
         await tester.pumpWidget(
           createTestApp(
-            child: ActivityTile(expense: expense, index: 0),
+            child: ActivityTile(expense: expense),
             categoryVM: FakeCategoryVM(testCategories),
           ),
         );
@@ -236,7 +236,7 @@ void main() {
 
       await tester.pumpWidget(
         createTestApp(
-          child: ActivityTile(expense: expense, index: 0),
+          child: ActivityTile(expense: expense),
           categoryVM: FakeCategoryVM(testCategories),
         ),
       );
@@ -259,7 +259,7 @@ void main() {
 
       await tester.pumpWidget(
         createTestApp(
-          child: ActivityTile(expense: expense, index: 0),
+          child: ActivityTile(expense: expense),
           categoryVM: FakeCategoryVM(testCategories),
         ),
       );

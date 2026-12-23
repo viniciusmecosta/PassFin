@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
 class PasteSanitizerInputFormatter extends TextInputFormatter {
   @override
@@ -22,4 +23,21 @@ class PasteSanitizerInputFormatter extends TextInputFormatter {
     }
     return newValue;
   }
+}
+
+MaskTextInputFormatter _phoneMask([String? initialText]) =>
+    MaskTextInputFormatter(
+      mask: '(##) #####-####',
+      filter: {'#': RegExp(r'[0-9]')},
+      initialText: initialText,
+    );
+
+final TextInputFormatter phoneInputFormatter = TextInputFormatter.withFunction(
+  (oldValue, newValue) =>
+      _phoneMask(oldValue.text).formatEditUpdate(oldValue, newValue),
+);
+
+String formatPhone(String value) {
+  final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+  return digits.length > 11 ? value : _phoneMask().maskText(digits);
 }

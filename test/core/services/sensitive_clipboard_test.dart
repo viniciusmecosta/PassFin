@@ -12,7 +12,7 @@ void main() {
           if (call.method == 'Clipboard.setData') {
             clipboard = (call.arguments as Map)['text'] as String?;
           } else if (call.method == 'Clipboard.getData') {
-            return {'text': clipboard};
+            return clipboard == null ? null : {'text': clipboard};
           }
           return null;
         });
@@ -32,5 +32,11 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
     await tester.pump();
     expect(clipboard, 'texto novo');
+
+    await SensitiveClipboard.copyPassword('mais um');
+    clipboard = null;
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump();
+    expect(clipboard, '');
   });
 }

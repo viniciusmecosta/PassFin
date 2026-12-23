@@ -20,7 +20,8 @@ class AppStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final semantic = theme.extension<AppSemanticColors>() ??
+    final semantic =
+        theme.extension<AppSemanticColors>() ??
         (theme.brightness == Brightness.dark
             ? AppSemanticColors.dark()
             : AppSemanticColors.light());
@@ -68,11 +69,15 @@ class AppStatusBadge extends StatelessWidget {
             Icon(icon, size: 14, color: foregroundColor),
             const SizedBox(width: AppSpacing.xxs),
           ],
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: foregroundColor,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: foregroundColor,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
