@@ -9,6 +9,7 @@ import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/models/recurring_expense_model.dart';
 import 'package:passfin/core/money/money.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
+
 import 'csv_import_parser.dart';
 import 'import_service.dart';
 import 'import_validation.dart';
@@ -32,6 +33,7 @@ class ImportPreviewScreen extends StatefulWidget {
 class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
   int _selectedFilter = 0;
   bool _isApplying = false;
+  static final _secretKey = RegExp('pass|senha|pwd', caseSensitive: false);
 
   List<ImportLineValidation<dynamic>> get _filteredLines {
     switch (_selectedFilter) {
@@ -78,9 +80,12 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
           result.safeError ?? 'Erro ao aplicar importação.',
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        SnackbarService.showError(context, 'Erro: ${e.toString()}');
+        SnackbarService.showError(
+          context,
+          'Não foi possível importar os registros. Tente novamente.',
+        );
       }
     } finally {
       if (mounted) {
@@ -95,154 +100,180 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
     final plan = widget.plan;
     final statusColors = theme.extension<AppSemanticColors>()!;
 
-    return AppPageScaffold(
-      maxContentWidth: 1000,
-      appBar: AppBar(title: Text('Prévia: ${plan.fileName}')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: AppCard(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceAround,
-                    spacing: AppSpacing.lg,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      _buildStatCard(
-                        'Total',
-                        '${plan.totalLines}',
-                        theme.colorScheme.onSurface,
-                      ),
-                      _buildStatCard(
-                        'Válidas',
-                        '${plan.validCount}',
-                        statusColors.onSuccessContainer,
-                      ),
-                      if (plan.warningCount > 0)
-                        _buildStatCard(
-                          'Avisos',
-                          '${plan.warningCount}',
-                          statusColors.onWarningContainer,
-                        ),
-                      if (plan.invalidCount > 0)
-                        _buildStatCard(
-                          'Inválidas',
-                          '${plan.invalidCount}',
-                          theme.colorScheme.error,
-                        ),
-                    ],
-                  ),
-                  if (plan.detectedType == CsvImportType.expenses) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      runSpacing: AppSpacing.xs,
+    final lines = _filteredLines;
+
+    return PopScope(
+      canPop: !_isApplying,
+      child: AppPageScaffold(
+        maxContentWidth: 1000,
+        appBar: AppBar(title: Text('Prévia: ${plan.fileName}')),
+        body: Column(
+          children: [
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Column(
                       children: [
-                        if (plan.totalIncomeMinor > 0)
-                          Text(
-                            'Receitas: ${Money.fromCents(plan.totalIncomeMinor).formatBrl()}',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: statusColors.onSuccessContainer,
-                              fontWeight: FontWeight.bold,
+                        Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: AppCard(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            child: Column(
+                              children: [
+                                Wrap(
+                                  alignment: WrapAlignment.spaceAround,
+                                  spacing: AppSpacing.lg,
+                                  runSpacing: AppSpacing.sm,
+                                  children: [
+                                    _buildStatCard(
+                                      'Total',
+                                      '${plan.totalLines}',
+                                      theme.colorScheme.onSurface,
+                                    ),
+                                    _buildStatCard(
+                                      'Válidas',
+                                      '${plan.validCount}',
+                                      statusColors.onSuccessContainer,
+                                    ),
+                                    if (plan.warningCount > 0)
+                                      _buildStatCard(
+                                        'Avisos',
+                                        '${plan.warningCount}',
+                                        statusColors.onWarningContainer,
+                                      ),
+                                    if (plan.invalidCount > 0)
+                                      _buildStatCard(
+                                        'Inválidas',
+                                        '${plan.invalidCount}',
+                                        theme.colorScheme.error,
+                                      ),
+                                  ],
+                                ),
+                                if (plan.detectedType ==
+                                    CsvImportType.expenses) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    runSpacing: AppSpacing.xs,
+                                    children: [
+                                      if (plan.totalIncomeMinor > 0)
+                                        Text(
+                                          'Receitas: ${Money.fromCents(plan.totalIncomeMinor).formatBrl()}',
+                                          style: theme.textTheme.labelLarge
+                                              ?.copyWith(
+                                                color: statusColors
+                                                    .onSuccessContainer,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                        ),
+                                      if (plan.totalExpenseMinor > 0)
+                                        Text(
+                                          'Despesas: ${Money.fromCents(plan.totalExpenseMinor).formatBrl()}',
+                                          style: theme.textTheme.labelLarge
+                                              ?.copyWith(
+                                                color: theme.colorScheme.error,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                        if (plan.totalExpenseMinor > 0)
-                          Text(
-                            'Despesas: ${Money.fromCents(plan.totalExpenseMinor).formatBrl()}',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: theme.colorScheme.error,
-                              fontWeight: FontWeight.bold,
-                            ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm,
                           ),
+                          child: Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              _filterChip(0, 'Todas (${plan.totalLines})'),
+                              _filterChip(1, 'Válidas (${plan.validCount})'),
+                              _filterChip(
+                                2,
+                                'Avisos/Erros (${plan.invalidCount + plan.warningCount})',
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                  ],
+                  ),
+                  if (lines.isEmpty)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.all(AppSpacing.md),
+                        child: Text(
+                          'Nenhum registro correspondente ao filtro.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  else
+                    SliverList.builder(
+                      itemCount: lines.length,
+                      itemBuilder: (context, index) =>
+                          _buildLineTile(lines[index], theme),
+                    ),
                 ],
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              alignment: WrapAlignment.center,
-              children: [
-                _filterChip(0, 'Todas (${plan.totalLines})'),
-                _filterChip(1, 'Válidas (${plan.validCount})'),
-                _filterChip(
-                  2,
-                  'Avisos/Erros (${plan.invalidCount + plan.warningCount})',
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: _filteredLines.isEmpty
-                ? const Center(
-                    child: Text('Nenhum registro correspondente ao filtro.'),
-                  )
-                : ListView.builder(
-                    itemCount: _filteredLines.length,
-                    itemBuilder: (context, index) =>
-                        _buildLineTile(_filteredLines[index], theme),
-                  ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final stackButtons =
-                      constraints.maxWidth < 420 ||
-                      MediaQuery.textScalerOf(context).scale(14) > 18;
-                  final cancel = OutlinedButton(
-                    onPressed: _isApplying
-                        ? null
-                        : () => Navigator.of(context).pop(0),
-                    child: const Text('Cancelar'),
-                  );
-                  final confirm = FilledButton(
-                    onPressed: (_isApplying || !plan.canProceed)
-                        ? null
-                        : _onConfirmImport,
-                    child: _isApplying
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text('Importar Válidas (${plan.validCount})'),
-                  );
-                  if (stackButtons) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final stackButtons =
+                        constraints.maxWidth < 420 ||
+                        MediaQuery.textScalerOf(context).scale(14) > 18;
+                    final cancel = OutlinedButton(
+                      onPressed: _isApplying
+                          ? null
+                          : () => Navigator.of(context).pop(0),
+                      child: const Text('Cancelar'),
+                    );
+                    final confirm = FilledButton(
+                      onPressed: (_isApplying || !plan.canProceed)
+                          ? null
+                          : _onConfirmImport,
+                      child: _isApplying
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text('Importar Válidas (${plan.validCount})'),
+                    );
+                    if (stackButtons) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          cancel,
+                          const SizedBox(height: AppSpacing.sm),
+                          confirm,
+                        ],
+                      );
+                    }
+                    return Row(
                       children: [
-                        cancel,
-                        const SizedBox(height: AppSpacing.sm),
-                        confirm,
+                        Expanded(child: cancel),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(child: confirm),
                       ],
                     );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: cancel),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(child: confirm),
-                    ],
-                  );
-                },
+                  },
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -261,10 +292,8 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
       children: [
         Text(
           value,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold, color: color),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(label, style: Theme.of(context).textTheme.labelMedium),
@@ -312,7 +341,11 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
     } else {
       title = 'Linha ${line.lineNumber} (inválida)';
       subtitle = line.rawValues.entries
-          .map((e) => '${e.key}: ${e.value}')
+          .map(
+            (e) => _secretKey.hasMatch(e.key)
+                ? '${e.key}: ••••••••'
+                : '${e.key}: ${e.value}',
+          )
           .join(', ');
     }
 
@@ -383,7 +416,7 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                ?trailing,
+                if (trailing != null) Flexible(child: trailing),
               ],
             ),
             if (subtitle.isNotEmpty) ...[

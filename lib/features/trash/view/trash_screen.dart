@@ -12,8 +12,15 @@ import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/documents/viewmodel/document_viewmodel.dart';
 import 'package:passfin/features/trash/repository/trash_repository.dart';
 
-class TrashScreen extends ConsumerWidget {
+class TrashScreen extends ConsumerStatefulWidget {
   const TrashScreen({super.key});
+
+  @override
+  ConsumerState<TrashScreen> createState() => _TrashScreenState();
+}
+
+class _TrashScreenState extends ConsumerState<TrashScreen> {
+  final _busy = <String>{};
 
   String _typeName(String collection) => switch (collection) {
     'expenses' => 'Lançamento',
@@ -23,36 +30,31 @@ class TrashScreen extends ConsumerWidget {
     _ => 'Item',
   };
 
-  Future<void> _restore(
-    BuildContext context,
-    WidgetRef ref,
-    String userId,
-    TrashEntry entry,
-  ) async {
+  Future<void> _restore(String userId, TrashEntry entry) async {
+    setState(() => _busy.add(entry.id));
     try {
       await ref.read(trashRepositoryProvider).restore(userId, entry.id);
-      if (context.mounted) {
+      if (mounted) {
         SnackbarService.showSuccess(
           context,
           '${_typeName(entry.collection)} restaurado.',
         );
       }
+    } on StateError catch (error) {
+      if (mounted) SnackbarService.showError(context, error.message);
     } catch (_) {
-      if (context.mounted) {
+      if (mounted) {
         SnackbarService.showError(
           context,
-          'Não foi possível restaurar. Verifique se já existe um item com o mesmo ID.',
+          'Não foi possível restaurar. Tente novamente.',
         );
       }
+    } finally {
+      if (mounted) setState(() => _busy.remove(entry.id));
     }
   }
 
-  Future<void> _deleteForever(
-    BuildContext context,
-    WidgetRef ref,
-    String userId,
-    TrashEntry entry,
-  ) async {
+  Future<void> _deleteForever(String userId, TrashEntry entry) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -71,7 +73,8 @@ class TrashScreen extends ConsumerWidget {
       ),
       animationStyle: AppAnimations.routeStyle(context),
     );
-    if (confirmed != true || !context.mounted) return;
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy.add(entry.id));
     try {
       await ref.read(trashRepositoryProvider).deleteForever(userId, entry.id);
       if (entry.collection == 'documents') {
@@ -79,18 +82,20 @@ class TrashScreen extends ConsumerWidget {
             .read(documentViewModelProvider)
             .retryPendingAttachmentCleanup(userId);
       }
-      if (context.mounted) {
+      if (mounted) {
         SnackbarService.showSuccess(context, 'Item excluído definitivamente.');
       }
     } catch (_) {
-      if (context.mounted) {
+      if (mounted) {
         SnackbarService.showError(context, 'Não foi possível excluir o item.');
       }
+    } finally {
+      if (mounted) setState(() => _busy.remove(entry.id));
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final userId = ref.watch(authViewModelProvider).currentUser?.id;
     final entries = userId == null
         ? null
@@ -134,11 +139,12 @@ class TrashScreen extends ConsumerWidget {
                               ),
                               trailing: PopupMenuButton<String>(
                                 tooltip: 'Ações de ${entry.title}',
+                                enabled: !_busy.contains(entry.id),
                                 onSelected: (action) {
                                   if (action == 'restore') {
-                                    _restore(context, ref, userId, entry);
+                                    _restore(userId, entry);
                                   } else {
-                                    _deleteForever(context, ref, userId, entry);
+                                    _deleteForever(userId, entry);
                                   }
                                 },
                                 itemBuilder: (_) => const [

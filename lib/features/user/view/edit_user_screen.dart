@@ -4,10 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
 import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
+import 'package:passfin/core/utils/formatters.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
-import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
 import '../widgets/user_form.dart';
 
@@ -26,24 +27,31 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
   late TextEditingController _confirmPasswordController;
   String? _avatarPath;
   bool _isSaving = false;
-
-  final _phoneMaskFormatter = MaskTextInputFormatter(
-    mask: '(##) #.####.####',
-    filter: {"#": RegExp(r'[0-9]')},
-  );
+  late final String _initialName;
+  late final String _initialPhone;
+  late final String _initialAvatar;
+  final _passwordTile = ExpansibleController();
 
   @override
   void initState() {
     super.initState();
     final user = ref.read(authViewModelProvider).currentUser;
-    _nameController = TextEditingController(text: user?.name);
-    _phoneController = TextEditingController(
-      text: _phoneMaskFormatter.maskText(user?.phoneNumber ?? ''),
-    );
+    _initialName = user?.name ?? '';
+    _initialPhone = formatPhone(user?.phoneNumber ?? '');
+    _initialAvatar = user?.avatarPath ?? '';
+    _nameController = TextEditingController(text: _initialName);
+    _phoneController = TextEditingController(text: _initialPhone);
     _passwordController = TextEditingController();
     _confirmPasswordController = TextEditingController();
     _avatarPath = user?.avatarPath;
   }
+
+  bool get _isDirty =>
+      _nameController.text != _initialName ||
+      _phoneController.text != _initialPhone ||
+      _passwordController.text.isNotEmpty ||
+      _confirmPasswordController.text.isNotEmpty ||
+      (_avatarPath ?? '') != _initialAvatar;
 
   @override
   void dispose() {
@@ -51,11 +59,26 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
     _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _passwordTile.dispose();
     super.dispose();
   }
 
+  Future<void> _revealError(BuildContext field) async {
+    if (_nameController.text.trim().isNotEmpty) {
+      _passwordTile.expand();
+      await Future<void>.delayed(kThemeAnimationDuration);
+    }
+    if (field.mounted) {
+      await Scrollable.ensureVisible(field, alignment: 0.1);
+    }
+  }
+
   void _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      await _revealError(invalid.first.context);
+      return;
+    }
 
     setState(() => _isSaving = true);
     HapticFeedback.mediumImpact();
@@ -63,11 +86,13 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
     final viewModel = ref.read(authViewModelProvider);
 
     final result = await viewModel.updateUser(
-      name: _nameController.text,
+      name: _nameController.text.trim(),
       phoneNumber: _phoneController.text.isNotEmpty
-          ? _phoneMaskFormatter.unmaskText(_phoneController.text)
+          ? _phoneController.text.replaceAll(RegExp(r'[^0-9]'), '')
           : null,
+      clearPhoneNumber: _phoneController.text.isEmpty,
       avatarPath: _avatarPath,
+      clearAvatarPath: _avatarPath == null || _avatarPath!.isEmpty,
       newPassword: _passwordController.text.isNotEmpty
           ? _passwordController.text
           : null,
@@ -77,7 +102,17 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
       setState(() => _isSaving = false);
 
       if (result.isSuccess) {
-        SnackbarService.showSuccess(context, 'Perfil atualizado com sucesso!');
+        if (result.pendingSync) {
+          SnackbarService.showInfo(
+            context,
+            'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+          );
+        } else {
+          SnackbarService.showSuccess(
+            context,
+            'Perfil atualizado com sucesso!',
+          );
+        }
         Navigator.of(context).pop();
       } else if (result.profileUpdated && result.passwordUpdated == false) {
         if (result.requiresRecentLogin) {
@@ -102,32 +137,51 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AppPageScaffold(
-      maxContentWidth: 760,
-      appBar: AppBar(title: const Text('Editar Perfil')),
-      body: AppAnimations.fadeInFromBottom(
-        AppFormPageBody(
-          form: UserForm(
-            formKey: _formKey,
-            nameController: _nameController,
-            phoneController: _phoneController,
-            passwordController: _passwordController,
-            confirmPasswordController: _confirmPasswordController,
-            avatarPath: _avatarPath,
-            onAvatarChanged: (path) {
-              setState(() {
-                _avatarPath = path;
-              });
-            },
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _nameController,
+        _phoneController,
+        _passwordController,
+        _confirmPasswordController,
+      ]),
+      builder: (context, child) => PopScope(
+        canPop: !_isDirty,
+        onPopInvokedWithResult: (didPop, result) async {
+          if (didPop) return;
+          if (await confirmDiscardChanges(context) && context.mounted) {
+            Navigator.of(context).pop();
+          }
+        },
+        child: child!,
+      ),
+      child: AppPageScaffold(
+        maxContentWidth: 760,
+        appBar: AppBar(title: const Text('Editar Perfil')),
+        body: AppAnimations.fadeInFromBottom(
+          AppFormPageBody(
+            form: UserForm(
+              formKey: _formKey,
+              nameController: _nameController,
+              phoneController: _phoneController,
+              passwordController: _passwordController,
+              confirmPasswordController: _confirmPasswordController,
+              passwordTileController: _passwordTile,
+              avatarPath: _avatarPath,
+              onAvatarChanged: (path) {
+                setState(() {
+                  _avatarPath = path;
+                });
+              },
+            ),
+            action: AppButton(
+              onPressed: _submit,
+              isLoading: _isSaving,
+              label: 'Salvar Alterações',
+            ),
           ),
-          action: AppButton(
-            onPressed: _submit,
-            isLoading: _isSaving,
-            label: 'Salvar Alterações',
-          ),
-        ),
 
-        context: context,
+          context: context,
+        ),
       ),
     );
   }
