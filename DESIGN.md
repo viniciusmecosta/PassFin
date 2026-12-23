@@ -28,6 +28,10 @@ Inter, com texto corrente de 14–16 pontos e legendas a partir de 12 pontos. Pe
 - **Lists:** `AppListRow`, sem caixa, separadas por uma linha fina. Títulos ocupam até duas linhas.
 - **Cards/Containers:** só para agrupar resumos, gráficos e blocos de conteúdo; superfície lisa, sem borda, sombra ou gradiente, cantos de 20 pontos. Modais mantêm cantos amplos (24 pontos).
 - **Inputs/Forms:** contorno suave, foco explícito e mensagens próximas do campo.
+- **Sheets:** `showAppSheet` com `AppSheet`: alça, título à esquerda, rolagem e teclado tratados. Formulários curtos usam folha, não diálogo; quando há rascunho ou salvamento em curso, `isDismissible: false`.
+- **Confirmations:** `showAppConfirmDialog`; exclusões usam `destructive: true`. O botão nomeia a ação.
+- **Empty, error and loading:** `AppFeedbackPanel` centralizado, sem caixa, e skeletons no formato do conteúdo. Falha de carregamento nunca aparece como R$ 0,00: o valor vira “—” com opção de tentar novamente.
+- **Copy:** rótulos em caixa normal (só a primeira letra maiúscula).
 - **Section headings:** apenas texto, em caixa normal, sem ícone decorativo.
 - **Section actions:** ícones de navegação em alvos de 48 pontos, alinhados ao título. Análise e
   lista completa têm tooltips e nomes acessíveis; não ocupam uma linha separada.
@@ -43,8 +47,11 @@ Premissas: uso pessoal, mesmos volumes de dados atuais, sem novas dependências 
 
 Decisão: evolução incremental do sistema existente, em vez de uma substituição visual completa. Risco moderado de regressão visual por componentes compartilhados; validar com testes de widgets, análise estática e capturas. Próximo passo: implementação e validação. Login OAuth real depende de conta e configuração do dispositivo.
 
+## Estado
+Telas observam só o que usam: `ref.watch(provider.select(...))`. Streams por usuário, mês ou meta são `autoDispose`, com `keepAliveFor` quando reabrir a tela logo em seguida mostraria carregamento de novo.
+
 ## Matriz mobile
-`test/visual/mobile_matrix_test.dart` renderiza 42 telas em 320×568 (texto 2x), 360×640 (1,3x), 390×844 nos dois temas e 844×390. Qualquer overflow ou valor quebrado falha o teste. Com `CAPTURE_UI=1 CAPTURE_DIR=<pasta>`, salva as capturas.
+`test/visual/mobile_matrix_test.dart` renderiza 42 telas em 320×568 (texto 2x), 360×640 (1,3x), 390×844 nos dois temas e 844×390. Qualquer overflow ou valor quebrado falha o teste. `test/visual/mobile_surfaces_test.dart` cobre folhas, diálogos, teclado aberto e estados de carga, vazio e erro. Com `CAPTURE_UI=1 CAPTURE_DIR=<pasta>`, salva as capturas.
 
 ## Validação da revisão anterior
 Capturas de painel e metas inspecionadas em 320, 390 e 1024 pontos, nos dois temas. Em 320 pontos, escala de texto de 180%: valor principal em uma linha, receitas/despesas com quebra de texto e cabeçalhos sem compressão pela ação lateral. Metas começam no topo e o botão estendido mantém seu rótulo dentro da área visível. Capturas usam dados fictícios e a fonte Roboto local como substituta de Inter, sem download de fontes.
