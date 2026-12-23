@@ -8,6 +8,7 @@ import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/goals/model/savings_goal.dart';
 import 'package:passfin/features/goals/repository/savings_goal_repository.dart';
 import 'package:passfin/features/goals/view/savings_goals_screen.dart';
+import 'package:passfin/features/goals/widgets/goal_dialogs.dart';
 
 class _Auth extends AuthViewModel {
   _Auth() : super(listenToAuthChanges: false);
@@ -66,15 +67,16 @@ void main() {
     await tester.enterText(find.byType(EditableText), '1500');
     await tester.tap(find.text('Confirmar'));
     await tester.pump();
-    await tester.tap(find.text('Confirmar'), warnIfMissed: false);
+    await tester.tap(find.byType(ElevatedButton), warnIfMissed: false);
+    await tester.drag(find.byType(GoalMoveDialog), const Offset(0, 500));
     await tester.tapAt(const Offset(5, 5));
     await tester.pump(const Duration(seconds: 1));
     expect(repository.moves, [1500]);
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(GoalMoveDialog), findsOneWidget);
 
     repository.pending.completeError(StateError('offline'));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(GoalMoveDialog), findsOneWidget);
     expect(find.text('R\$ 15,00'), findsOneWidget);
     expect(
       find.text('Não foi possível atualizar a meta. Tente novamente.'),
@@ -84,7 +86,7 @@ void main() {
     repository.pending = Completer<void>()..complete();
     await tester.tap(find.text('Confirmar'));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(GoalMoveDialog), findsNothing);
     expect(repository.moves, [1500, 1500]);
     await tester.pump(const Duration(seconds: 4));
   });

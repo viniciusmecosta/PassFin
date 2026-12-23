@@ -103,7 +103,7 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
 
     return AppPageScaffold(
       maxContentWidth: 760,
-      appBar: AppBar(title: const Text('Exportar Despesas')),
+      appBar: AppBar(title: const Text('Exportar despesas')),
       body: AppAnimations.fadeInFromBottom(
         SafeArea(
           child: SingleChildScrollView(
@@ -114,7 +114,7 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
                 AppButton(
                   onPressed: isExporting ? null : _pickDateRange,
                   icon: Icons.date_range,
-                  label: 'Selecionar Período',
+                  label: 'Selecionar período',
                   variant: AppButtonVariant.outline,
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -131,7 +131,7 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
                       ? null
                       : () => _export(context, all: false, type: 'csv'),
                   isLoading: _running == (all: false, type: 'csv'),
-                  label: 'Exportar Período (CSV)',
+                  label: 'Exportar período (CSV)',
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppButton(
@@ -140,7 +140,7 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
                       ? null
                       : () => _export(context, all: false, type: 'pdf'),
                   isLoading: _running == (all: false, type: 'pdf'),
-                  label: 'Exportar Período (PDF)',
+                  label: 'Exportar período (PDF)',
                 ),
                 const SizedBox(height: AppSpacing.md),
                 const Divider(),
@@ -150,7 +150,7 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
                       ? null
                       : () => _export(context, all: true, type: 'csv'),
                   isLoading: _running == (all: true, type: 'csv'),
-                  label: 'Exportar Histórico (CSV)',
+                  label: 'Exportar histórico (CSV)',
                   variant: AppButtonVariant.outline,
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -159,7 +159,7 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
                       ? null
                       : () => _export(context, all: true, type: 'pdf'),
                   isLoading: _running == (all: true, type: 'pdf'),
-                  label: 'Exportar Histórico (PDF)',
+                  label: 'Exportar histórico (PDF)',
                   variant: AppButtonVariant.outline,
                 ),
               ],

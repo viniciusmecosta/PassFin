@@ -239,7 +239,9 @@ void main() {
           nav.navigateTo(entry.$1);
           await tester.pumpAndSettle();
           final fab = find.ancestor(
-            of: find.text(entry.$2),
+            of: find.textContaining(
+              RegExp('^${entry.$2}\$', caseSensitive: false),
+            ),
             matching: find.byType(FloatingActionButton),
           );
           expect(fab, findsOneWidget, reason: entry.$2);
@@ -256,15 +258,17 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Novo'));
         await tester.pumpAndSettle();
-        expect(find.text('Nova Credencial'), findsOneWidget);
-        expect(find.text('Nova Pasta'), findsOneWidget);
-        Navigator.of(tester.element(find.text('Nova Credencial'))).pop();
+        Finder label(String text) =>
+            find.textContaining(RegExp('^$text\$', caseSensitive: false));
+        expect(label('Nova Credencial'), findsWidgets);
+        expect(label('Nova Pasta'), findsOneWidget);
+        Navigator.of(tester.element(label('Nova Pasta'))).pop();
         await tester.pumpAndSettle();
         nav.navigateTo(AppDestination.expenses);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Nova Despesa').last);
+        await tester.tap(label('Nova Despesa').last);
         await tester.pumpAndSettle();
-        expect(find.text('Adicionar Despesa'), findsOneWidget);
+        expect(label('Adicionar Despesa'), findsOneWidget);
       },
     );
 

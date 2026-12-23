@@ -149,7 +149,7 @@ class _EditDocumentScreenState extends ConsumerState<EditDocumentScreen> {
       },
       child: AppPageScaffold(
         maxContentWidth: 760,
-        appBar: AppBar(title: const Text('Editar Documento')),
+        appBar: AppBar(title: const Text('Editar documento')),
         body: AppAnimations.fadeInFromBottom(
           AppFormPageBody(
             form: DocumentForm(
@@ -165,7 +165,7 @@ class _EditDocumentScreenState extends ConsumerState<EditDocumentScreen> {
             action: AppButton(
               onPressed: _submit,
               isLoading: _isSaving || viewModel.isLoading,
-              label: 'Salvar Alterações',
+              label: 'Salvar alterações',
             ),
           ),
 

@@ -11,6 +11,9 @@ Future<DateTime?> showAppDatePicker({
     context: context,
     animationStyle: AppAnimations.routeStyle(context),
     builder: (_) => DatePickerDialog(
+      initialEntryMode: MediaQuery.textScalerOf(context).scale(14) > 19
+          ? DatePickerEntryMode.input
+          : DatePickerEntryMode.calendar,
       initialDate: initialDate,
       firstDate: firstDate,
       lastDate: lastDate,

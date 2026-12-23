@@ -96,7 +96,7 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(position.pixels, greaterThan(0));
-    expect(find.text('Escolher Logo'), findsNothing);
+    expect(find.text('Escolher logo'), findsNothing);
   });
 
   testWidgets('supplier e-mail accepts plus tags and long domains', (
@@ -105,13 +105,13 @@ void main() {
     await _pump(tester, const AddSupplierScreen());
     final form = tester.state<FormState>(find.byType(Form));
 
-    await tester.enterText(_field('Nome do Fornecedor / Loja *'), 'Loja');
+    await tester.enterText(_field('Nome do fornecedor / loja *'), 'Loja');
     await tester.enterText(_field('Email'), 'nome+tag@loja.online');
     expect(form.validate(), isTrue);
     await tester.enterText(_field('Email'), 'nome@loja');
     expect(form.validate(), isFalse);
     await tester.enterText(_field('Email'), '');
-    await tester.enterText(_field('Nome do Fornecedor / Loja *'), '   ');
+    await tester.enterText(_field('Nome do fornecedor / loja *'), '   ');
     expect(form.validate(), isFalse);
   });
 
@@ -137,8 +137,8 @@ void main() {
     );
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
-    await tester.enterText(_field('Nome do Fornecedor / Loja *'), 'Loja');
-    await tester.tap(find.text('Salvar Fornecedor'));
+    await tester.enterText(_field('Nome do fornecedor / loja *'), 'Loja');
+    await tester.tap(find.text('Salvar fornecedor'));
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
 

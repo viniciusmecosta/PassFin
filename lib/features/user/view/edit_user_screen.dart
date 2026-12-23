@@ -156,7 +156,7 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
       ),
       child: AppPageScaffold(
         maxContentWidth: 760,
-        appBar: AppBar(title: const Text('Editar Perfil')),
+        appBar: AppBar(title: const Text('Editar perfil')),
         body: AppAnimations.fadeInFromBottom(
           AppFormPageBody(
             form: UserForm(
@@ -176,7 +176,7 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
             action: AppButton(
               onPressed: _submit,
               isLoading: _isSaving,
-              label: 'Salvar Alterações',
+              label: 'Salvar alterações',
             ),
           ),
 

@@ -212,7 +212,7 @@ void main() {
     await tester.enterText(fields.at(0), 'Portal');
     await tester.enterText(fields.at(1), 'owner');
     await tester.enterText(fields.at(2), 'senha');
-    await tester.tap(find.text('Salvar Credencial'));
+    await tester.tap(find.text('Salvar credencial'));
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
 
@@ -236,7 +236,7 @@ void main() {
       const Offset(0, -2000),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Salvar Credencial'));
+    await tester.tap(find.text('Salvar credencial'));
     await tester.pumpAndSettle();
 
     expect(repository.adds, isEmpty);
@@ -450,9 +450,11 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     await tester.enterText(find.byType(TextField), 'Bancos');
-    await tester.tap(find.text('Criar Pasta'));
+    await tester.ensureVisible(find.text('Criar pasta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Criar pasta'));
     await tester.pump();
-    await tester.tap(find.text('Criar Pasta'), warnIfMissed: false);
+    await tester.tap(find.byType(ElevatedButton), warnIfMissed: false);
     expect(repository.folderWrites, 1);
 
     repository.folder.completeError(StateError('offline'));

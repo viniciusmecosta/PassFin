@@ -3,7 +3,6 @@ import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
@@ -30,7 +29,7 @@ class RecurringExpensesScreen extends ConsumerWidget {
     );
 
     return AppPageScaffold(
-      appBar: AppBar(title: const Text('Despesas Recorrentes')),
+      appBar: AppBar(title: const Text('Despesas recorrentes')),
       body: SafeArea(
         child: recurringExpenses.isNotEmpty
             ? ListView.builder(
@@ -62,9 +61,10 @@ class RecurringExpensesScreen extends ConsumerWidget {
                 padding: padding,
                 children: List.filled(4, const AppSkeletonTile()),
               )
-            : const EmptyStateWidget(
-                icon: Icons.replay_circle_filled_outlined,
-                message: 'Nenhuma despesa recorrente encontrada.',
+            : const AppFeedbackPanel(
+                icon: Icons.replay_circle_filled_rounded,
+                title: 'Nenhuma despesa recorrente',
+                message: 'Cadastre contas que se repetem para lançá-las automaticamente.',
               ),
       ),
       floatingActionButton: AppFab(

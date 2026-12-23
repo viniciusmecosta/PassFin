@@ -259,7 +259,7 @@ class RecurringExpenseForm extends ConsumerWidget {
             ValueListenableBuilder<DateTime>(
               valueListenable: startDate,
               builder: (context, date, child) => DatePickerField(
-                label: 'Data de Início',
+                label: 'Data de início',
                 selectedDate: date,
                 isEditing: true,
                 onDateSelected: (newDate) => startDate.value = newDate,
@@ -282,7 +282,7 @@ class RecurringExpenseForm extends ConsumerWidget {
                           children: [
                             const SizedBox(height: AppSpacing.md),
                             DatePickerField(
-                              label: 'Data de Término',
+                              label: 'Data de término',
                               selectedDate: date,
                               isEditing: true,
                               onDateSelected: (newDate) =>
@@ -458,7 +458,6 @@ class RecurringExpenseForm extends ConsumerWidget {
               selectedForegroundColor: Theme.of(context)
                   .colorScheme
                   .onPrimaryContainer,
-              visualDensity: VisualDensity.comfortable,
             ),
           ),
         );
@@ -471,7 +470,7 @@ class RecurringExpenseForm extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Dia do Vencimento',
+          'Dia do vencimento',
           style: Theme.of(context).textTheme.bodyLarge
               ?.copyWith(fontWeight: FontWeight.w500),
         ),
@@ -608,7 +607,7 @@ class RecurringExpenseForm extends ConsumerWidget {
       builder: (context, date, child) {
         return SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Data de Término'),
+          title: const Text('Data de término'),
           subtitle: const Text('Opcional'),
           value: date != null,
           onChanged: (value) {

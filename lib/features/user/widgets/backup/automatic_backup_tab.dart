@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_text_field.dart';
 import 'package:passfin/core/import_export/automatic_backup_service.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
@@ -129,140 +128,125 @@ class _AutomaticBackupTabState extends State<AutomaticBackupTab>
     }
   }
 
-  Widget _buildAutomaticBackupCard() {
+  Widget _buildAutomaticBackupSection() {
     final theme = Theme.of(context);
     String formatDate(DateTime? value) => value == null
         ? 'Nenhuma cópia concluída'
         : DateFormat('dd/MM/yyyy HH:mm', 'pt_BR').format(value.toLocal());
 
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Backup automático', style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Cria uma cópia criptografada quando o aplicativo estiver aberto e desbloqueado. O envio ao Drive é retomado quando houver acesso autorizado.',
-              style: theme.textTheme.bodySmall,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DropdownButtonFormField<AutomaticBackupInterval>(
+          key: ValueKey(_automaticInterval),
+          initialValue: _automaticInterval,
+          decoration: const InputDecoration(labelText: 'Periodicidade'),
+          items: const [
+            DropdownMenuItem(
+              value: AutomaticBackupInterval.off,
+              child: Text('Desativado'),
             ),
-            const SizedBox(height: AppSpacing.md),
-            DropdownButtonFormField<AutomaticBackupInterval>(
-              key: ValueKey(_automaticInterval),
-              initialValue: _automaticInterval,
-              decoration: const InputDecoration(labelText: 'Periodicidade'),
-              items: const [
-                DropdownMenuItem(
-                  value: AutomaticBackupInterval.off,
-                  child: Text('Desativado'),
-                ),
-                DropdownMenuItem(
-                  value: AutomaticBackupInterval.daily,
-                  child: Text('Diário'),
-                ),
-                DropdownMenuItem(
-                  value: AutomaticBackupInterval.weekly,
-                  child: Text('Semanal'),
-                ),
-              ],
-              onChanged: _isSavingAutomaticBackup
-                  ? null
-                  : (value) => setState(
-                      () => _automaticInterval =
-                          value ?? AutomaticBackupInterval.off,
-                    ),
+            DropdownMenuItem(
+              value: AutomaticBackupInterval.daily,
+              child: Text('Diário'),
             ),
-            if (_automaticInterval != AutomaticBackupInterval.off) ...[
-              const SizedBox(height: AppSpacing.sm),
-              DropdownButtonFormField<int>(
-                key: ValueKey(_automaticRetention),
-                initialValue: _automaticRetention,
-                decoration: const InputDecoration(labelText: 'Cópias mantidas'),
-                items: const [
-                  DropdownMenuItem(value: 3, child: Text('3 cópias')),
-                  DropdownMenuItem(value: 7, child: Text('7 cópias')),
-                  DropdownMenuItem(value: 14, child: Text('14 cópias')),
-                ],
-                onChanged: _isSavingAutomaticBackup
-                    ? null
-                    : (value) =>
-                          setState(() => _automaticRetention = value ?? 7),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              AppTextField(
-                controller: _automaticPasswordController,
-                autocorrect: false,
-                enableSuggestions: false,
-                validator: (value) =>
-                    value != null && value.isNotEmpty && value.length < 6
-                    ? 'A senha deve ter pelo menos 6 caracteres.'
-                    : null,
-                label:
-                    _automaticSettings?.interval == AutomaticBackupInterval.off
-                    ? 'Senha do backup automático'
-                    : 'Nova senha (deixe em branco para manter)',
-                obscureText: true,
-                prefixIcon: Icons.lock_outline,
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: 'Salvar configuração',
-              isFullWidth: true,
-              isLoading: _isSavingAutomaticBackup,
-              onPressed: _isSavingAutomaticBackup
-                  ? null
-                  : () => _saveAutomaticBackup(),
+            DropdownMenuItem(
+              value: AutomaticBackupInterval.weekly,
+              child: Text('Semanal'),
             ),
-            if ((_automaticSettings?.interval ?? AutomaticBackupInterval.off) !=
-                AutomaticBackupInterval.off) ...[
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton.icon(
-                onPressed: _isSavingAutomaticBackup
-                    ? null
-                    : () => _saveAutomaticBackup(force: true),
-                icon: const Icon(Icons.backup_outlined),
-                label: const Text('Iniciar backup'),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Última cópia local: ${formatDate(_automaticSettings?.lastLocalCompletion)}',
-              style: theme.textTheme.bodySmall,
-            ),
-            Text(
-              'Último envio ao Drive: ${formatDate(_automaticSettings?.lastDriveCompletion)}',
-              style: theme.textTheme.bodySmall,
-            ),
-            if (_automaticSettings?.lastError != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                _automaticSettings!.lastError!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ],
-            if (_automaticHistory.isNotEmpty) ...[
-              const Divider(height: AppSpacing.xl),
-              Text('Histórico local', style: theme.textTheme.titleSmall),
-              ..._automaticHistory.map(
-                (item) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(formatDate(item.modifiedAt)),
-                  subtitle: Text(
-                    '${(item.sizeBytes / 1024).toStringAsFixed(1)} KB',
-                  ),
-                  trailing: const Icon(Icons.settings_backup_restore_rounded),
-                  onTap: () => widget.onSelectBackup(item),
-                ),
-              ),
-            ],
           ],
+          onChanged: _isSavingAutomaticBackup
+              ? null
+              : (value) => setState(
+                  () =>
+                      _automaticInterval = value ?? AutomaticBackupInterval.off,
+                ),
         ),
-      ),
+        if (_automaticInterval != AutomaticBackupInterval.off) ...[
+          const SizedBox(height: AppSpacing.sm),
+          DropdownButtonFormField<int>(
+            key: ValueKey(_automaticRetention),
+            initialValue: _automaticRetention,
+            decoration: const InputDecoration(labelText: 'Cópias mantidas'),
+            items: const [
+              DropdownMenuItem(value: 3, child: Text('3 cópias')),
+              DropdownMenuItem(value: 7, child: Text('7 cópias')),
+              DropdownMenuItem(value: 14, child: Text('14 cópias')),
+            ],
+            onChanged: _isSavingAutomaticBackup
+                ? null
+                : (value) => setState(() => _automaticRetention = value ?? 7),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppTextField(
+            controller: _automaticPasswordController,
+            autocorrect: false,
+            enableSuggestions: false,
+            validator: (value) =>
+                value != null && value.isNotEmpty && value.length < 6
+                ? 'A senha deve ter pelo menos 6 caracteres.'
+                : null,
+            label: _automaticSettings?.interval == AutomaticBackupInterval.off
+                ? 'Senha do backup automático'
+                : 'Nova senha (deixe em branco para manter)',
+            obscureText: true,
+            prefixIcon: Icons.lock_outline,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        AppButton(
+          label: 'Salvar configuração',
+          isFullWidth: true,
+          isLoading: _isSavingAutomaticBackup,
+          onPressed: _isSavingAutomaticBackup
+              ? null
+              : () => _saveAutomaticBackup(),
+        ),
+        if ((_automaticSettings?.interval ?? AutomaticBackupInterval.off) !=
+            AutomaticBackupInterval.off) ...[
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: _isSavingAutomaticBackup
+                ? null
+                : () => _saveAutomaticBackup(force: true),
+            icon: const Icon(Icons.backup_outlined),
+            label: const Text('Iniciar backup'),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Última cópia local: ${formatDate(_automaticSettings?.lastLocalCompletion)}',
+          style: theme.textTheme.bodySmall,
+        ),
+        Text(
+          'Último envio ao Drive: ${formatDate(_automaticSettings?.lastDriveCompletion)}',
+          style: theme.textTheme.bodySmall,
+        ),
+        if (_automaticSettings?.lastError != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            _automaticSettings!.lastError!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
+        if (_automaticHistory.isNotEmpty) ...[
+          const Divider(height: AppSpacing.xl),
+          Text('Histórico local', style: theme.textTheme.titleSmall),
+          ..._automaticHistory.map(
+            (item) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(formatDate(item.modifiedAt)),
+              subtitle: Text(
+                '${(item.sizeBytes / 1024).toStringAsFixed(1)} KB',
+              ),
+              trailing: const Icon(Icons.settings_backup_restore_rounded),
+              onTap: () => widget.onSelectBackup(item),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -280,11 +264,11 @@ class _AutomaticBackupTabState extends State<AutomaticBackupTab>
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Defina uma senha para proteger as cópias periódicas. Ela fica salva com segurança neste dispositivo. Para restaurar uma cópia, informe a senha usada quando ela foi criada.',
+            'Cópias criptografadas criadas com o aplicativo aberto e desbloqueado. A senha fica salva neste dispositivo e será pedida para restaurar.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.md),
-          _buildAutomaticBackupCard(),
+          _buildAutomaticBackupSection(),
         ],
       ),
     );

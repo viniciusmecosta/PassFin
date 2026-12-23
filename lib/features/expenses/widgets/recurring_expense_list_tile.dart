@@ -82,7 +82,7 @@ class RecurringExpenseListTile extends ConsumerWidget {
                   expense.location ??
                       expense.motivation ??
                       category?.name ??
-                      'Despesa Recorrente',
+                      'Despesa recorrente',
                   style: textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: colorScheme.onSurface,

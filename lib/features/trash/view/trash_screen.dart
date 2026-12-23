@@ -1,5 +1,6 @@
+import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
 import 'package:passfin/core/design_system/widgets/app_list_row.dart';
-import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,25 +56,14 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
   }
 
   Future<void> _deleteForever(String userId, TrashEntry entry) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Excluir definitivamente?'),
-        content: Text('“${entry.title}” não poderá ser restaurado.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
-      animationStyle: AppAnimations.routeStyle(context),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Excluir para sempre?',
+      message: '“${entry.title}” não poderá ser restaurado.',
+      confirmLabel: 'Excluir',
+      destructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => _busy.add(entry.id));
     try {
       await ref.read(trashRepositoryProvider).deleteForever(userId, entry.id);
@@ -110,7 +100,17 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
               message: 'Faça login para acessar a lixeira.',
             )
           : entries!.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => ResponsiveCenter(
+                maxWidth: 760,
+                child: ListView(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  children: const [
+                    AppSkeletonTile(),
+                    AppSkeletonTile(),
+                    AppSkeletonTile(),
+                  ],
+                ),
+              ),
               error: (_, _) => AppFeedbackPanel(
                 title: 'Não foi possível carregar a lixeira',
                 message: 'Confira a conexão e tente novamente.',
@@ -120,6 +120,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
               ),
               data: (items) => items.isEmpty
                   ? const AppFeedbackPanel(
+                      icon: Icons.delete_outline,
                       title: 'Lixeira vazia',
                       message: 'Itens excluídos ficam disponíveis por 30 dias.',
                     )

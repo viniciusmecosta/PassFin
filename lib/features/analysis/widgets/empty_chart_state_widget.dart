@@ -22,18 +22,7 @@ class EmptyChartStateWidget extends ConsumerWidget {
       decoration: AppSurfaces.panel(context),
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withAlpha((255 * 0.1).round()),
-              borderRadius: BorderRadius.circular(50),
-            ),
-            child: Icon(
-              icon,
-              size: 48,
-              color: theme.colorScheme.primary.withAlpha((255 * 0.6).round()),
-            ),
-          ),
+          Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(height: AppTheme.spaceM),
           Text(
             message,
@@ -48,7 +37,7 @@ class EmptyChartStateWidget extends ConsumerWidget {
             'Suas transações aparecerão aqui assim que forem registradas',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withAlpha((255 * 0.6).round()),
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],

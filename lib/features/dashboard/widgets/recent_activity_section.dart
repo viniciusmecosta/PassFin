@@ -35,7 +35,7 @@ class RecentActivitySection extends ConsumerWidget {
 
     return Column(
       children: [
-        _buildSectionHeader(context, ref, 'Atividades Recentes'),
+        _buildSectionHeader(context, ref, 'Atividades recentes'),
         const SizedBox(height: AppSpacing.xs),
         if (recentExpenses.isEmpty)
           _buildEmptyState(context, ref, viewModel, enableIncomes)

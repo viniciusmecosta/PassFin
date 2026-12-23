@@ -3,6 +3,7 @@ import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
@@ -53,30 +54,13 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
   }
 
   void _deleteCategory() async {
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Arquivar categoria?'),
-        content: const Text(
-          'A categoria deixará de aparecer nos novos lançamentos. Despesas antigas e orçamento continuam vinculados a ela.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: const Text('Arquivar'),
-          ),
-        ],
-      ),
-      animationStyle: AppAnimations.routeStyle(context),
+    final shouldDelete = await showAppConfirmDialog(
+      context,
+      title: 'Arquivar categoria?',
+      message: 'A categoria deixará de aparecer nos novos lançamentos. Despesas antigas e orçamento continuam vinculados a ela.',
+      confirmLabel: 'Arquivar',
     );
-    if (shouldDelete != true || !mounted) return;
+    if (!shouldDelete || !mounted) return;
 
     HapticFeedback.mediumImpact();
     setState(() => _isSaving = true);
@@ -182,7 +166,7 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
         maxContentWidth: 760,
         appBar: AppBar(
           title: Text(
-            widget.category == null ? 'Nova Categoria' : 'Editar Categoria',
+            widget.category == null ? 'Nova categoria' : 'Editar categoria',
           ),
           actions: [
             if (widget.category != null)
@@ -219,7 +203,7 @@ class _AddEditCategoryScreenState extends ConsumerState<AddEditCategoryScreen> {
               },
             ),
             action: AppButton(
-              label: 'Salvar Categoria',
+              label: 'Salvar categoria',
               onPressed: _submit,
               isLoading: _isSaving,
               icon: Icons.check,

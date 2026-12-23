@@ -87,7 +87,7 @@ class CredentialForm extends ConsumerWidget {
                       Icons.collections_bookmark_outlined,
                       size: 18,
                     ),
-                    label: const Text('Escolher Salva'),
+                    label: const Text('Escolher imagem salva'),
                   ),
                   if (logoPath != null)
                     TextButton.icon(

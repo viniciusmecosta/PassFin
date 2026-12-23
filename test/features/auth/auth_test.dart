@@ -210,31 +210,28 @@ void main() {
       },
     );
 
-    test(
-      'checkAvailability distinguishes supported, deviceCredentialOnly and notSupported',
-      () async {
-        fakeAuth.isDeviceSupportedValue = true;
-        fakeAuth.biometrics = [BiometricType.fingerprint];
-        expect(
-          await service.checkAvailability(),
-          LocalAuthAvailability.supported,
-        );
+    test('checkAvailability distinguishes supported, deviceCredentialOnly and notSupported', () async {
+      fakeAuth.isDeviceSupportedValue = true;
+      fakeAuth.biometrics = [BiometricType.fingerprint];
+      expect(
+        await service.checkAvailability(),
+        LocalAuthAvailability.supported,
+      );
 
-        fakeAuth.biometrics = [];
-        fakeAuth.isDeviceSupportedValue = true;
-        expect(
-          await service.checkAvailability(),
-          LocalAuthAvailability.deviceCredentialOnly,
-        );
+      fakeAuth.biometrics = [];
+      fakeAuth.isDeviceSupportedValue = true;
+      expect(
+        await service.checkAvailability(),
+        LocalAuthAvailability.deviceCredentialOnly,
+      );
 
-        fakeAuth.isDeviceSupportedValue = false;
-        fakeAuth.canCheckBiometricsValue = false;
-        expect(
-          await service.checkAvailability(),
-          LocalAuthAvailability.notSupported,
-        );
-      },
-    );
+      fakeAuth.isDeviceSupportedValue = false;
+      fakeAuth.canCheckBiometricsValue = false;
+      expect(
+        await service.checkAvailability(),
+        LocalAuthAvailability.notSupported,
+      );
+    });
 
     test('authenticateLocal maps status codes accurately', () async {
       fakeAuth.authenticateResult = true;
@@ -428,9 +425,9 @@ void main() {
         );
 
         expect(find.text('user@test.com'), findsOneWidget);
-        expect(find.text('Enviar E-mail'), findsOneWidget);
+        expect(find.text('Enviar e-mail'), findsOneWidget);
 
-        await tester.tap(find.text('Enviar E-mail'));
+        await tester.tap(find.text('Enviar e-mail'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 

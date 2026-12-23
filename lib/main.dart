@@ -21,6 +21,7 @@ import 'package:passfin/core/services/sensitive_export_cache.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/app/view/startup_screen.dart';
+import 'package:passfin/features/dashboard/viewmodel/dashboard_viewmodel.dart';
 import 'package:passfin/features/expenses/view/add_expense_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -97,6 +98,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   StreamSubscription<Uri?>? _widgetClickedSubscription;
   bool _isWaitingForWidgetReady = false;
   bool _isWidgetNavigationScheduled = false;
+  DateTime _lastActiveDay = DateUtils.dateOnly(DateTime.now());
 
   @override
   void initState() {
@@ -209,6 +211,11 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
 
     if (state == AppLifecycleState.resumed) {
       unawaited(SensitiveExportCache.clearExpired());
+      final today = DateUtils.dateOnly(DateTime.now());
+      if (today != _lastActiveDay) {
+        _lastActiveDay = today;
+        ref.read(dashboardViewModelProvider).triggerRefresh();
+      }
     }
 
     if (state == AppLifecycleState.paused &&

@@ -214,6 +214,9 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       )
                     : visible.isEmpty
                     ? AppFeedbackPanel(
+                        icon: query.isEmpty
+                            ? Icons.star_border
+                            : Icons.search_off,
                         title: query.isEmpty
                             ? 'Nenhum favorito'
                             : 'Nada encontrado',

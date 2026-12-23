@@ -145,7 +145,7 @@ class _AddCredentialScreenState extends ConsumerState<AddCredentialScreen> {
       },
       child: AppPageScaffold(
         maxContentWidth: 760,
-        appBar: AppBar(title: const Text('Adicionar Credencial')),
+        appBar: AppBar(title: const Text('Adicionar credencial')),
         body: AppAnimations.fadeInFromBottom(
           AppFormPageBody(
             form: CredentialForm(
@@ -181,7 +181,7 @@ class _AddCredentialScreenState extends ConsumerState<AddCredentialScreen> {
             action: AppButton(
               onPressed: _submit,
               isLoading: _isSaving,
-              label: 'Salvar Credencial',
+              label: 'Salvar credencial',
             ),
           ),
 

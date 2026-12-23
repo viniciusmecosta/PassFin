@@ -135,14 +135,14 @@ class _MonthlyTrendSectionWidgetState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            enableIncomes ? 'Tendência Histórica' : 'Histórico Mensal',
+            enableIncomes ? 'Tendência histórica' : 'Histórico mensal',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: AppSpacing.xxs),
           Text(
-            '$rangeText • ${enableIncomes ? "Entradas vs Saídas" : "Evolução ao longo do tempo"}',
+            '$rangeText • ${enableIncomes ? "Entradas e saídas" : "Evolução ao longo do tempo"}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

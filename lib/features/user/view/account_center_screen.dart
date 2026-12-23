@@ -1,4 +1,3 @@
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -128,8 +127,8 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            AppCard(
-              padding: EdgeInsets.zero,
+            Material(
+              type: MaterialType.transparency,
               child: Column(
                 children: [
                   ListTile(

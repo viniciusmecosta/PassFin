@@ -60,13 +60,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sair da Conta'));
+    await tester.tap(find.text('Sair da conta'));
     await tester.pumpAndSettle();
     expect(auth.logoutAttempts, 0);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(auth.logoutAttempts, 0);
-    await tester.tap(find.text('Sair da Conta'));
+    await tester.tap(find.text('Sair da conta'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
@@ -98,7 +98,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sair da Conta'));
+    await tester.tap(find.text('Sair da conta'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Sair da conta?'), findsOneWidget);
@@ -134,7 +134,7 @@ void main() {
     await tester.ensureVisible(find.text('Desbloquear'));
     await tester.pumpAndSettle();
     expect(find.text('Desbloquear'), findsOneWidget);
-    expect(find.text('Sair da Conta'), findsOneWidget);
+    expect(find.text('Sair da conta'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -154,7 +154,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(localAuth.attempts, 1);
-    expect(find.text('Sair da Conta'), findsOneWidget);
+    expect(find.text('Sair da conta'), findsOneWidget);
     expect(find.textContaining('Falha'), findsNothing);
     expect(find.textContaining('Não foi possível confirmar'), findsNothing);
     expect(find.textContaining('Sua privacidade'), findsNothing);
@@ -190,6 +190,6 @@ void main() {
       find.text('Não foi possível confirmar. Tente novamente.'),
       findsOneWidget,
     );
-    expect(find.text('Sair da Conta'), findsOneWidget);
+    expect(find.text('Sair da conta'), findsOneWidget);
   });
 }

@@ -146,9 +146,21 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: surfaceColor,
         surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(AppSpacing.lg),
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium,
         shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusXL),
       ),
+      segmentedButtonTheme: const SegmentedButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+          visualDensity: VisualDensity.standard,
+        ),
+      ),
       bottomSheetTheme: BottomSheetThemeData(
+        showDragHandle: true,
+        clipBehavior: Clip.antiAlias,
+        dragHandleColor: onSurfaceVariantColor.withValues(alpha: 0.4),
         backgroundColor: surfaceColor,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(

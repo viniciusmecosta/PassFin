@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,7 +7,6 @@ import 'package:passfin/core/money/brl_input_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/utils/app_animations.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
 import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
@@ -154,33 +154,32 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
     final hasInstallments = widget.expense.installmentGroupId != null;
 
     if (hasInstallments) {
-      showModalBottomSheet(
+      showAppSheet<void>(
         context: context,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppBorders.borderRadiusVerticalL,
-        ),
-        builder: (ctx) => SafeArea(
+        builder: (ctx) => AppSheet(
+          title: 'Opções de exclusão',
+          subtitle: 'Esta despesa faz parte de um parcelamento.',
+          padding: EdgeInsets.zero,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ListTile(
-                title: Text(
-                  'Opções de Exclusão',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text('Esta despesa faz parte de um parcelamento.'),
-              ),
               ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                ),
                 leading: const Icon(Icons.delete),
-                title: const Text('Excluir Apenas Esta Parcela'),
+                title: const Text('Excluir apenas esta parcela'),
                 onTap: () {
                   Navigator.pop(ctx);
                   _executeDelete(deleteGroup: false);
                 },
               ),
               ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                ),
                 leading: const Icon(Icons.delete_sweep),
-                title: const Text('Excluir Todas as Parcelas'),
+                title: const Text('Excluir todas as parcelas'),
                 onTap: () {
                   Navigator.pop(ctx);
                   _executeDelete(deleteGroup: true);
@@ -189,7 +188,6 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
             ],
           ),
         ),
-        sheetAnimationStyle: AppAnimations.routeStyle(context),
       );
     } else {
       _executeDelete(deleteGroup: false);
@@ -272,12 +270,12 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
       appBar: AppBar(
         title: Text(
           _isEditing
-              ? (_isIncome ? 'Editar Receita' : 'Editar Despesa')
+              ? (_isIncome ? 'Editar receita' : 'Editar despesa')
               : (_locationController.text.isNotEmpty
                     ? _locationController.text
                     : (_isIncome
-                          ? 'Detalhes da Receita'
-                          : 'Detalhes da Despesa')),
+                          ? 'Detalhes da receita'
+                          : 'Detalhes da despesa')),
         ),
         actions: [
           if (!_isEditing)
@@ -343,7 +341,7 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
                 : [
                     const SizedBox(height: AppSpacing.lg),
                     Text(
-                      'Parcelas Relacionadas',
+                      'Parcelas relacionadas',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -423,7 +421,7 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
               ? AppButton(
                   onPressed: _saveChanges,
                   isLoading: _isSaving,
-                  label: 'Salvar Alterações',
+                  label: 'Salvar alterações',
                 )
               : const SizedBox.shrink(),
         ),

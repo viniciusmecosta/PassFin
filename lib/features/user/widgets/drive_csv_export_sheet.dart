@@ -1,6 +1,6 @@
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
@@ -18,13 +18,9 @@ import 'package:path_provider/path_provider.dart';
 import '../application/drive_csv_export_service.dart';
 
 void showDriveCsvExportSheet(BuildContext context) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
     builder: (_) => const DriveCsvExportSheet(),
-    sheetAnimationStyle: AppAnimations.routeStyle(context),
   );
 }
 
@@ -39,7 +35,7 @@ class DriveCsvExportSheet extends ConsumerStatefulWidget {
 class _DriveCsvExportSheetState extends ConsumerState<DriveCsvExportSheet> {
   final _selected = <String, bool>{
     'Despesas': true,
-    'Despesas Recorrentes': true,
+    'Despesas recorrentes': true,
     'Credenciais': false,
     'Categorias': true,
   };
@@ -66,7 +62,7 @@ class _DriveCsvExportSheetState extends ConsumerState<DriveCsvExportSheet> {
         },
       ),
       (
-        label: 'Despesas Recorrentes',
+        label: 'Despesas recorrentes',
         fileName: 'despesas_recorrentes_backup.csv',
         content: () async =>
             csv.generateRecurringExpensesCsvString(recurring.recurringExpenses),
@@ -137,69 +133,44 @@ class _DriveCsvExportSheetState extends ConsumerState<DriveCsvExportSheet> {
 
     return PopScope(
       canPop: !_isExporting,
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.md,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Backup no Google Drive',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+      child: AppSheet(
+        title: 'Exportar planilhas CSV',
+        subtitle: 'Os arquivos vão para a pasta Backup do seu Drive.',
+        footer: AppButton(
+          label: 'Exportar',
+          isFullWidth: true,
+          isLoading: _isExporting,
+          onPressed: _selected.containsValue(true) ? _export : null,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final label in _selected.keys)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(label),
+                value: _selected[label],
+                onChanged: _isExporting
+                    ? null
+                    : (value) =>
+                          setState(() => _selected[label] = value ?? false),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Selecione os dados que deseja exportar em formato CSV diretamente para o seu Drive.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+            if (_selected['Credenciais']!)
+              Container(
+                margin: const EdgeInsets.only(top: AppSpacing.sm),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: semantic?.warningContainer,
+                  borderRadius: AppBorders.borderRadiusM,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              for (final label in _selected.keys)
-                CheckboxListTile(
-                  title: Text(
-                    label,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  value: _selected[label],
-                  onChanged: _isExporting
-                      ? null
-                      : (value) =>
-                            setState(() => _selected[label] = value ?? false),
-                ),
-              if (_selected['Credenciais']!)
-                Container(
-                  margin: const EdgeInsets.only(top: AppSpacing.sm),
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: semantic?.warningContainer,
-                    borderRadius: AppBorders.borderRadiusM,
-                  ),
-                  child: Text(
-                    'O arquivo CSV inclui as senhas em texto legível. Compartilhe somente com um destino confiável e apague a cópia quando terminar.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: semantic?.onWarningContainer,
-                    ),
+                child: Text(
+                  'O arquivo CSV inclui as senhas em texto legível. Compartilhe somente com um destino confiável e apague a cópia quando terminar.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: semantic?.onWarningContainer,
                   ),
                 ),
-              const SizedBox(height: AppSpacing.lg),
-              AppButton(
-                label: 'Iniciar Backup',
-                isFullWidth: true,
-                isLoading: _isExporting,
-                onPressed: _selected.containsValue(true) ? _export : null,
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );

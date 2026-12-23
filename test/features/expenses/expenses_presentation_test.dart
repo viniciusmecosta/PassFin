@@ -187,11 +187,11 @@ void main() {
     await tester.ensureVisible(find.byType(CategoryPickerField));
     await tester.tap(find.byType(CategoryPickerField));
     await tester.pumpAndSettle();
-    expect(find.text('Selecione uma Categoria'), findsOneWidget);
+    expect(find.text('Selecione uma categoria'), findsNWidgets(2));
     expect(find.text('Alimentação'), findsOneWidget);
     await tester.tap(find.text('Alimentação'));
     await tester.pumpAndSettle();
-    expect(find.text('Selecione uma Categoria'), findsNothing);
+    expect(find.text('Selecione uma categoria'), findsNothing);
     expect(find.text('Alimentação'), findsOneWidget);
   });
 

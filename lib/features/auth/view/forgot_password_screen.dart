@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -62,8 +63,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
     setState(() => _isSending = true);
     final authViewModel = ref.read(authViewModelProvider);
-    final result =
-        await authViewModel.sendPasswordResetEmail(_emailController.text);
+    final result = await authViewModel.sendPasswordResetEmail(
+      _emailController.text,
+    );
 
     if (!mounted) return;
     setState(() => _isSending = false);
@@ -73,8 +75,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       _startCooldown();
       SnackbarService.showSuccess(
         context,
-        result.message ??
-            'Se houver uma conta com este e-mail, você receberá as instruções para redefinir sua senha.',
+        result.message ?? 'Se houver uma conta com este e-mail, você receberá as instruções para redefinir sua senha.',
       );
     } else {
       SnackbarService.showError(
@@ -91,19 +92,18 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     if (_cooldownSeconds > 0) {
       buttonLabel = 'Reenviar em ${_cooldownSeconds}s';
     } else if (_sentSuccess) {
-      buttonLabel = 'Reenviar Instruções';
+      buttonLabel = 'Reenviar instruções';
     } else {
-      buttonLabel = 'Enviar E-mail';
+      buttonLabel = 'Enviar e-mail';
     }
 
     return AuthPageLayout(
-      title: "Recuperar Senha",
-      subtitle:
-          "Informe seu e-mail para receber as instruções de recuperação.",
+      title: 'Recuperar senha',
+      subtitle: "Informe seu e-mail para receber as instruções de recuperação.",
       footer: TextButton(
         onPressed: () => Navigator.of(context).pop(),
         child: Text(
-          'Voltar para o Login',
+          'Voltar para o login',
           style: TextStyle(
             color: Theme.of(context).colorScheme.primary,
             fontWeight: FontWeight.bold,

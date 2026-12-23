@@ -1,8 +1,9 @@
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:passfin/features/user/widgets/vault_settings_tile.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -50,12 +51,9 @@ class UserScreen extends ConsumerWidget {
     String userId,
     DashboardLayout layout,
   ) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (_) => DashboardLayoutEditor(userId: userId, initial: layout),
-      sheetAnimationStyle: AppAnimations.routeStyle(context),
     );
   }
 
@@ -102,7 +100,7 @@ class UserScreen extends ConsumerWidget {
                   buildSection('Conta', [
                     SettingsTile(
                       icon: Icons.person_outline,
-                      title: 'Editar Perfil',
+                      title: 'Editar perfil',
                       subtitle: 'Atualize seu nome, telefone e senha',
                       onTap: () {
                         NavigationUtils.push(context, const EditUserScreen());
@@ -112,7 +110,7 @@ class UserScreen extends ConsumerWidget {
                   buildSection('Aparência', [
                     SettingsTile(
                       icon: Icons.palette_outlined,
-                      title: 'Cor do Tema',
+                      title: 'Cor do tema',
                       subtitle: 'Personalize a cor principal',
                       onTap: () => showThemeColorSheet(context, ref),
                     ),
@@ -200,7 +198,7 @@ class UserScreen extends ConsumerWidget {
                     const Divider(height: 1, indent: 56),
                     SettingsSwitchTile(
                       icon: Icons.account_balance_wallet_outlined,
-                      title: 'Habilitar Receitas',
+                      title: 'Habilitar receitas',
                       subtitle: 'Exibe entradas e saldo no painel principal',
                       value: user?.enableIncomes ?? false,
                       onChanged: (value) async {
@@ -218,7 +216,7 @@ class UserScreen extends ConsumerWidget {
                     const Divider(height: 1, indent: 56),
                     SettingsSwitchTile(
                       icon: Icons.storefront_outlined,
-                      title: 'Habilitar Fornecedores',
+                      title: 'Habilitar fornecedores',
                       subtitle: 'Exibe o módulo de fornecedores',
                       value: user?.enableSuppliers ?? false,
                       onChanged: (value) async {
@@ -236,7 +234,7 @@ class UserScreen extends ConsumerWidget {
                     const Divider(height: 1, indent: 56),
                     SettingsTile(
                       icon: Icons.category_outlined,
-                      title: 'Gerenciar Categorias',
+                      title: 'Gerenciar categorias',
                       subtitle: 'Personalize categorias de despesas',
                       onTap: () {
                         NavigationUtils.push(context, const CategoriesScreen());
@@ -346,58 +344,25 @@ class UserScreen extends ConsumerWidget {
                   buildSection('Sessão', [
                     SettingsTile(
                       icon: Icons.logout,
-                      title: 'Sair do Aplicativo',
+                      title: 'Sair da conta',
                       subtitle: 'Encerrar a sessão com segurança',
                       iconColor: theme.colorScheme.error,
                       textColor: theme.colorScheme.error,
                       trailing: const SizedBox.shrink(),
-                      onTap: () {
-                        showDialog(
-                          context: context,
-                          builder: (_) => AlertDialog(
-                            title: Text(
-                              "Confirmar Logout",
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            content: Text(
-                              "Deseja realmente sair do aplicativo?",
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(context).pop(),
-                                child: Text(
-                                  "Cancelar",
-                                  style: theme.textTheme.labelLarge,
-                                ),
-                              ),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: theme.colorScheme.error,
-                                  foregroundColor: theme.colorScheme.onError,
-                                ),
-                                onPressed: () async {
-                                  final navigator = Navigator.of(context)
-                                    ..pop();
-                                  await ref
-                                      .read(authViewModelProvider)
-                                      .logout(context, ref);
-                                  navigator.popUntil((route) => route.isFirst);
-                                },
-                                child: Text(
-                                  "Sair",
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    color: theme.colorScheme.onError,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          animationStyle: AppAnimations.routeStyle(context),
+                      onTap: () async {
+                        final navigator = Navigator.of(context);
+                        final confirmed = await showAppConfirmDialog(
+                          context,
+                          title: 'Sair da conta?',
+                          message: 'Você precisará entrar novamente para acessar seus dados. Os dados salvos na conta serão mantidos.',
+                          confirmLabel: 'Sair',
+                          destructive: true,
                         );
+                        if (!confirmed || !context.mounted) return;
+                        await ref
+                            .read(authViewModelProvider)
+                            .logout(context, ref);
+                        navigator.popUntil((route) => route.isFirst);
                       },
                     ),
                   ]),

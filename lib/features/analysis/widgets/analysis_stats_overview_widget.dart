@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/config/app_theme.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
@@ -50,7 +49,7 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
           children: [
             _buildEnhancedStatCard(
               context,
-              'Gasto Total',
+              'Gasto total',
               viewModel.totalOverall,
               Theme.of(context).colorScheme.tertiary,
               icon: Icons.account_balance_wallet_rounded,
@@ -82,13 +81,14 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
       children: [
         _buildEnhancedStatCard(
           context,
-          'Saldo Líquido',
+          'Saldo líquido',
           viewModel.balanceCurrentMonth,
           theme.colorScheme.primary,
           icon: Icons.account_balance_wallet_rounded,
           percentageChange: balanceChange,
           absoluteChange: balanceDiff,
           hasBase: viewModel.lastMonthBalance != 0,
+          showMissingBase: true,
         ),
         const SizedBox(height: AppSpacing.md),
         _StatPair(
@@ -138,6 +138,7 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
     double? absoluteChange,
     bool invertColors = false,
     bool hasBase = true,
+    bool showMissingBase = false,
   }) {
     final theme = Theme.of(context);
     final currencyFormatter = NumberFormat.currency(
@@ -161,7 +162,7 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
     final formattedValue = formatCurrencyFlexible(value);
 
     Widget? badgeWidget;
-    if (percentageChange != null && !hasBase) {
+    if (percentageChange != null && !hasBase && showMissingBase) {
       badgeWidget = Padding(
         padding: const EdgeInsets.only(top: AppSpacing.sm),
         child: Text(
@@ -171,7 +172,7 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
           ),
         ),
       );
-    } else if (percentageChange != null && absoluteChange != null) {
+    } else if (hasBase && percentageChange != null && absoluteChange != null) {
       final isIncrease = percentageChange > 0;
       final isZero = percentageChange == 0.0;
       final bool isGood = invertColors ? isIncrease : !isIncrease;
@@ -219,14 +220,7 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: color.withAlpha((255 * 0.15).round()),
-                  borderRadius: AppBorders.borderRadiusS,
-                ),
-                child: Icon(icon ?? Icons.analytics, color: color, size: 20),
-              ),
+              Icon(icon ?? Icons.analytics, color: color, size: 20),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(

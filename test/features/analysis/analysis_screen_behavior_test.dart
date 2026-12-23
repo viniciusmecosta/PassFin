@@ -75,7 +75,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Sem base de comparação'), findsNWidgets(3));
+    expect(find.text('Sem base de comparação'), findsOneWidget);
     expect(find.textContaining('0,0%'), findsNothing);
   });
 

@@ -140,7 +140,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
         maxContentWidth: 760,
         appBar: AppBar(
           title: Text(
-            widget.isNewVersion ? 'Nova Versão' : 'Adicionar Documento',
+            widget.isNewVersion ? 'Nova versão' : 'Adicionar documento',
           ),
         ),
         body: AppAnimations.fadeInFromBottom(

@@ -1,6 +1,6 @@
 import 'package:passfin/core/design_system/widgets/app_list_row.dart';
-import 'package:passfin/app/utils/app_animations.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/colors/app_contrast.dart';
@@ -53,30 +53,29 @@ class FolderListTile extends ConsumerWidget {
             icon: const Icon(Icons.more_vert),
             tooltip: 'Opções da pasta ${folder.name}',
             onPressed: () {
-              showModalBottomSheet(
+              showAppSheet<void>(
                 context: context,
-                builder: (context) => SafeArea(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ListTile(
-                        leading: Icon(
-                          Icons.delete_outline,
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                        title: const Text('Excluir Pasta'),
-                        subtitle: const Text(
-                          'As credenciais voltarão para a tela principal',
-                        ),
-                        onTap: () {
-                          Navigator.pop(context);
-                          onDelete();
-                        },
-                      ),
-                    ],
+                builder: (context) => AppSheet(
+                  title: folder.name,
+                  padding: EdgeInsets.zero,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    leading: Icon(
+                      Icons.delete_outline,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    title: const Text('Excluir pasta'),
+                    subtitle: const Text(
+                      'As credenciais voltarão para a tela principal',
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      onDelete();
+                    },
                   ),
                 ),
-                sheetAnimationStyle: AppAnimations.routeStyle(context),
               );
             },
           ),

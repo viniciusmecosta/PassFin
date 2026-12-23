@@ -59,16 +59,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Salvar Categoria'));
+    await tester.tap(find.text('Salvar categoria'));
     await tester.pumpAndSettle();
     expect(repository.items, isEmpty);
     await tester.enterText(find.byType(EditableText), '   ');
-    await tester.tap(find.text('Salvar Categoria'));
+    await tester.tap(find.text('Salvar categoria'));
     await tester.pumpAndSettle();
     expect(repository.items, isEmpty);
 
     await tester.enterText(find.byType(EditableText), ' Lazer ');
-    await tester.tap(find.text('Salvar Categoria'));
+    await tester.tap(find.text('Salvar categoria'));
     await tester.pumpAndSettle();
     final saved = repository.items.single;
     expect(saved.name, 'Lazer');

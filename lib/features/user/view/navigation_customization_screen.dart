@@ -1,4 +1,4 @@
-import 'package:passfin/core/design_system/widgets/app_card.dart';
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -112,7 +112,7 @@ class _NavigationCustomizationScreenState
                   final fixed =
                       destination == AppDestination.expenses ||
                       destination == AppDestination.credentials;
-                  return AppCard(
+                  return AppListRow(
                     padding: EdgeInsets.zero,
                     key: ValueKey(destination.id),
                     child: Row(

@@ -384,158 +384,132 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     return null;
                   },
                 ),
-                Container(
-                  margin: const EdgeInsets.only(top: AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    borderRadius: AppBorders.borderRadiusM,
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant,
-                      width: 1,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                const SizedBox(height: AppSpacing.sm),
+                InkWell(
+                  borderRadius: AppBorders.borderRadiusS,
+                  onTap: () {
+                    setState(() {
+                      _isOptionalExpanded = !_isOptionalExpanded;
+                    });
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(
                       children: [
-                        InkWell(
-                          borderRadius: AppBorders.borderRadiusS,
-                          onTap: () {
-                            setState(() {
-                              _isOptionalExpanded = !_isOptionalExpanded;
-                            });
-                          },
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 48),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  _isOptionalExpanded
-                                      ? Icons.expand_less
-                                      : Icons.expand_more,
-                                  color: theme.colorScheme.primary,
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Expanded(
-                                  child: Text(
-                                    _hasOptionalData
-                                        ? 'Foto e telefone (adicionados)'
-                                        : 'Adicionar foto e telefone (opcional)',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: theme.colorScheme.primary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                if (_hasOptionalData && !_isOptionalExpanded)
-                                  AppStatusBadge(
-                                    label:
-                                        _avatarPath != null &&
-                                            _phoneController.text.isNotEmpty
-                                        ? '2 adicionados'
-                                        : '1 adicionado',
-                                    variant: AppBadgeVariant.info,
-                                  ),
-                              ],
+                        Icon(
+                          _isOptionalExpanded
+                              ? Icons.expand_less
+                              : Icons.expand_more,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            _hasOptionalData
+                                ? 'Foto e telefone (adicionados)'
+                                : 'Adicionar foto e telefone (opcional)',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
-                        if (_isOptionalExpanded) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          const Divider(height: 1),
-                          const SizedBox(height: AppSpacing.md),
-                          Center(
-                            child: Column(
-                              children: [
-                                ImagePickerWidget(
-                                  initialImagePath: _avatarPath,
-                                  onImageSelected: (path) {
-                                    setState(() {
-                                      _avatarPath = path.isEmpty ? null : path;
-                                      _imagePickerError = null;
-                                    });
-                                  },
-                                  onImageRemoved: () {
-                                    setState(() {
-                                      _avatarPath = null;
-                                      _imagePickerError = null;
-                                    });
-                                  },
-                                  onError: (error) {
-                                    setState(() {
-                                      _imagePickerError = error;
-                                    });
-                                  },
-                                ),
-                                if (_avatarPath != null) ...[
-                                  const SizedBox(height: AppSpacing.xs),
-                                  TextButton.icon(
-                                    onPressed: () {
-                                      setState(() {
-                                        _avatarPath = null;
-                                      });
-                                    },
-                                    icon: const Icon(
-                                      Icons.delete_outline,
-                                      size: 18,
-                                    ),
-                                    label: const Text('Remover foto'),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: theme.colorScheme.error,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.sm,
-                                        vertical: AppSpacing.xs,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                                if (_imagePickerError != null) ...[
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Text(
-                                    _imagePickerError!,
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.error,
-                                    ),
-                                  ),
-                                ],
-                              ],
+                        if (_hasOptionalData && !_isOptionalExpanded)
+                          AppStatusBadge(
+                            label:
+                                _avatarPath != null &&
+                                    _phoneController.text.isNotEmpty
+                                ? '2 adicionados'
+                                : '1 adicionado',
+                            variant: AppBadgeVariant.info,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_isOptionalExpanded) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Center(
+                    child: Column(
+                      children: [
+                        ImagePickerWidget(
+                          initialImagePath: _avatarPath,
+                          onImageSelected: (path) {
+                            setState(() {
+                              _avatarPath = path.isEmpty ? null : path;
+                              _imagePickerError = null;
+                            });
+                          },
+                          onImageRemoved: () {
+                            setState(() {
+                              _avatarPath = null;
+                              _imagePickerError = null;
+                            });
+                          },
+                          onError: (error) {
+                            setState(() {
+                              _imagePickerError = error;
+                            });
+                          },
+                        ),
+                        if (_avatarPath != null) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          TextButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                _avatarPath = null;
+                              });
+                            },
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            label: const Text('Remover foto'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: theme.colorScheme.error,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                                vertical: AppSpacing.xs,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          AppTextField(
-                            controller: _phoneController,
-                            focusNode: _phoneFocusNode,
-                            label: 'Telefone (opcional)',
-                            prefixIcon: Icons.phone_outlined,
-                            keyboardType: TextInputType.phone,
-                            autofillHints: const [
-                              AutofillHints.telephoneNumber,
-                            ],
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) => _submit(),
-                            onChanged: (_) => setState(() {}),
-                            inputFormatters: [
-                              PasteSanitizerInputFormatter(),
-                              phoneInputFormatter,
-                            ],
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return null;
-                              }
-                              if (_phoneDigits.isNotEmpty &&
-                                  _phoneDigits.length < 10) {
-                                return 'Informe o DDD e o número completo';
-                              }
-                              return null;
-                            },
+                        ],
+                        if (_imagePickerError != null) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            _imagePickerError!,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.error,
+                            ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                ),
+                  const SizedBox(height: AppSpacing.md),
+                  AppTextField(
+                    controller: _phoneController,
+                    focusNode: _phoneFocusNode,
+                    label: 'Telefone (opcional)',
+                    prefixIcon: Icons.phone_outlined,
+                    keyboardType: TextInputType.phone,
+                    autofillHints: const [AutofillHints.telephoneNumber],
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _submit(),
+                    onChanged: (_) => setState(() {}),
+                    inputFormatters: [
+                      PasteSanitizerInputFormatter(),
+                      phoneInputFormatter,
+                    ],
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return null;
+                      }
+                      if (_phoneDigits.isNotEmpty && _phoneDigits.length < 10) {
+                        return 'Informe o DDD e o número completo';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
                 if (_inlineError != null) ...[
                   const SizedBox(height: AppSpacing.md),
                   Container(

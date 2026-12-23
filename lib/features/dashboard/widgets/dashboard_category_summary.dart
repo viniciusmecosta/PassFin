@@ -1,3 +1,4 @@
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -136,32 +137,22 @@ class _DashboardCategorySummaryState
                 ),
               ),
             TextButton(
-              onPressed: () => showModalBottomSheet<void>(
+              onPressed: () => showAppSheet<void>(
                 context: context,
-                isScrollControlled: true,
-                builder: (context) => SafeArea(
-                  child: SingleChildScrollView(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            'Gastos por categoria',
-                            style: theme.textTheme.titleMedium,
+                builder: (context) => AppSheet(
+                  title: 'Gastos por categoria',
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var index = 0; index < slices.length; index++)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            '${name(index)}: ${currency.format(slices[index].value / 100)}',
                           ),
-                          const SizedBox(height: 16),
-                          for (var index = 0; index < slices.length; index++)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Text(
-                                '${name(index)}: ${currency.format(slices[index].value / 100)}',
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                        ),
+                    ],
                   ),
                 ),
               ),

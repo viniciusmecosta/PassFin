@@ -269,7 +269,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
               child: MediaQuery.removePadding(
                 context: context,
                 removeLeft: !isCompact,
-                child: stack,
+                child: MediaQuery.removeViewPadding(
+                  context: context,
+                  removeBottom: isCompact,
+                  child: stack,
+                ),
               ),
             ),
           ],

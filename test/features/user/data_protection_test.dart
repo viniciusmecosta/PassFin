@@ -132,7 +132,7 @@ void main() {
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Analisar Arquivo (Prévia Segura)'));
+    await tester.tap(find.text('Analisar arquivo'));
     await tester.pump();
     expect(
       find.text('Informe a senha de proteção do arquivo de backup.'),
@@ -140,13 +140,13 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextFormField), 'segredo1');
-    await tester.tap(find.text('Analisar Arquivo (Prévia Segura)'));
+    await tester.tap(find.text('Analisar arquivo'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Confirmar e Restaurar Dados'));
+    await tester.ensureVisible(find.text('Restaurar dados'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Confirmar e Restaurar Dados'));
+    await tester.tap(find.text('Restaurar dados'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Restaurar Agora'));
+    await tester.tap(find.text('Restaurar agora'));
     await tester.pump(const Duration(seconds: 1));
 
     await tester.binding.handlePopRoute();

@@ -75,7 +75,7 @@ void main() {
 
     await tester.tap(find.text('Remover foto'));
     await tester.enterText(find.widgetWithText(TextField, 'Telefone'), '');
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pumpAndSettle();
 
     expect(repository.saved!.avatarPath, isNull);
@@ -107,7 +107,7 @@ void main() {
     final repository = _Repository()..write = Completer<void>().future;
     await _open(tester, repository);
 
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
@@ -143,16 +143,16 @@ void main() {
   ) async {
     final repository = _Repository();
     await _open(tester, repository);
-    await tester.tap(find.text('Alterar Senha'));
+    await tester.tap(find.text('Alterar senha'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, 'Nova Senha'),
+      find.widgetWithText(TextField, 'Nova senha'),
       'segredo1',
     );
-    await tester.tap(find.text('Alterar Senha'));
+    await tester.tap(find.text('Alterar senha'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Salvar Alterações'));
+    await tester.tap(find.text('Salvar alterações'));
     await tester.pumpAndSettle();
 
     expect(repository.saved, isNull);

@@ -213,7 +213,7 @@ void main() {
       ),
     );
 
-    final toggle = find.widgetWithText(SwitchListTile, 'Data de Término');
+    final toggle = find.widgetWithText(SwitchListTile, 'Data de término');
     await tester.ensureVisible(toggle);
     await tester.tap(toggle);
     await tester.pumpAndSettle();
@@ -362,7 +362,7 @@ void main() {
     expect(expenses.deletedMode, isNull);
 
     await chooseAll();
-    await tester.tap(find.text('Apagar permanentemente'));
+    await tester.tap(find.text('Apagar tudo'));
     await tester.pumpAndSettle();
     expect(expenses.deletedMode, 2);
 
@@ -388,7 +388,7 @@ void main() {
 
     expect(find.text('Erro ao excluir despesa.'), findsOneWidget);
     expect(find.text('Despesa recorrente excluída.'), findsNothing);
-    expect(find.text('Editar Despesa Recorrente'), findsOneWidget);
+    expect(find.text('Editar despesa recorrente'), findsOneWidget);
   });
 
   testWidgets('recurring list shows the recurrence load error', (tester) async {
@@ -396,7 +396,7 @@ void main() {
     await _open(tester, expenses, const RecurringExpensesScreen());
 
     expect(find.text('Falha ao carregar recorrências'), findsOneWidget);
-    expect(find.text('Nenhuma despesa recorrente encontrada.'), findsNothing);
+    expect(find.text('Nenhuma despesa recorrente'), findsNothing);
   });
 
   Expense expense() => Expense(

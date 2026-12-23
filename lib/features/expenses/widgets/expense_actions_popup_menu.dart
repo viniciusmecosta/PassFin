@@ -57,7 +57,7 @@ class ExpenseActionsPopupMenu extends ConsumerWidget {
               children: [
                 Icon(Icons.replay_circle_filled_rounded),
                 SizedBox(width: AppSpacing.sm),
-                Flexible(child: Text('Despesas Recorrentes')),
+                Flexible(child: Text('Despesas recorrentes')),
               ],
             ),
           ),
@@ -89,7 +89,7 @@ class ExpenseActionsPopupMenu extends ConsumerWidget {
                     color: theme.colorScheme.onSurface,
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  const Flexible(child: Text('Exportar Despesas')),
+                  const Flexible(child: Text('Exportar despesas')),
                 ],
               ),
             ),

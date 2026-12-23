@@ -71,7 +71,7 @@ void main() {
     expect(find.textContaining('password: ••••••••'), findsWidgets);
     expect(find.textContaining('segredo-visivel'), findsNothing);
 
-    await tester.tap(find.textContaining('Importar Válidas'));
+    await tester.tap(find.textContaining('Importar válidas'));
     await tester.pump();
     await tester.binding.handlePopRoute();
     await tester.pump(const Duration(seconds: 1));

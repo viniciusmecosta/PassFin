@@ -88,7 +88,7 @@ void main() {
 
     final nameField = find.widgetWithText(
       AppTextField,
-      'Nome do Fornecedor / Loja *',
+      'Nome do fornecedor / loja *',
     );
     expect(nameField, findsOneWidget);
     await tester.enterText(nameField, 'Distribuidora Silva');
@@ -207,10 +207,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final name = tester.getTopLeft(
-      find.widgetWithText(AppTextField, 'Nome do Fornecedor / Loja *'),
+      find.widgetWithText(AppTextField, 'Nome do fornecedor / loja *'),
     );
     final representative = tester.getTopLeft(
-      find.widgetWithText(AppTextField, 'Nome do Representante'),
+      find.widgetWithText(AppTextField, 'Nome do representante'),
     );
     expect(name.dy, representative.dy);
     expect(representative.dx, greaterThan(name.dx));

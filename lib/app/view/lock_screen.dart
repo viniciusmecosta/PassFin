@@ -295,7 +295,7 @@ class _LockScreenState extends ConsumerState<LockScreen>
                         color: theme.colorScheme.error,
                       ),
                       label: Text(
-                        'Sair da Conta',
+                        'Sair da conta',
                         style: TextStyle(
                           color: theme.colorScheme.error,
                           fontWeight: FontWeight.w600,

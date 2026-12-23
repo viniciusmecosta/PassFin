@@ -3,12 +3,13 @@ import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
-import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
@@ -66,15 +67,14 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     String categoryName,
     int? currentLimit,
   ) async {
-    final chosenLimit = await showDialog<int>(
+    final chosenLimit = await showAppSheet<int>(
       context: context,
-      builder: (_) => _BudgetDialog(
+      builder: (_) => _BudgetSheet(
         categoryName: categoryName,
         month:
             '${_monthNames[_selectedMonth.month - 1]} de ${_selectedMonth.year}',
         currentLimit: currentLimit,
       ),
-      animationStyle: AppAnimations.routeStyle(context),
     );
     if (chosenLimit == null || !mounted) return;
     final userId = ref.read(authViewModelProvider).currentUser?.id;
@@ -114,7 +114,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       }
     });
     return AppPageScaffold(
-      appBar: AppBar(title: const Text('Minhas Categorias')),
+      appBar: AppBar(title: const Text('Minhas categorias')),
       body: SafeArea(
         child: AppAnimations.fadeInFromBottom(
           Consumer(
@@ -277,10 +277,12 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                           ),
                         )
                       else if (viewModel.activeCategories.isEmpty)
-                        const SliverToBoxAdapter(
-                          child: EmptyStateWidget(
+                        const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: AppFeedbackPanel(
                             icon: Icons.category_rounded,
-                            message: 'Nenhuma categoria ativa.',
+                            title: 'Nenhuma categoria ativa',
+                            message: 'Crie uma categoria para organizar seus lançamentos.',
                           ),
                         )
                       else
@@ -301,143 +303,143 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                         ),
                                       );
                                     },
-                                    child: Column(
+                                    child: Row(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Row(
-                                          children: [
-                                            CircleAvatar(
-                                              backgroundColor: category.color
-                                                  .withAlpha(
-                                                    (255 * 0.2).round(),
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: AppSpacing.xxs,
+                                          ),
+                                          child: CircleAvatar(
+                                            backgroundColor: category.color
+                                                .withAlpha((255 * 0.2).round()),
+                                            child: Icon(
+                                              category.icon,
+                                              color:
+                                                  AppContrast.accentOnSurface(
+                                                    category.color,
+                                                    theme.colorScheme.surface,
+                                                    isDark:
+                                                        theme.brightness ==
+                                                        Brightness.dark,
                                                   ),
-                                              child: Icon(
-                                                category.icon,
-                                                color:
-                                                    AppContrast.accentOnSurface(
-                                                      category.color,
-                                                      theme.colorScheme.surface,
-                                                      isDark:
-                                                          theme.brightness ==
-                                                          Brightness.dark,
-                                                    ),
-                                              ),
                                             ),
-                                            const SizedBox(
-                                              width: AppSpacing.md,
-                                            ),
-                                            Expanded(
-                                              child: Text(
-                                                category.name,
-                                                style:
-                                                    theme.textTheme.titleMedium,
-                                              ),
-                                            ),
-                                            IconButton(
-                                              tooltip:
-                                                  'Orçamento de ${category.name}',
-                                              onPressed:
-                                                  category.id == null ||
-                                                      budgets == null
-                                                  ? null
-                                                  : () => _editBudget(
-                                                      category.id!,
-                                                      category.name,
-                                                      budgets[category.id],
-                                                    ),
-                                              icon: const Icon(
-                                                Icons.tune_rounded,
-                                              ),
-                                            ),
-                                            Icon(
-                                              Icons.chevron_right,
-                                              color: theme
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                          ],
+                                          ),
                                         ),
-                                        if (category.id != null &&
-                                            budgets?[category.id] != null) ...[
-                                          const SizedBox(height: AppSpacing.sm),
-                                          Builder(
-                                            builder: (context) {
-                                              final progress =
-                                                  CategoryBudgetRepository.progressFor(
-                                                    categoryId: category.id!,
-                                                    limitMinor:
-                                                        budgets![category.id]!,
-                                                    expenses: expenses,
-                                                    month: _selectedMonth,
-                                                    now: () {
-                                                      final now =
-                                                          DateTime.now();
-                                                      final monthEnd =
-                                                          DateTime(
-                                                            _selectedMonth.year,
-                                                            _selectedMonth
-                                                                    .month +
-                                                                1,
-                                                          ).subtract(
-                                                            const Duration(
-                                                              microseconds: 1,
-                                                            ),
-                                                          );
-                                                      return now.isBefore(
-                                                            monthEnd,
-                                                          )
-                                                          ? now
-                                                          : monthEnd;
-                                                    }(),
-                                                  );
-                                              final spent = Money.fromCents(
-                                                progress.spentMinor,
-                                              ).formatBrl();
-                                              final limit = Money.fromCents(
-                                                progress.limitMinor,
-                                              ).formatBrl();
-                                              final remaining = Money.fromCents(
-                                                progress.remainingMinor.abs(),
-                                              ).formatBrl();
-                                              return Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
+                                        const SizedBox(width: AppSpacing.md),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
                                                 children: [
-                                                  Text(
-                                                    '$spent de $limit no período',
-                                                    style: theme
-                                                        .textTheme
-                                                        .bodySmall,
+                                                  Expanded(
+                                                    child: Text(
+                                                      category.name,
+                                                      style: theme
+                                                          .textTheme
+                                                          .titleMedium,
+                                                    ),
                                                   ),
-                                                  const SizedBox(
-                                                    height: AppSpacing.xs,
+                                                  IconButton(
+                                                    tooltip:
+                                                        'Orçamento de ${category.name}',
+                                                    onPressed:
+                                                        category.id == null ||
+                                                            budgets == null
+                                                        ? null
+                                                        : () => _editBudget(
+                                                            category.id!,
+                                                            category.name,
+                                                            budgets[category
+                                                                .id],
+                                                          ),
+                                                    icon: const Icon(
+                                                      Icons.tune_rounded,
+                                                    ),
                                                   ),
-                                                  LinearProgressIndicator(
-                                                    value: progress.fraction
-                                                        .clamp(0.0, 1.0),
-                                                    color: progress.isExceeded
-                                                        ? theme
-                                                              .colorScheme
-                                                              .error
-                                                        : theme
-                                                              .colorScheme
-                                                              .primary,
-                                                    backgroundColor: theme
+                                                  Icon(
+                                                    Icons.chevron_right,
+                                                    color: theme
                                                         .colorScheme
-                                                        .surfaceContainerHighest,
+                                                        .onSurfaceVariant,
                                                   ),
-                                                  const SizedBox(
-                                                    height: AppSpacing.xs,
-                                                  ),
-                                                  Text(
-                                                    progress.isExceeded
-                                                        ? '$remaining acima do limite'
-                                                        : '$remaining restantes',
-                                                    style: theme
-                                                        .textTheme
-                                                        .bodySmall
-                                                        ?.copyWith(
+                                                ],
+                                              ),
+                                              if (category.id != null &&
+                                                  budgets?[category.id] !=
+                                                      null) ...[
+                                                const SizedBox(
+                                                  height: AppSpacing.sm,
+                                                ),
+                                                Builder(
+                                                  builder: (context) {
+                                                    final progress =
+                                                        CategoryBudgetRepository.progressFor(
+                                                          categoryId:
+                                                              category.id!,
+                                                          limitMinor:
+                                                              budgets![category
+                                                                  .id]!,
+                                                          expenses: expenses,
+                                                          month: _selectedMonth,
+                                                          now: () {
+                                                            final now =
+                                                                DateTime.now();
+                                                            final monthEnd =
+                                                                DateTime(
+                                                                  _selectedMonth
+                                                                      .year,
+                                                                  _selectedMonth
+                                                                          .month +
+                                                                      1,
+                                                                ).subtract(
+                                                                  const Duration(
+                                                                    microseconds:
+                                                                        1,
+                                                                  ),
+                                                                );
+                                                            return now.isBefore(
+                                                                  monthEnd,
+                                                                )
+                                                                ? now
+                                                                : monthEnd;
+                                                          }(),
+                                                        );
+                                                    final spent =
+                                                        Money.fromCents(
+                                                          progress.spentMinor,
+                                                        ).formatBrl();
+                                                    final limit =
+                                                        Money.fromCents(
+                                                          progress.limitMinor,
+                                                        ).formatBrl();
+                                                    final remaining =
+                                                        Money.fromCents(
+                                                          progress
+                                                              .remainingMinor
+                                                              .abs(),
+                                                        ).formatBrl();
+                                                    return Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          '$spent de $limit no período',
+                                                          style: theme
+                                                              .textTheme
+                                                              .bodySmall,
+                                                        ),
+                                                        const SizedBox(
+                                                          height: AppSpacing.xs,
+                                                        ),
+                                                        LinearProgressIndicator(
+                                                          value: progress
+                                                              .fraction
+                                                              .clamp(0.0, 1.0),
                                                           color:
                                                               progress
                                                                   .isExceeded
@@ -446,23 +448,52 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                                                     .error
                                                               : theme
                                                                     .colorScheme
-                                                                    .onSurfaceVariant,
+                                                                    .primary,
+                                                          backgroundColor: theme
+                                                              .colorScheme
+                                                              .surfaceContainerHighest,
                                                         ),
-                                                  ),
-                                                ],
-                                              );
-                                            },
-                                          ),
-                                        ] else if (budgets != null)
-                                          Text(
-                                            'Sem limite mensal',
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                                  color: theme
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
+                                                        const SizedBox(
+                                                          height: AppSpacing.xs,
+                                                        ),
+                                                        Text(
+                                                          progress.isExceeded
+                                                              ? '$remaining acima do limite'
+                                                              : '$remaining restantes',
+                                                          style: theme
+                                                              .textTheme
+                                                              .bodySmall
+                                                              ?.copyWith(
+                                                                color:
+                                                                    progress
+                                                                        .isExceeded
+                                                                    ? theme
+                                                                          .colorScheme
+                                                                          .error
+                                                                    : theme
+                                                                          .colorScheme
+                                                                          .onSurfaceVariant,
+                                                              ),
+                                                        ),
+                                                      ],
+                                                    );
+                                                  },
                                                 ),
+                                              ] else if (budgets != null)
+                                                Text(
+                                                  'Sem limite mensal',
+                                                  style: theme
+                                                      .textTheme
+                                                      .bodySmall
+                                                      ?.copyWith(
+                                                        color: theme
+                                                            .colorScheme
+                                                            .onSurfaceVariant,
+                                                      ),
+                                                ),
+                                            ],
                                           ),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -536,7 +567,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             HapticFeedback.lightImpact();
             NavigationUtils.push(context, const AddEditCategoryScreen());
           },
-          label: 'Nova Categoria',
+          label: 'Nova categoria',
         ),
 
         context: context,
@@ -564,22 +595,22 @@ class CategoriesSkeleton extends StatelessWidget {
   );
 }
 
-class _BudgetDialog extends StatefulWidget {
+class _BudgetSheet extends StatefulWidget {
   final String categoryName;
   final String month;
   final int? currentLimit;
 
-  const _BudgetDialog({
+  const _BudgetSheet({
     required this.categoryName,
     required this.month,
     required this.currentLimit,
   });
 
   @override
-  State<_BudgetDialog> createState() => _BudgetDialogState();
+  State<_BudgetSheet> createState() => _BudgetSheetState();
 }
 
-class _BudgetDialogState extends State<_BudgetDialog> {
+class _BudgetSheetState extends State<_BudgetSheet> {
   late final _controller = TextEditingController(
     text: widget.currentLimit == null
         ? ''
@@ -608,34 +639,46 @@ class _BudgetDialogState extends State<_BudgetDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      scrollable: true,
-      title: Text('Orçamento de ${widget.categoryName}'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          labelText: 'Limite mensal',
-          prefixText: 'R\$ ',
-          helperText: 'Vale apenas para ${widget.month}.',
-          errorText: _validationMessage,
-        ),
-      ),
-      actions: [
-        if (widget.currentLimit != null)
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(-1),
-            child: const Text('Remover limite'),
+    return AppSheet(
+      title: 'Orçamento',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.categoryName,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Salvar')),
-      ],
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              labelText: 'Limite mensal',
+              prefixText: 'R\$ ',
+              helperText: 'Vale apenas para ${widget.month}.',
+              helperMaxLines: 3,
+              errorText: _validationMessage,
+              errorMaxLines: 4,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppButton(label: 'Salvar', onPressed: _submit, isFullWidth: true),
+          if (widget.currentLimit != null)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(-1),
+              child: const Text('Remover limite'),
+            )
+          else
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancelar'),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 
 class SnackbarService {
+  static const double _primaryActionClearance = 88;
   static const Duration _defaultDuration = Duration(seconds: 3);
 
   static void showSnackbar(
@@ -57,7 +58,7 @@ class SnackbarService {
             AppTheme.spaceM,
             0,
             AppTheme.spaceM,
-            AppTheme.spaceM,
+            _primaryActionClearance,
           ),
         ),
       );

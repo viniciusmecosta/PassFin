@@ -163,7 +163,7 @@ class DashboardMonthlyChart extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppSectionHeader(
-            title: enableIncomes ? 'Entradas vs Saídas' : 'Gastos realizados',
+            title: enableIncomes ? 'Entradas e saídas' : 'Gastos realizados',
             keepActionInline: true,
             subtitle: monthsToShow <= 1
                 ? 'Último mês'

@@ -1,4 +1,5 @@
-import 'package:passfin/app/utils/app_animations.dart';
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -78,128 +79,71 @@ class GlobalMonthSelectorWidget extends ConsumerWidget {
       monthTotals[month] =
           (monthTotals[month] ?? 0) + expense.money.amountMinor;
     }
-    showModalBottomSheet(
+    final currency = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 560,
-              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.78,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: Theme.of(sheetContext).colorScheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: Text(
-                      'Selecionar período',
-                      style: Theme.of(sheetContext).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  Flexible(
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: months.length,
-                      itemBuilder: (context, index) {
-                        final month = months[index];
-                        final isSelected =
-                            month == viewModel.selectedMonthForCategory;
-                        final monthTotal = Money.fromCents(
-                          monthTotals[month] ?? 0,
-                        ).toDouble();
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return AppSheet(
+          title: 'Selecionar período',
+          scrollable: false,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: months.length,
+            itemBuilder: (context, index) {
+              final month = months[index];
+              final isSelected = month == viewModel.selectedMonthForCategory;
+              final monthTotal = Money.fromCents(monthTotals[month] ?? 0)
+                  .toDouble();
 
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: AppCard(
-                            onTap: () {
-                              viewModel.setSelectedMonthForCategory(month);
-                              Navigator.pop(sheetContext);
-                            },
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.calendar_month_rounded,
-                                  color: isSelected
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                ),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        DateFormat.yMMMM('pt_BR')
-                                            .format(month)
-                                            .capitalize(),
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleSmall
-                                            ?.copyWith(
-                                              fontWeight: isSelected
-                                                  ? FontWeight.bold
-                                                  : FontWeight.w500,
-                                            ),
-                                      ),
-                                      if (monthTotal > 0) ...[
-                                        const SizedBox(height: AppSpacing.xs),
-                                        Text(
-                                          NumberFormat.currency(
-                                            locale: 'pt_BR',
-                                            symbol: 'R\$',
-                                          ).format(monthTotal),
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall
-                                              ?.copyWith(
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
-                                              ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                                if (isSelected)
-                                  Icon(
-                                    Icons.check_circle_rounded,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
-                                  ),
-                              ],
+              return Semantics(
+                selected: isSelected,
+                child: AppListRow(
+                  onTap: () {
+                    viewModel.setSelectedMonthForCategory(month);
+                    Navigator.pop(sheetContext);
+                  },
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              DateFormat.yMMMM('pt_BR')
+                                  .format(month)
+                                  .capitalize(),
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                            if (monthTotal > 0) ...[
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                currency.format(monthTotal),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (isSelected)
+                        Icon(
+                          Icons.check_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
-        ),
-      ),
-      sheetAnimationStyle: AppAnimations.routeStyle(context),
+        );
+      },
     );
   }
 }

@@ -8,7 +8,6 @@ import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/widgets/animated_item_sliver.dart';
-import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_search_field.dart';
@@ -161,30 +160,28 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                   else if (viewModel.currentDisplayItems.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        child: EmptyStateWidget(
-                          icon: viewModel.searchQuery.isNotEmpty
-                              ? Icons.search_off_rounded
-                              : Icons.folder_off_outlined,
-                          message: viewModel.searchQuery.isNotEmpty
-                              ? 'Nenhum documento encontrado para a busca.'
-                              : 'Nenhum documento cadastrado.',
-                          buttonText: viewModel.searchQuery.isNotEmpty
-                              ? 'Limpar busca'
-                              : 'Adicionar documento',
-                          onButtonPressed: () {
-                            if (viewModel.searchQuery.isNotEmpty) {
-                              _searchController.clear();
-                              viewModel.setSearchQuery('');
-                            } else {
-                              NavigationUtils.push(
-                                context,
-                                const AddDocumentScreen(),
-                              );
-                            }
-                          },
-                        ),
+                      child: AppFeedbackPanel(
+                        icon: viewModel.searchQuery.isNotEmpty
+                            ? Icons.search_off_rounded
+                            : Icons.folder_off_outlined,
+                        title: viewModel.searchQuery.isNotEmpty
+                            ? 'Nenhum documento encontrado para a busca.'
+                            : 'Nenhum documento',
+                        message: viewModel.searchQuery.isNotEmpty ? '' : 'Guarde documentos com anexos e acompanhe a validade.',
+                        actionLabel: viewModel.searchQuery.isNotEmpty
+                            ? 'Limpar busca'
+                            : 'Adicionar documento',
+                        onAction: () {
+                          if (viewModel.searchQuery.isNotEmpty) {
+                            _searchController.clear();
+                            viewModel.setSearchQuery('');
+                          } else {
+                            NavigationUtils.push(
+                              context,
+                              const AddDocumentScreen(),
+                            );
+                          }
+                        },
                       ),
                     )
                   else
@@ -214,7 +211,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
         floatingActionButton: AppFab(
           onPressed: () =>
               NavigationUtils.push(context, const AddDocumentScreen()),
-          label: 'Novo Documento',
+          label: 'Novo documento',
         ),
       ),
     );

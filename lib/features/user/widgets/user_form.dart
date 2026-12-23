@@ -101,7 +101,7 @@ class _UserFormState extends ConsumerState<UserForm> {
                   color: theme.colorScheme.primary,
                 ),
                 title: Text(
-                  'Alterar Senha',
+                  'Alterar senha',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -123,7 +123,7 @@ class _UserFormState extends ConsumerState<UserForm> {
                   const SizedBox(height: AppSpacing.md),
                   PasswordFormField(
                     controller: widget.passwordController,
-                    labelText: 'Nova Senha',
+                    labelText: 'Nova senha',
                     autofillHints: const [AutofillHints.newPassword],
                     validator: (value) {
                       if (value != null &&
@@ -137,7 +137,7 @@ class _UserFormState extends ConsumerState<UserForm> {
                   const SizedBox(height: AppSpacing.md),
                   PasswordFormField(
                     controller: widget.confirmPasswordController,
-                    labelText: 'Confirmar Nova Senha',
+                    labelText: 'Confirmar nova senha',
                     autofillHints: const [AutofillHints.newPassword],
                     validator: (value) =>
                         value != widget.passwordController.text

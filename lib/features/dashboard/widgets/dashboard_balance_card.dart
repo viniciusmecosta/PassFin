@@ -10,6 +10,7 @@ import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/dashboard/viewmodel/dashboard_viewmodel.dart';
+import 'package:passfin/features/expenses/viewmodel/expense_viewmodel.dart';
 
 class DashboardBalanceCard extends ConsumerStatefulWidget {
   const DashboardBalanceCard({super.key, this.integrated = false});
@@ -81,10 +82,23 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
       ..forward();
   }
 
+  void _retry() {
+    final userId = ref.read(authViewModelProvider).currentUser?.id;
+    if (userId == null) return;
+    ref.read(expenseViewModelProvider).retryListenToExpenses(userId);
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(
       dashboardViewModelProvider.select((v) => (v.refreshCount, v.allExpenses)),
+    );
+    final (unavailable, loadFailed) = ref.watch(
+      dashboardViewModelProvider.select((v) {
+        final empty = v.allExpenses.isEmpty;
+        final failed = v.expenseViewModel.loadErrorMessage != null;
+        return (empty && (failed || v.isLoading), empty && failed);
+      }),
     );
     final viewModel = ref.read(dashboardViewModelProvider);
     final theme = Theme.of(context);
@@ -94,6 +108,20 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
         (v) => v.currentUser?.enableIncomes ?? false,
       ),
     );
+
+    if (unavailable) {
+      return _UnavailableSummary(
+        backgroundColor: AppContrast.primaryWithWhiteText(
+          theme.colorScheme.primary,
+          minimumRatio: widget.integrated ? 7 : 4.5,
+        ),
+        borderRadius: widget.integrated
+            ? const BorderRadius.vertical(bottom: Radius.circular(28))
+            : AppBorders.borderRadiusL,
+        title: enableIncomes ? 'Saldo realizado' : 'Despesas do mês',
+        onRetry: loadFailed ? _retry : null,
+      );
+    }
 
     final currentValue = enableIncomes
         ? viewModel.realizedBalanceForMonth
@@ -520,6 +548,71 @@ class _IntegratedSummary extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UnavailableSummary extends StatelessWidget {
+  const _UnavailableSummary({
+    required this.backgroundColor,
+    required this.borderRadius,
+    required this.title,
+    required this.onRetry,
+  });
+
+  final Color backgroundColor;
+  final BorderRadius borderRadius;
+  final String title;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final body = theme.textTheme.bodyMedium?.copyWith(color: Colors.white);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        color: backgroundColor,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: body),
+                const SizedBox(height: 8),
+                Text(
+                  '—',
+                  semanticsLabel: 'Valor indisponível',
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 40,
+                  ),
+                ),
+                if (onRetry != null) ...[
+                  const SizedBox(height: 8),
+                  Text('Não foi possível carregar seus dados', style: body),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: onRetry,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    child: const Text('Tentar novamente'),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

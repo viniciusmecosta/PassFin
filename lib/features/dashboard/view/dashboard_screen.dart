@@ -166,6 +166,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final syncStatus = ref.watch(
       expenseViewModelProvider.select((v) => v.syncStatus),
     );
+    final unavailable = ref.watch(
+      dashboardViewModelProvider.select(
+        (v) =>
+            v.allExpenses.isEmpty &&
+            (v.isLoading || v.expenseViewModel.loadErrorMessage != null),
+      ),
+    );
     final theme = Theme.of(context);
     final userId = ref.watch(
       authViewModelProvider.select((v) => v.currentUser?.id),
@@ -181,6 +188,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         layout.integratedSummary && layout.cards.contains('balance');
     final cards = layout.cards
         .where((id) => !integrated || id != 'balance')
+        .where((id) => !unavailable || id == 'balance' || id == 'quick_actions')
         .toList();
     if (!isLoading) _hasRenderedContent = true;
     return AppPageScaffold(
@@ -236,27 +244,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             child: const DashboardBalanceCard(integrated: true),
                           ),
                         ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                          ),
-                          child: ExpenseSyncIndicator(
-                            status: syncStatus,
-                            onRetry: () {
-                              final userId = ref
-                                  .read(authViewModelProvider)
-                                  .currentUser
-                                  ?.id;
-                              if (userId != null) {
-                                ref
-                                    .read(expenseViewModelProvider)
-                                    .retryListenToExpenses(userId);
-                              }
-                            },
+                      if (!unavailable)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                            ),
+                            child: ExpenseSyncIndicator(
+                              status: syncStatus,
+                              onRetry: () {
+                                final userId = ref
+                                    .read(authViewModelProvider)
+                                    .currentUser
+                                    ?.id;
+                                if (userId != null) {
+                                  ref
+                                      .read(expenseViewModelProvider)
+                                      .retryListenToExpenses(userId);
+                                }
+                              },
+                            ),
                           ),
                         ),
-                      ),
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.md,

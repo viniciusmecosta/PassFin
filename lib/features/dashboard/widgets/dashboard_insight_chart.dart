@@ -1,3 +1,6 @@
+import 'package:passfin/core/design_system/spacing/app_spacing.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
+
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -117,31 +120,27 @@ class DashboardInsightChart extends ConsumerWidget {
         ),
       ),
     );
-    void showValues() => showModalBottomSheet<void>(
+    final firstValue = insight == DashboardInsight.accumulated ? 1 : 0;
+    void showValues() => showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * .6,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            children: [
-              Text(title, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 8),
-              Text(subtitle),
-              for (
-                var i = insight == DashboardInsight.accumulated ? 1 : 0;
-                i < values.length;
-                i++
-              )
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(label(i)),
-                  subtitle: Text(currency.format(values[i] / 100)),
-                ),
-            ],
-          ),
+      builder: (context) => AppSheet(
+        title: title,
+        subtitle: subtitle,
+        padding: EdgeInsets.zero,
+        scrollable: false,
+        child: ListView.builder(
+          shrinkWrap: true,
+          itemCount: values.length - firstValue,
+          itemBuilder: (context, index) {
+            final i = index + firstValue;
+            return ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+              ),
+              title: Text(label(i)),
+              subtitle: Text(currency.format(values[i] / 100)),
+            );
+          },
         ),
       ),
     );

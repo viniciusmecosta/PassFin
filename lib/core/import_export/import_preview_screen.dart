@@ -259,7 +259,7 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
                               width: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Text('Importar Válidas (${plan.validCount})'),
+                          : Text('Importar válidas (${plan.validCount})'),
                     );
                     if (stackButtons) {
                       return Column(

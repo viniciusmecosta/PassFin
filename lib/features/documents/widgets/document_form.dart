@@ -77,7 +77,7 @@ class _DocumentFormState extends ConsumerState<DocumentForm> {
             _pairedFields(
               AppTextField(
                 controller: widget.nameController,
-                label: 'Nome do Documento *',
+                label: 'Nome do documento *',
                 textInputAction: TextInputAction.next,
                 validator: (value) =>
                     value!.isEmpty ? 'Informe o nome do documento' : null,
@@ -90,7 +90,7 @@ class _DocumentFormState extends ConsumerState<DocumentForm> {
             ),
             const SizedBox(height: AppSpacing.md),
             _pairedFields(
-              _buildDatePicker(context, 'Data de Expedição', widget.issueDate),
+              _buildDatePicker(context, 'Data de expedição', widget.issueDate),
               _buildDatePicker(context, 'Validade', widget.expiryDate),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -101,7 +101,7 @@ class _DocumentFormState extends ConsumerState<DocumentForm> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 icon: const Icon(Icons.add_circle_outline),
-                label: const Text('Adicionar Campo'),
+                label: const Text('Adicionar campo'),
                 onPressed: () {
                   setState(() {
                     widget.additionalFields.value.add({
@@ -139,7 +139,7 @@ class _DocumentFormState extends ConsumerState<DocumentForm> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 icon: const Icon(Icons.upload_file_outlined),
-                label: const Text('Adicionar Anexo'),
+                label: const Text('Adicionar anexo'),
                 onPressed: viewModel.isUploading
                     ? null
                     : () async {

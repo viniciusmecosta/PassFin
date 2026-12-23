@@ -1,8 +1,8 @@
-import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/surfaces/app_surfaces.dart';
 import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -56,7 +56,7 @@ class DocumentDetailScreen extends ConsumerWidget {
           ),
           IconButton(
             icon: const Icon(Icons.add_box_outlined),
-            tooltip: 'Nova Versão',
+            tooltip: 'Nova versão',
             onPressed: () => NavigationUtils.push(
               context,
               AddDocumentScreen(originalDocument: document, isNewVersion: true),
@@ -68,39 +68,20 @@ class DocumentDetailScreen extends ConsumerWidget {
                 ? 'Mover esta versão para a lixeira'
                 : 'Mover documento e histórico para a lixeira',
             onPressed: () async {
-              final confirmed = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: Text(
-                    isHistoricalVersion
-                        ? 'Mover esta versão para a lixeira'
-                        : 'Mover documento e histórico para a lixeira',
-                  ),
-                  content: Text(
-                    isHistoricalVersion
-                        ? 'Esta versão e seus anexos poderão ser restaurados pela lixeira.'
-                        : document.versions.isNotEmpty
-                        ? 'O documento, suas ${document.versions.length} versões anteriores e os anexos poderão ser restaurados pela lixeira.'
-                        : 'Este documento e seus anexos poderão ser restaurados pela lixeira.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(false),
-                      child: const Text('Cancelar'),
-                    ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.error,
-                        foregroundColor: theme.colorScheme.onError,
-                      ),
-                      onPressed: () => Navigator.of(ctx).pop(true),
-                      child: const Text('Excluir'),
-                    ),
-                  ],
-                ),
-                animationStyle: AppAnimations.routeStyle(context),
+              final confirmed = await showAppConfirmDialog(
+                context,
+                title: isHistoricalVersion
+                    ? 'Mover esta versão para a lixeira'
+                    : 'Mover documento e histórico para a lixeira',
+                message: isHistoricalVersion
+                    ? 'Esta versão e seus anexos poderão ser restaurados pela lixeira.'
+                    : document.versions.isNotEmpty
+                    ? 'O documento, suas ${document.versions.length} versões anteriores e os anexos poderão ser restaurados pela lixeira.'
+                    : 'Este documento e seus anexos poderão ser restaurados pela lixeira.',
+                confirmLabel: 'Excluir',
+                destructive: true,
               );
-              if (confirmed != true || !context.mounted) return;
+              if (!confirmed || !context.mounted) return;
 
               HapticFeedback.mediumImpact();
               final navigator = Navigator.of(context);

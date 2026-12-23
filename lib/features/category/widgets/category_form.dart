@@ -1,6 +1,6 @@
-import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:passfin/core/design_system/widgets/app_color_choice.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -45,7 +45,7 @@ class CategoryForm extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           AppTextField(
             controller: nameController,
-            label: 'Nome da Categoria *',
+            label: 'Nome da categoria *',
             prefixIcon: Icons.label_outline,
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.done,
@@ -84,7 +84,7 @@ class CategoryForm extends ConsumerWidget {
               Expanded(
                 child: _buildPickerCard(
                   context: context,
-                  label: 'Alterar Ícone',
+                  label: 'Alterar ícone',
                   icon: Icons.touch_app_outlined,
                   child: Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
@@ -99,15 +99,10 @@ class CategoryForm extends ConsumerWidget {
                     ),
                   ),
                   onTap: () async {
-                    final icon = await showModalBottomSheet<IconData>(
+                    final icon = await showAppSheet<IconData>(
                       context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => IconPickerWidget(
-                        selectedColor: displayColor,
-                        selectedIcon: selectedIcon,
-                      ),
-                      sheetAnimationStyle: AppAnimations.routeStyle(context),
+                      builder: (_) =>
+                          IconPickerWidget(selectedIcon: selectedIcon),
                     );
                     if (icon != null) {
                       onIconChanged(icon);
@@ -119,7 +114,7 @@ class CategoryForm extends ConsumerWidget {
               Expanded(
                 child: _buildPickerCard(
                   context: context,
-                  label: 'Cor Personalizada',
+                  label: 'Cor personalizada',
                   icon: Icons.palette_outlined,
                   child: Container(
                     width: 56,
@@ -137,11 +132,10 @@ class CategoryForm extends ConsumerWidget {
                     ),
                   ),
                   onTap: () async {
-                    final color = await showDialog<Color>(
+                    final color = await showAppSheet<Color>(
                       context: context,
                       builder: (_) =>
                           ColorPickerWidget(initialColor: displayColor),
-                      animationStyle: AppAnimations.routeStyle(context),
                     );
                     if (color != null) {
                       onColorChanged(color);

@@ -120,25 +120,20 @@ void main() {
       expect(ChartScaleHelper.formatCompactValue(-2500), '-2.5k');
     });
 
-    test(
-      'limits visible horizontal labels to at most 6 simultaneously preserving ends',
-      () {
-        final shortIndices = ChartScaleHelper.calculateVisibleLabelIndices(4);
-        expect(shortIndices, {0, 1, 2, 3});
+    test('limits visible horizontal labels to at most 6 simultaneously preserving ends', () {
+      final shortIndices = ChartScaleHelper.calculateVisibleLabelIndices(4);
+      expect(shortIndices, {0, 1, 2, 3});
 
-        final yearIndices = ChartScaleHelper.calculateVisibleLabelIndices(12);
-        expect(yearIndices.length, lessThanOrEqualTo(6));
-        expect(yearIndices.contains(0), isTrue);
-        expect(yearIndices.contains(11), isTrue);
+      final yearIndices = ChartScaleHelper.calculateVisibleLabelIndices(12);
+      expect(yearIndices.length, lessThanOrEqualTo(6));
+      expect(yearIndices.contains(0), isTrue);
+      expect(yearIndices.contains(11), isTrue);
 
-        final twoYearIndices = ChartScaleHelper.calculateVisibleLabelIndices(
-          24,
-        );
-        expect(twoYearIndices.length, lessThanOrEqualTo(6));
-        expect(twoYearIndices.contains(0), isTrue);
-        expect(twoYearIndices.contains(23), isTrue);
-      },
-    );
+      final twoYearIndices = ChartScaleHelper.calculateVisibleLabelIndices(24);
+      expect(twoYearIndices.length, lessThanOrEqualTo(6));
+      expect(twoYearIndices.contains(0), isTrue);
+      expect(twoYearIndices.contains(23), isTrue);
+    });
   });
 
   final testCategories = List.generate(8, (i) {
@@ -212,7 +207,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Composição de Gastos'), findsOneWidget);
+        expect(find.text('Composição de gastos'), findsOneWidget);
         expect(find.text('Ver todas (8)'), findsOneWidget);
         expect(find.text('Outras categorias (3)'), findsOneWidget);
 
@@ -335,7 +330,7 @@ void main() {
         await tester.tap(exportButton);
         await tester.pumpAndSettle();
 
-        expect(find.text('Exportar Análise'), findsOneWidget);
+        expect(find.text('Exportar análise'), findsOneWidget);
         expect(find.text('Relatório em PDF'), findsOneWidget);
         expect(find.text('Planilha em CSV'), findsOneWidget);
       },

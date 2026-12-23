@@ -1,6 +1,7 @@
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/app/widgets/stored_image.dart';
@@ -27,41 +28,13 @@ class SavedLogosScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return AppPageScaffold(
-      appBar: AppBar(title: const Text('Selecionar Imagem Salva')),
+      appBar: AppBar(title: const Text('Selecionar imagem salva')),
       body: AppAnimations.fadeInFromBottom(
         logos.isEmpty
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.image_not_supported_outlined,
-                        size: 80,
-                        color: theme.colorScheme.onSurface.withAlpha(
-                          (255 * 0.4).round(),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        'Nenhuma imagem salva encontrada',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: theme.textTheme.bodyMedium?.color?.withAlpha(
-                            200,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'As imagens que você salva aparecem aqui.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
+            ? const AppFeedbackPanel(
+                icon: Icons.image_not_supported_outlined,
+                title: 'Nenhuma imagem salva',
+                message: 'As imagens que você salva aparecem aqui.',
               )
             : GridView.builder(
                 padding: const EdgeInsets.all(20.0),

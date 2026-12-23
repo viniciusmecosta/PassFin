@@ -8,7 +8,6 @@ import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
-import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
@@ -169,11 +168,12 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
                           else if (viewModel.allSuppliers.isEmpty)
                             SliverFillRemaining(
                               hasScrollBody: false,
-                              child: EmptyStateWidget(
+                              child: AppFeedbackPanel(
                                 icon: Icons.storefront_outlined,
-                                message: 'Nenhum fornecedor cadastrado.',
-                                buttonText: 'Adicionar Fornecedor',
-                                onButtonPressed: () => NavigationUtils.push(
+                                title: 'Nenhum fornecedor',
+                                message: 'Cadastre lojas e prestadores para ter o contato à mão.',
+                                actionLabel: 'Adicionar fornecedor',
+                                onAction: () => NavigationUtils.push(
                                   context,
                                   const AddSupplierScreen(),
                                 ),
@@ -182,11 +182,12 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
                           else if (viewModel.filteredSuppliers.isEmpty)
                             SliverFillRemaining(
                               hasScrollBody: false,
-                              child: EmptyStateWidget(
+                              child: AppFeedbackPanel(
                                 icon: Icons.search_off_rounded,
-                                message: 'Nenhum fornecedor encontrado para a busca.',
-                                buttonText: 'Limpar busca',
-                                onButtonPressed: () {
+                                title: 'Nenhum fornecedor encontrado para a busca.',
+                                message: '',
+                                actionLabel: 'Limpar busca',
+                                onAction: () {
                                   setState(() {
                                     _searchController.clear();
                                   });
@@ -258,7 +259,7 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
           HapticFeedback.lightImpact();
           NavigationUtils.push(context, const AddSupplierScreen());
         },
-        label: "Novo Fornecedor",
+        label: 'Novo fornecedor',
       ),
     );
 

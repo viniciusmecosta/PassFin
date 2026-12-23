@@ -304,7 +304,7 @@ class _CredentialDetailScreenState extends ConsumerState<CredentialDetailScreen>
       child: AppPageScaffold(
         maxContentWidth: 960,
         appBar: AppBar(
-          title: Text(_isEditing ? 'Editar Credencial' : 'Detalhes'),
+          title: Text(_isEditing ? 'Editar credencial' : 'Detalhes'),
           actions: [
             if (!_isEditing) ...[
               _isExporting
@@ -381,7 +381,7 @@ class _CredentialDetailScreenState extends ConsumerState<CredentialDetailScreen>
                   action: AppButton(
                     onPressed: _saveChanges,
                     isLoading: _isSaving,
-                    label: 'Salvar Alterações',
+                    label: 'Salvar alterações',
                   ),
                 )
               : SafeArea(

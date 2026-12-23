@@ -59,21 +59,21 @@ class _ManualBackupTabState extends ConsumerState<ManualBackupTab>
   String _getModuleLabel(String key) {
     switch (key) {
       case 'expenses':
-        return 'Despesas e Lançamentos';
+        return 'Despesas e lançamentos';
       case 'recurring_expenses':
-        return 'Despesas Recorrentes';
+        return 'Despesas recorrentes';
       case 'credentials':
-        return 'Credenciais e Senhas do Cofre';
+        return 'Credenciais e senhas do cofre';
       case 'categories':
         return 'Categorias';
       case 'folders':
-        return 'Pastas do Cofre';
+        return 'Pastas do cofre';
       case 'suppliers':
         return 'Fornecedores';
       case 'documents':
-        return 'Documentos e Versões';
+        return 'Documentos e versões';
       case 'profile':
-        return 'Preferências do Perfil';
+        return 'Preferências do perfil';
       default:
         return key;
     }
@@ -225,39 +225,26 @@ class _ManualBackupTabState extends ConsumerState<ManualBackupTab>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppCard(
-                padding: EdgeInsets.zero,
-                child: const Padding(
-                  padding: EdgeInsets.all(AppSpacing.md),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.shield_outlined, color: Colors.blueAccent),
-                      SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          'O formato .kbudget é criptografado com AES-256-GCM e chave derivada por senha (PBKDF2). '
-                          'A senha escolhida não pode ser recuperada caso esquecida.',
-                          style: TextStyle(fontSize: 13),
-                        ),
-                      ),
-                    ],
-                  ),
+              Text(
+                'Escolha uma senha para este arquivo e guarde-a: ela não pode ser recuperada e é independente da senha do backup automático.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                'O arquivo .kbudget é criptografado com AES-256-GCM.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Crie uma cópia quando quiser. Escolha uma senha para este arquivo e guarde-a para restaurá-lo depois. A senha do backup automático é independente.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Módulos Incluídos no Pacote',
+                'Conteúdo do backup',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: AppSpacing.xs),
               ..._selectedModules.keys.map((key) {
                 return CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: Text(_getModuleLabel(key)),
                   value: _selectedModules[key],
                   onChanged: _isCreatingBackup
@@ -277,13 +264,13 @@ class _ManualBackupTabState extends ConsumerState<ManualBackupTab>
                 ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Proteção por Senha',
+                'Proteção por senha',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: AppSpacing.sm),
               AppTextField(
                 controller: _createPassController,
-                label: 'Senha de Criptografia do Backup',
+                label: 'Senha do backup',
                 hint: 'Mínimo 6 caracteres',
                 obscureText: _obscureCreatePass,
                 autocorrect: false,
@@ -311,7 +298,7 @@ class _ManualBackupTabState extends ConsumerState<ManualBackupTab>
               const SizedBox(height: AppSpacing.sm),
               AppTextField(
                 controller: _createConfirmPassController,
-                label: 'Confirmar Senha do Backup',
+                label: 'Confirmar senha do backup',
                 obscureText: _obscureCreatePass,
                 autocorrect: false,
                 enableSuggestions: false,
@@ -335,7 +322,7 @@ class _ManualBackupTabState extends ConsumerState<ManualBackupTab>
                 const SizedBox(height: AppSpacing.md),
               ],
               AppButton(
-                label: 'Gerar Pacote de Backup (.kbudget)',
+                label: 'Gerar backup',
                 icon: Icons.lock,
                 isLoading: _isCreatingBackup,
                 isFullWidth: true,
@@ -363,7 +350,7 @@ class _ManualBackupTabState extends ConsumerState<ManualBackupTab>
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: Text(
-                                'Backup Gerado com Sucesso',
+                                'Backup gerado',
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                             ),

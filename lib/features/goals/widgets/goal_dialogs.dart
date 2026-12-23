@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -87,11 +89,11 @@ class _GoalEditDialogState extends ConsumerState<GoalEditDialog> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_saving,
-      child: AlertDialog(
-        scrollable: true,
-        title: Text(widget.goal == null ? 'Nova meta' : 'Editar meta'),
-        content: Column(
+      child: AppSheet(
+        title: widget.goal == null ? 'Nova meta' : 'Editar meta',
+        child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
               controller: _nameController,
@@ -109,6 +111,7 @@ class _GoalEditDialogState extends ConsumerState<GoalEditDialog> {
               enabled: !_saving,
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
+              scrollPadding: const EdgeInsets.only(bottom: AppSpacing.xxl),
               decoration: InputDecoration(
                 labelText: 'Valor desejado',
                 errorText: _targetError,
@@ -145,18 +148,19 @@ class _GoalEditDialogState extends ConsumerState<GoalEditDialog> {
                 child: const Text('Remover prazo'),
               ),
             if (_saveError != null) _SaveError(_saveError!),
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              label: 'Salvar',
+              onPressed: _save,
+              isLoading: _saving,
+              isFullWidth: true,
+            ),
+            TextButton(
+              onPressed: _saving ? null : () => Navigator.of(context).pop(),
+              child: const Text('Cancelar'),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: _saving ? null : () => Navigator.of(context).pop(),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: const Text('Salvar'),
-          ),
-        ],
       ),
     );
   }
@@ -228,11 +232,11 @@ class _GoalMoveDialogState extends ConsumerState<GoalMoveDialog> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_saving,
-      child: AlertDialog(
-        scrollable: true,
-        title: Text(widget.withdrawal ? 'Retirar da meta' : 'Adicionar à meta'),
-        content: Column(
+      child: AppSheet(
+        title: widget.withdrawal ? 'Retirar da meta' : 'Adicionar à meta',
+        child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
               controller: _controller,
@@ -244,20 +248,20 @@ class _GoalMoveDialogState extends ConsumerState<GoalMoveDialog> {
                 errorMaxLines: 3,
               ),
             ),
-            if (_saving) const LinearProgressIndicator(),
             if (_saveError != null) _SaveError(_saveError!),
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              label: 'Confirmar',
+              onPressed: _confirm,
+              isLoading: _saving,
+              isFullWidth: true,
+            ),
+            TextButton(
+              onPressed: _saving ? null : () => Navigator.of(context).pop(),
+              child: const Text('Cancelar'),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: _saving ? null : () => Navigator.of(context).pop(),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: _saving ? null : _confirm,
-            child: const Text('Confirmar'),
-          ),
-        ],
       ),
     );
   }

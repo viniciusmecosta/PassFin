@@ -1,10 +1,11 @@
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:passfin/core/money/brl_input_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
 import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
@@ -209,65 +210,53 @@ class _AddEditRecurringExpenseScreenState
     if (widget.expense == null) return;
     HapticFeedback.mediumImpact();
 
-    final result = await showModalBottomSheet<int>(
+    final result = await showAppSheet<int>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppBorders.radiusL),
-        ),
-      ),
       builder: (BuildContext context) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Apagar recorrência',
-                  style: Theme.of(context).textTheme.titleLarge,
+        return AppSheet(
+          title: 'Apagar recorrência',
+          subtitle: 'Como deseja tratar as faturas vinculadas?',
+          padding: EdgeInsets.zero,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Como deseja tratar as faturas vinculadas?',
-                  style: Theme.of(context).textTheme.bodyMedium,
+                leading: const Icon(Icons.stop_circle_outlined),
+                title: const Text('Parar de gerar novas'),
+                subtitle: const Text('Mantém todas que já foram criadas.'),
+                onTap: () => Navigator.of(context).pop(0),
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                ListTile(
-                  leading: const Icon(Icons.stop_circle_outlined),
-                  title: const Text('Parar de gerar novas'),
-                  subtitle: const Text('Mantém todas que já foram criadas.'),
-                  onTap: () => Navigator.of(context).pop(0),
+                leading: const Icon(Icons.event_busy),
+                title: const Text('Apagar futuras'),
+                subtitle: const Text('Mantém histórico, apaga as futuras.'),
+                onTap: () => Navigator.of(context).pop(1),
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
                 ),
-                ListTile(
-                  leading: const Icon(Icons.event_busy),
-                  title: const Text('Apagar futuras'),
-                  subtitle: const Text('Mantém histórico, apaga as futuras.'),
-                  onTap: () => Navigator.of(context).pop(1),
+                leading: Icon(
+                  Icons.delete_forever,
+                  color: Theme.of(context).colorScheme.error,
                 ),
-                ListTile(
-                  leading: Icon(
-                    Icons.delete_forever,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  title: Text(
-                    'Apagar todas',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                  subtitle: const Text('Apaga todo o histórico e futuras.'),
-                  onTap: () => Navigator.of(context).pop(2),
+                title: Text(
+                  'Apagar todas',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
-              ],
-            ),
+                subtitle: const Text('Apaga todo o histórico e futuras.'),
+                onTap: () => Navigator.of(context).pop(2),
+              ),
+            ],
           ),
         );
       },
-      sheetAnimationStyle: AppAnimations.routeStyle(context),
     );
 
     if (result == null || !mounted) return;
@@ -323,32 +312,13 @@ class _AddEditRecurringExpenseScreenState
     }
   }
 
-  Future<bool> _confirmDeleteAll() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      animationStyle: AppAnimations.routeStyle(context),
-      builder: (context) => AlertDialog(
-        title: const Text('Apagar todo o histórico?'),
-        content: const Text(
-          'Todos os lançamentos desta recorrência serão removidos permanentemente, sem passar pela lixeira.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: const Text('Apagar permanentemente'),
-          ),
-        ],
-      ),
-    );
-    return confirmed ?? false;
-  }
+  Future<bool> _confirmDeleteAll() => showAppConfirmDialog(
+    context,
+    title: 'Apagar todo o histórico?',
+    message: 'Todos os lançamentos desta recorrência serão removidos permanentemente, sem passar pela lixeira.',
+    confirmLabel: 'Apagar tudo',
+    destructive: true,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -357,8 +327,8 @@ class _AddEditRecurringExpenseScreenState
       appBar: AppBar(
         title: Text(
           widget.expense == null
-              ? 'Nova Despesa Recorrente'
-              : 'Editar Despesa Recorrente',
+              ? 'Nova despesa recorrente'
+              : 'Editar despesa recorrente',
         ),
         actions: [
           if (widget.expense != null)

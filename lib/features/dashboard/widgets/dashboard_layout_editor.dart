@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/dashboard/repository/dashboard_layout_repository.dart';
@@ -133,7 +134,7 @@ class _DashboardLayoutEditorState extends ConsumerState<DashboardLayoutEditor> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           child: Text(title, style: Theme.of(context).textTheme.titleMedium),
         ),
         ReorderableListView.builder(
@@ -158,7 +159,7 @@ class _DashboardLayoutEditorState extends ConsumerState<DashboardLayoutEditor> {
               children: [
                 CheckboxListTile(
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
+                    horizontal: AppSpacing.lg,
                   ),
                   title: Text(labels[id] ?? id),
                   subtitle: id == mandatoryId
@@ -187,7 +188,12 @@ class _DashboardLayoutEditorState extends ConsumerState<DashboardLayoutEditor> {
                 if (visible.contains(id) &&
                     DashboardLayout.resizableCardIds.contains(id))
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      AppSpacing.xs,
+                    ),
                     child: Row(
                       children: [
                         const Text('Tamanho'),
@@ -234,72 +240,49 @@ class _DashboardLayoutEditorState extends ConsumerState<DashboardLayoutEditor> {
         (v) => v.currentUser?.enableSuppliers ?? false,
       ),
     );
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.md,
-          MediaQuery.viewInsetsOf(context).bottom + AppSpacing.md,
+    return AppSheet(
+      title: 'Personalizar painel',
+      subtitle: 'Escolha o que aparece e arraste para organizar.',
+      padding: EdgeInsets.zero,
+      footer: SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: _saving ? null : _save,
+          child: Text(_saving ? 'Salvando…' : 'Salvar painel'),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Personalizar painel',
-              style: Theme.of(context).textTheme.titleLarge,
+      ),
+      child: Column(
+        children: [
+          SwitchListTile.adaptive(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'Escolha o que aparece e arraste para organizar.',
-              textAlign: TextAlign.center,
+            title: const Text('Resumo integrado ao topo'),
+            subtitle: const Text(
+              'Desative para usar um cartão na ordem escolhida abaixo.',
             ),
-            const SizedBox(height: AppSpacing.md),
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    SwitchListTile.adaptive(
-                      title: const Text('Resumo integrado ao topo'),
-                      subtitle: const Text(
-                        'Desative para usar um cartão na ordem escolhida abaixo.',
-                      ),
-                      value: _integratedSummary,
-                      onChanged: _saving
-                          ? null
-                          : (value) =>
-                                setState(() => _integratedSummary = value),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _section(
-                      title: 'Seções do painel',
-                      ids: _cards,
-                      labels: _cardLabels,
-                      visible: _visibleCards,
-                      mandatoryId: 'recent',
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _section(
-                      title: 'Atalhos',
-                      ids: _actions,
-                      labels: _actionLabels,
-                      visible: _visibleActions,
-                      hiddenId: suppliersEnabled ? null : 'suppliers',
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _saving ? null : _save,
-                child: Text(_saving ? 'Salvando…' : 'Salvar painel'),
-              ),
-            ),
-          ],
-        ),
+            value: _integratedSummary,
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _integratedSummary = value),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _section(
+            title: 'Seções do painel',
+            ids: _cards,
+            labels: _cardLabels,
+            visible: _visibleCards,
+            mandatoryId: 'recent',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _section(
+            title: 'Atalhos',
+            ids: _actions,
+            labels: _actionLabels,
+            visible: _visibleActions,
+            hiddenId: suppliersEnabled ? null : 'suppliers',
+          ),
+        ],
       ),
     );
   }

@@ -180,8 +180,8 @@ void main() {
 
   testWidgets('attachment errors are shown', (tester) async {
     await _pump(tester, const AddDocumentScreen(), _FailingPick());
-    await tester.ensureVisible(find.text('Adicionar Anexo'));
-    await tester.tap(find.text('Adicionar Anexo'));
+    await tester.ensureVisible(find.text('Adicionar anexo'));
+    await tester.tap(find.text('Adicionar anexo'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('O anexo deve ter no máximo 25 MB.'), findsOneWidget);

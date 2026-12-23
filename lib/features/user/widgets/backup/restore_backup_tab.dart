@@ -1,3 +1,5 @@
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -8,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_text_field.dart';
 import 'package:passfin/core/import_export/backup_crypto.dart';
 import 'package:passfin/core/import_export/import_plan.dart';
@@ -204,29 +205,16 @@ class _RestoreBackupTabState extends ConsumerState<RestoreBackupTab>
   Future<void> _handleExecuteRestore() async {
     if (_importPlan == null || !_importPlan!.canExecute) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirmar Restauração'),
-        content: Text(
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Confirmar restauração',
+      message:
           'Deseja restaurar ${_importPlan!.willWriteCount} registros e ${_importPlan!.attachmentsToUploadCount} anexos?\n\n'
           'Os dados idênticos já existentes serão preservados.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Restaurar Agora'),
-          ),
-        ],
-      ),
-      animationStyle: AppAnimations.routeStyle(context),
+      confirmLabel: 'Restaurar agora',
     );
 
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     final restoreService = ref.read(restoreServiceProvider)();
     if (restoreService == null || !mounted) return;
@@ -263,7 +251,7 @@ class _RestoreBackupTabState extends ConsumerState<RestoreBackupTab>
           showDialog(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('Restauração Concluída'),
+              title: const Text('Restauração concluída'),
               content: Text(
                 'Criados: ${summary.createdCount}\n'
                 'Substituídos: ${summary.replacedCount}\n'
@@ -311,39 +299,31 @@ class _RestoreBackupTabState extends ConsumerState<RestoreBackupTab>
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           Text(
-            'Informe a senha usada para criar o arquivo selecionado, seja ele manual ou automático.',
+            'Use um arquivo .kbudget e a senha definida quando ele foi criado.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.md),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Arquivo Selecionado',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    widget.fileName ?? 'Nenhum arquivo selecionado',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: widget.fileName != null
-                          ? Theme.of(context).colorScheme.onSurface
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.folder_open),
-                    label: const Text('Escolher Arquivo .kbudget'),
-                    onPressed: _pickRestoreFile,
-                  ),
-                ],
-              ),
+          Text(
+            'Arquivo selecionado',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            widget.fileName ?? 'Nenhum arquivo selecionado',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: widget.fileName != null
+                  ? Theme.of(context).colorScheme.onSurface
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.folder_open),
+              label: const Text('Escolher arquivo'),
+              onPressed: _pickRestoreFile,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -351,7 +331,7 @@ class _RestoreBackupTabState extends ConsumerState<RestoreBackupTab>
             key: _formKey,
             child: AppTextField(
               controller: _restorePassController,
-              label: 'Senha de Descriptografia do Backup',
+              label: 'Senha do backup',
               obscureText: _obscureRestorePass,
               autocorrect: false,
               enableSuggestions: false,
@@ -398,7 +378,7 @@ class _RestoreBackupTabState extends ConsumerState<RestoreBackupTab>
           ),
           const SizedBox(height: AppSpacing.md),
           AppButton(
-            label: 'Analisar Arquivo (Prévia Segura)',
+            label: 'Analisar arquivo',
             icon: Icons.preview,
             isLoading: _isPreviewing,
             isFullWidth: true,

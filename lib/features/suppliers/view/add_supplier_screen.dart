@@ -135,7 +135,7 @@ class _AddSupplierScreenState extends ConsumerState<AddSupplierScreen> {
       },
       child: AppPageScaffold(
         maxContentWidth: 760,
-        appBar: AppBar(title: const Text('Adicionar Fornecedor')),
+        appBar: AppBar(title: const Text('Adicionar fornecedor')),
         body: AppAnimations.fadeInFromBottom(
           AppFormPageBody(
             form: SupplierForm(
@@ -155,7 +155,7 @@ class _AddSupplierScreenState extends ConsumerState<AddSupplierScreen> {
               },
             ),
             action: AppButton(
-              label: 'Salvar Fornecedor',
+              label: 'Salvar fornecedor',
               onPressed: _submit,
               isLoading: _isSaving,
             ),

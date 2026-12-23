@@ -169,7 +169,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       child: AppPageScaffold(
         maxContentWidth: 760,
         appBar: AppBar(
-          title: Text(_isIncome ? 'Adicionar Receita' : 'Adicionar Despesa'),
+          title: Text(_isIncome ? 'Adicionar receita' : 'Adicionar despesa'),
         ),
         body: AppAnimations.fadeInFromBottom(
           AppFormPageBody(
@@ -260,7 +260,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                     ),
             ),
             action: AppButton(
-              label: _isIncome ? 'Salvar Receita' : 'Salvar Despesa',
+              label: _isIncome ? 'Salvar receita' : 'Salvar despesa',
               onPressed: _submit,
               isLoading: _isSaving,
               backgroundColor: _isIncome ? AppColors.success : null,

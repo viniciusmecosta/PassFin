@@ -109,21 +109,18 @@ class RestorePlanCard extends StatelessWidget {
             ),
             if (plan.conflictCount > 0) ...[
               const SizedBox(height: AppSpacing.md),
-              Text(
-                'Política de Resolução de Conflitos:',
-                style: theme.textTheme.titleSmall,
-              ),
+              Text('Em caso de conflito', style: theme.textTheme.titleSmall),
               const SizedBox(height: AppSpacing.xs),
               SegmentedButton<ConflictResolution>(
                 segments: const [
                   ButtonSegment(
                     value: ConflictResolution.keepTarget,
-                    label: Text('Manter Atual (Padrão)'),
+                    label: Text('Manter atual'),
                     icon: Icon(Icons.shield_outlined),
                   ),
                   ButtonSegment(
                     value: ConflictResolution.replaceWithSource,
-                    label: Text('Substituir pelo Backup'),
+                    label: Text('Substituir pelo backup'),
                     icon: Icon(Icons.file_download),
                   ),
                 ],
@@ -140,7 +137,7 @@ class RestorePlanCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               ExpansionTile(
                 title: Text(
-                  'Vínculos Órfãos Detectados (${plan.orphans.length})',
+                  'Vínculos órfãos (${plan.orphans.length})',
                   style: TextStyle(
                     fontSize: 13,
                     color: semantic?.onWarningContainer,
@@ -220,7 +217,7 @@ class RestorePlanCard extends StatelessWidget {
               ),
             ],
             AppButton(
-              label: 'Confirmar e Restaurar Dados',
+              label: 'Restaurar dados',
               icon: Icons.restore,
               isLoading: isRestoring,
               isFullWidth: true,

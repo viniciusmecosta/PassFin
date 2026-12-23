@@ -193,7 +193,7 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
       child: AppPageScaffold(
         maxContentWidth: 960,
         appBar: AppBar(
-          title: Text(_isEditing ? 'Editar Fornecedor' : 'Detalhes'),
+          title: Text(_isEditing ? 'Editar fornecedor' : 'Detalhes'),
           actions: [
             if (!_isEditing)
               IconButton(
@@ -238,7 +238,7 @@ class _SupplierDetailScreenState extends ConsumerState<SupplierDetailScreen> {
             ),
             action: _isEditing
                 ? AppButton(
-                    label: 'Salvar Alterações',
+                    label: 'Salvar alterações',
                     onPressed: _saveChanges,
                     isLoading: _isSaving,
                   )

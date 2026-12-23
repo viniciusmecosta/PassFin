@@ -3,13 +3,13 @@ import 'package:passfin/core/security/vault_session.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/app/widgets/animated_item_sliver.dart';
-import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/widgets/app_search_field.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
@@ -110,10 +110,9 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
   }
 
   void _showCreateFolderDialog(BuildContext context, String userId) {
-    showDialog(
+    showAppSheet<void>(
       context: context,
       builder: (_) => CreateFolderDialog(userId: userId),
-      animationStyle: AppAnimations.routeStyle(context),
     );
   }
 
@@ -239,7 +238,7 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
                           color: theme.colorScheme.onSurface,
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        const Text('Importar de CSV'),
+                        const Flexible(child: Text('Importar de CSV')),
                       ],
                     ),
                   ),
@@ -253,7 +252,7 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
                           color: theme.colorScheme.onSurface,
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        const Text('Exportar para CSV'),
+                        const Flexible(child: Text('Exportar para CSV')),
                       ],
                     ),
                   ),
@@ -267,7 +266,7 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
                           color: theme.colorScheme.onSurface,
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        const Text('Exportar para PDF'),
+                        const Flexible(child: Text('Exportar para PDF')),
                       ],
                     ),
                   ),
@@ -338,32 +337,33 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
                     )
                   else if (vm.currentDisplayItems.isEmpty)
                     SliverFillRemaining(
-                      child: SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        child: EmptyStateWidget(
-                          icon: _isSearching || vm.searchQuery.isNotEmpty
-                              ? Icons.search_off_outlined
-                              : (vm.currentFolderId != null
-                                    ? Icons.folder_open_outlined
-                                    : Icons.key_off_outlined),
-                          message: _isSearching || vm.searchQuery.isNotEmpty
-                              ? 'Nenhuma credencial encontrada para a busca'
-                              : (vm.currentFolderId != null
-                                    ? 'Esta pasta está vazia'
-                                    : 'Nenhuma credencial encontrada'),
-                          buttonText: _isSearching || vm.searchQuery.isNotEmpty
-                              ? 'Limpar busca'
-                              : (vm.currentFolderId != null
-                                    ? 'Adicionar credencial'
-                                    : 'Nova credencial'),
-                          onButtonPressed: () {
-                            if (_isSearching || vm.searchQuery.isNotEmpty) {
-                              _closeSearch();
-                            } else {
-                              _addCredential();
-                            }
-                          },
-                        ),
+                      hasScrollBody: false,
+                      child: AppFeedbackPanel(
+                        icon: _isSearching || vm.searchQuery.isNotEmpty
+                            ? Icons.search_off_outlined
+                            : (vm.currentFolderId != null
+                                  ? Icons.folder_open_outlined
+                                  : Icons.key_off_outlined),
+                        title: _isSearching || vm.searchQuery.isNotEmpty
+                            ? 'Nenhuma credencial encontrada para a busca'
+                            : (vm.currentFolderId != null
+                                  ? 'Esta pasta está vazia'
+                                  : 'Nenhuma credencial'),
+                        message: _isSearching || vm.searchQuery.isNotEmpty
+                            ? ''
+                            : 'Guarde logins e senhas para consultar quando precisar.',
+                        actionLabel: _isSearching || vm.searchQuery.isNotEmpty
+                            ? 'Limpar busca'
+                            : (vm.currentFolderId != null
+                                  ? 'Adicionar credencial'
+                                  : 'Nova credencial'),
+                        onAction: () {
+                          if (_isSearching || vm.searchQuery.isNotEmpty) {
+                            _closeSearch();
+                          } else {
+                            _addCredential();
+                          }
+                        },
                       ),
                     )
                   else
@@ -412,15 +412,20 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
             if (vm.currentFolderId != null) {
               NavigationUtils.push(context, const AddCredentialScreen());
             } else {
-              showModalBottomSheet(
+              showAppSheet<void>(
                 context: context,
-                builder: (ctx) => SafeArea(
+                builder: (ctx) => AppSheet(
+                  title: 'Adicionar',
+                  padding: EdgeInsets.zero,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                        ),
                         leading: const Icon(Icons.key),
-                        title: const Text('Nova Credencial'),
+                        title: const Text('Nova credencial'),
                         onTap: () {
                           Navigator.pop(ctx);
                           NavigationUtils.push(
@@ -430,8 +435,11 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
                         },
                       ),
                       ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                        ),
                         leading: const Icon(Icons.create_new_folder),
-                        title: const Text('Nova Pasta'),
+                        title: const Text('Nova pasta'),
                         onTap: () {
                           Navigator.pop(ctx);
                           _showCreateFolderDialog(
@@ -443,7 +451,6 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
                     ],
                   ),
                 ),
-                sheetAnimationStyle: AppAnimations.routeStyle(context),
               );
             }
           },

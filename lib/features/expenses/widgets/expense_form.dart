@@ -127,9 +127,9 @@ class ExpenseForm extends ConsumerWidget {
     } else if (isInstallment) {
       amountLabel = 'Valor total';
     } else if (isIncome) {
-      amountLabel = 'Valor da Receita';
+      amountLabel = 'Valor da receita';
     } else {
-      amountLabel = 'Valor da Despesa';
+      amountLabel = 'Valor da despesa';
     }
 
     return Container(
@@ -237,7 +237,7 @@ class ExpenseForm extends ConsumerWidget {
         menuMaxHeight: 300,
         initialValue: installmentsValue,
         decoration: InputDecoration(
-          labelText: 'Número de Parcelas',
+          labelText: 'Número de parcelas',
           prefixIcon: const Icon(Icons.credit_card_outlined),
           helperText: 'Distribuição: $distributionText',
         ),
@@ -413,7 +413,7 @@ class ExpenseForm extends ConsumerWidget {
               AbsorbPointer(
                 absorbing: !isEditing,
                 child: SwitchListTile(
-                  title: const Text('Parcelar Despesa'),
+                  title: const Text('Parcelar despesa'),
                   subtitle: const Text(
                     'O valor será dividido em parcelas mensais',
                   ),

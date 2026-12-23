@@ -49,7 +49,7 @@ class _CategoryAnalysisSectionWidgetState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Composição de Gastos',
+              'Composição de gastos',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -132,7 +132,7 @@ class _CategoryAnalysisSectionWidgetState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppSectionHeader(
-            title: 'Composição de Gastos',
+            title: 'Composição de gastos',
             subtitle: 'Distribuição por categoria',
           ),
           const SizedBox(height: AppSpacing.lg),

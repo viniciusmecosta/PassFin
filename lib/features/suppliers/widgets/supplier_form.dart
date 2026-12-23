@@ -110,7 +110,7 @@ class SupplierForm extends ConsumerWidget {
                     Icons.collections_bookmark_outlined,
                     size: 18,
                   ),
-                  label: const Text('Escolher Logo'),
+                  label: const Text('Escolher logo'),
                 ),
                 if (photoPath != null)
                   TextButton.icon(
@@ -130,7 +130,7 @@ class SupplierForm extends ConsumerWidget {
           _fieldPair(
             AppTextField(
               controller: nameController,
-              label: 'Nome do Fornecedor / Loja *',
+              label: 'Nome do fornecedor / loja *',
               prefixIcon: Icons.storefront_outlined,
               textCapitalization: TextCapitalization.words,
               readOnly: !isEditing,
@@ -141,7 +141,7 @@ class SupplierForm extends ConsumerWidget {
             ),
             AppTextField(
               controller: repNameController,
-              label: 'Nome do Representante',
+              label: 'Nome do representante',
               prefixIcon: Icons.person_outline,
               textCapitalization: TextCapitalization.words,
               readOnly: !isEditing,

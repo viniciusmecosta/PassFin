@@ -1,5 +1,6 @@
-import 'package:passfin/app/utils/app_animations.dart';
-import 'package:passfin/core/design_system/surfaces/app_surfaces.dart';
+import 'dart:math' as math;
+
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
@@ -21,13 +22,8 @@ class MonthSelector extends ConsumerWidget {
   });
 
   void _showPicker(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppBorders.borderRadiusVerticalXL,
-      ),
       builder: (ctx) => _MonthPickerModal(
         initialMonth: selectedMonth,
         isAllPeriods: isAllPeriods,
@@ -39,7 +35,6 @@ class MonthSelector extends ConsumerWidget {
           onAllPeriodsChanged(true);
         },
       ),
-      sheetAnimationStyle: AppAnimations.routeStyle(context),
     );
   }
 
@@ -67,7 +62,7 @@ class MonthSelector extends ConsumerWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        'Todo o Período',
+                        'Todo o período',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -199,140 +194,91 @@ class _MonthPickerModalState extends ConsumerState<_MonthPickerModal> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: AppSurfaces.panel(context),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurface.withAlpha(
-                    (255 * 0.2).round(),
-                  ),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Text(
-                'Selecione o Período',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              InkWell(
-                onTap: () {
-                  widget.onAllPeriodsSelected();
-                  Navigator.pop(context);
-                },
-                borderRadius: AppBorders.borderRadiusL,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: _isAllPeriods
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.surface,
-                    borderRadius: AppBorders.borderRadiusL,
-                    border: Border.all(
-                      color: _isAllPeriods
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.outline.withAlpha(
-                              (255 * 0.2).round(),
-                            ),
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    'Todo o Período',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: _isAllPeriods
-                          ? theme.colorScheme.onPrimary
-                          : theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              const Divider(),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    tooltip: 'Ano anterior',
-                    icon: const Icon(Icons.chevron_left_rounded),
-                    onPressed: () => setState(() {
-                      _selectedYear--;
-                      _isAllPeriods = false;
-                    }),
-                  ),
-                  Text(
-                    '$_selectedYear',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Próximo ano',
-                    icon: const Icon(Icons.chevron_right_rounded),
-                    onPressed: () => setState(() {
-                      _selectedYear++;
-                      _isAllPeriods = false;
-                    }),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  childAspectRatio: 1.5,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                ),
-                itemCount: 12,
-                itemBuilder: (context, index) {
-                  final isSelected =
-                      !_isAllPeriods &&
-                      _selectedYear == widget.initialMonth.year &&
-                      index + 1 == widget.initialMonth.month;
+    void selectAll() {
+      widget.onAllPeriodsSelected();
+      Navigator.pop(context);
+    }
 
-                  return Semantics(
-                    button: true,
-                    selected: isSelected,
-                    child: InkWell(
-                      onTap: () {
-                        widget.onMonthSelected(
-                          DateTime(_selectedYear, index + 1),
-                        );
-                        Navigator.pop(context);
-                      },
-                      borderRadius: AppBorders.borderRadiusMD,
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.surface,
-                          borderRadius: AppBorders.borderRadiusMD,
-                          border: Border.all(
-                            color: isSelected
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.outline.withAlpha(
-                                    (255 * 0.2).round(),
-                                  ),
-                          ),
-                        ),
+    final cellHeight = math.max(
+      48.0,
+      MediaQuery.textScalerOf(context).scale(32),
+    );
+
+    return AppSheet(
+      title: 'Selecione o período',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _isAllPeriods
+              ? FilledButton(
+                  onPressed: selectAll,
+                  child: const Text('Todo o período'),
+                )
+              : OutlinedButton(
+                  onPressed: selectAll,
+                  child: const Text('Todo o período'),
+                ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                tooltip: 'Ano anterior',
+                icon: const Icon(Icons.chevron_left_rounded),
+                onPressed: () => setState(() {
+                  _selectedYear--;
+                  _isAllPeriods = false;
+                }),
+              ),
+              Text('$_selectedYear', style: theme.textTheme.titleMedium),
+              IconButton(
+                tooltip: 'Próximo ano',
+                icon: const Icon(Icons.chevron_right_rounded),
+                onPressed: () => setState(() {
+                  _selectedYear++;
+                  _isAllPeriods = false;
+                }),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          GridView.builder(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              mainAxisExtent: cellHeight,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+            ),
+            itemCount: 12,
+            itemBuilder: (context, index) {
+              final isSelected =
+                  !_isAllPeriods &&
+                  _selectedYear == widget.initialMonth.year &&
+                  index + 1 == widget.initialMonth.month;
+
+              return Semantics(
+                button: true,
+                selected: isSelected,
+                child: Material(
+                  color: isSelected
+                      ? theme.colorScheme.primary
+                      : Colors.transparent,
+                  borderRadius: AppBorders.borderRadiusMD,
+                  child: InkWell(
+                    onTap: () {
+                      widget.onMonthSelected(
+                        DateTime(_selectedYear, index + 1),
+                      );
+                      Navigator.pop(context);
+                    },
+                    borderRadius: AppBorders.borderRadiusMD,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
                         child: Text(
                           _months[index],
                           style: theme.textTheme.bodyLarge?.copyWith(
@@ -346,13 +292,12 @@ class _MonthPickerModalState extends ConsumerState<_MonthPickerModal> {
                         ),
                       ),
                     ),
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
+                  ),
+                ),
+              );
+            },
           ),
-        ),
+        ],
       ),
     );
   }

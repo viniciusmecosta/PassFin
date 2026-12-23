@@ -1,12 +1,14 @@
 import 'package:passfin/core/design_system/widgets/app_fab.dart';
-import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
+import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/money/money.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
@@ -47,27 +49,15 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
   Future<void> _deleteGoal(String userId, SavingsGoal goal) async {
     if (_deletingGoalIds.contains(goal.id)) return;
     if (!goal.isDeleting) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Excluir meta e histórico?'),
-          content: Text(
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: 'Excluir meta e histórico?',
+        message:
             'A meta ${goal.name} e todas as suas movimentações serão apagadas permanentemente. Esta ação não cria receita nem despesa.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Excluir tudo'),
-            ),
-          ],
-        ),
-        animationStyle: AppAnimations.routeStyle(context),
+        confirmLabel: 'Excluir tudo',
+        destructive: true,
       );
-      if (confirmed != true || !mounted) return;
+      if (!confirmed || !mounted) return;
     }
     setState(() => _deletingGoalIds.add(goal.id));
     try {
@@ -88,11 +78,10 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
   }
 
   Future<void> _editGoal(String userId, [SavingsGoal? goal]) async {
-    final saved = await showDialog<bool>(
+    final saved = await showAppSheet<bool>(
       context: context,
-      barrierDismissible: false,
+      isDismissible: false,
       builder: (_) => GoalEditDialog(userId: userId, goal: goal),
-      animationStyle: AppAnimations.routeStyle(context),
     );
     if (saved == true && mounted) {
       SnackbarService.showSuccess(context, 'Meta salva.');
@@ -104,12 +93,11 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
     SavingsGoal goal,
     bool withdrawal,
   ) async {
-    final saved = await showDialog<bool>(
+    final saved = await showAppSheet<bool>(
       context: context,
-      barrierDismissible: false,
+      isDismissible: false,
       builder: (_) =>
           GoalMoveDialog(userId: userId, goal: goal, withdrawal: withdrawal),
-      animationStyle: AppAnimations.routeStyle(context),
     );
     if (saved == true && mounted) {
       SnackbarService.showSuccess(context, 'Valor da meta atualizado.');
@@ -117,72 +105,73 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
   }
 
   void _showHistory(String userId, SavingsGoal goal) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.55,
-          child: Consumer(
-            builder: (context, ref, _) {
-              final movements = ref.watch(
-                goalMovementsProvider((userId: userId, goalId: goal.id)),
-              );
-              return Column(
-                children: [
-                  Text(
-                    'Histórico de ${goal.name}',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Expanded(
-                    child: movements.when(
-                      loading: () =>
-                          const Center(child: CircularProgressIndicator()),
-                      error: (_, _) => const Center(
-                        child: Text('Não foi possível carregar o histórico.'),
-                      ),
-                      data: (items) => items.isEmpty
-                          ? const Center(
-                              child: Text('Nenhuma movimentação ainda.'),
-                            )
-                          : ListView.builder(
-                              itemCount: items.length,
-                              itemBuilder: (context, index) {
-                                final item = items[index];
-                                return ListTile(
-                                  leading: Icon(
-                                    item.amountMinor > 0
-                                        ? Icons.add_circle_outline
-                                        : Icons.remove_circle_outline,
-                                  ),
-                                  title: Text(
-                                    Money.fromCents(item.amountMinor.abs())
-                                        .formatBrl(),
-                                  ),
-                                  subtitle: Text(
-                                    DateFormat('dd/MM/yyyy HH:mm')
-                                        .format(item.createdAt),
-                                  ),
-                                );
-                              },
+      builder: (_) => AppSheet(
+        title: 'Histórico',
+        subtitle: goal.name,
+        padding: EdgeInsets.zero,
+        scrollable: false,
+        child: Consumer(
+          builder: (context, ref, _) {
+            final movements = ref.watch(
+              goalMovementsProvider((userId: userId, goalId: goal.id)),
+            );
+            Widget message(String text) => SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Text(text, textAlign: TextAlign.center),
+            );
+            return movements.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(AppSpacing.lg),
+                child: Center(
+                  heightFactor: 1,
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              error: (_, _) =>
+                  message('Não foi possível carregar o histórico.'),
+              data: (items) => items.isEmpty
+                  ? message(
+                      'Nenhuma movimentação ainda. Os valores adicionados ou retirados aparecem aqui.',
+                    )
+                  : SizedBox(
+                      height: MediaQuery.sizeOf(context).height * 0.55,
+                      child: ListView.builder(
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
                             ),
+                            leading: Icon(
+                              item.amountMinor > 0
+                                  ? Icons.add_circle_outline
+                                  : Icons.remove_circle_outline,
+                            ),
+                            title: Text(
+                              Money.fromCents(item.amountMinor.abs())
+                                  .formatBrl(),
+                            ),
+                            subtitle: Text(
+                              DateFormat('dd/MM/yyyy HH:mm')
+                                  .format(item.createdAt),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
-          ),
+            );
+          },
         ),
       ),
-      sheetAnimationStyle: AppAnimations.routeStyle(context),
     );
   }
 
-  Widget _goalCard(String userId, SavingsGoal goal) {
+  Widget _goalRow(String userId, SavingsGoal goal) {
     final theme = Theme.of(context);
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    return AppListRow(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -356,7 +345,16 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
       body: userId == null
           ? const Center(child: Text('Entre na sua conta para ver as metas.'))
           : goals!.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => ResponsiveCenter(
+                maxWidth: 960,
+                alignment: Alignment.topCenter,
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  itemCount: 4,
+                  itemBuilder: (context, index) =>
+                      const AppSkeletonTile(avatarSize: 40),
+                ),
+              ),
               error: (_, _) => AppFeedbackPanel(
                 title: 'Não foi possível carregar as metas',
                 message: 'Confira sua conexão e tente novamente.',
@@ -370,7 +368,7 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                           ? Icons.archive_outlined
                           : Icons.flag_outlined,
                       title: _showArchived
-                          ? 'Nenhuma meta arquivada.'
+                          ? 'Nenhuma meta arquivada'
                           : 'Seu próximo objetivo começa aqui',
                       message: _showArchived
                           ? 'As metas arquivadas aparecerão aqui.'
@@ -390,7 +388,6 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                               ),
                               child: Wrap(
                                 spacing: AppSpacing.md,
-                                runSpacing: AppSpacing.md,
                                 children: visible
                                     .map(
                                       (goal) => SizedBox(
@@ -400,7 +397,7 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                                                   2
                                             : constraints.maxWidth -
                                                   AppSpacing.md * 2,
-                                        child: _goalCard(userId, goal),
+                                        child: _goalRow(userId, goal),
                                       ),
                                     )
                                     .toList(),
