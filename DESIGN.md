@@ -50,6 +50,14 @@ Decisão: evolução incremental do sistema existente, em vez de uma substituiç
 ## Estado
 Telas observam só o que usam: `ref.watch(provider.select(...))`. Streams por usuário, mês ou meta são `autoDispose`, com `keepAliveFor` quando reabrir a tela logo em seguida mostraria carregamento de novo.
 
+### Sem conexão
+
+Ação do usuário nunca espera o servidor para sempre. Gravação simples usa `confirmOrQueue`; gravação que lê antes de escrever usa `runAtomic`, que faz transação com rede e lote enfileirado sem rede. Valores em dinheiro mudam por incremento, e cada movimentação de meta tem um identificador reservado para que uma nova tentativa não conte duas vezes. Se o servidor recusar algo que ficou na fila, o app abre um aviso que só fecha com toque.
+
+### Avisos e datas
+
+O aviso flutuante fica 16 dp acima do botão principal; telas sem botão reservam o mesmo espaço com `AppFabClearance`. No calendário, cada dia tem pelo menos 48 dp em telas de 360 dp ou mais, em pé. Sinal colado ao valor: `-R$ 10,00` e `+R$ 10,00`. Escreva sempre "e-mail".
+
 ## Matriz mobile
 `test/visual/mobile_matrix_test.dart` renderiza 42 telas em 320×568 (texto 2x), 360×640 (1,3x), 390×844 nos dois temas e 844×390. Qualquer overflow ou valor quebrado falha o teste. `test/visual/mobile_surfaces_test.dart` cobre folhas, diálogos, teclado aberto e estados de carga, vazio e erro. Com `CAPTURE_UI=1 CAPTURE_DIR=<pasta>`, salva as capturas.
 
