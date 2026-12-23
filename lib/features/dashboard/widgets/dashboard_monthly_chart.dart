@@ -88,9 +88,8 @@ class DashboardMonthlyChart extends ConsumerWidget {
         ? 'Gráfico de lançamentos realizados sem dados nos últimos quatro meses.'
         : validMonths
               .map((monthKey) {
-                final month = DateFormat.yMMMM(
-                  'pt_BR',
-                ).format(DateTime(now.year, now.month - monthKey));
+                final month = DateFormat.yMMMM('pt_BR')
+                    .format(DateTime(now.year, now.month - monthKey));
                 final expense = currencyFormatter.format(
                   expensesByMonth[monthKey]! / 100,
                 );
@@ -273,9 +272,9 @@ class DashboardMonthlyChart extends ConsumerWidget {
                                     now.month - monthKey,
                                     1,
                                   );
-                                  final monthName = DateFormat.MMM(
-                                    'pt_BR',
-                                  ).format(monthDate).toUpperCase();
+                                  final monthName = DateFormat.MMM('pt_BR')
+                                      .format(monthDate)
+                                      .toUpperCase();
                                   return Padding(
                                     padding: const EdgeInsets.only(top: 8.0),
                                     child: Text(
@@ -286,12 +285,14 @@ class DashboardMonthlyChart extends ConsumerWidget {
                                                 .colorScheme
                                                 .onSurfaceVariant,
                                             fontWeight: FontWeight.w600,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                           ),
                                     ),
                                   );
                                 },
-                                reservedSize: 24,
+                                reservedSize:
+                                    MediaQuery.textScalerOf(context).scale(12) +
+                                    12,
                               ),
                             ),
                             leftTitles: const AxisTitles(

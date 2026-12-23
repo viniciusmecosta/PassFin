@@ -7,6 +7,7 @@ import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
+import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/services/csv_service.dart';
 import 'package:passfin/core/services/pdf_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
@@ -95,7 +96,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Período congelado: $startDateStr até $endDateStr',
+                  'Período: $startDateStr até $endDateStr',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -210,6 +211,15 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     );
   }
 
+  Future<void> _retry() async {
+    final userId = ref.read(authViewModelProvider).currentUser?.id;
+    if (userId == null) return;
+    await ref
+        .read(analysisViewModelProvider)
+        .expenseViewModel
+        .retryListenToExpenses(userId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewModel = ref.watch(analysisViewModelProvider);
@@ -244,24 +254,25 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                 : () => _showExportOptions(context, viewModel),
           ),
         ],
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios,
-            color: theme.colorScheme.onSurface,
-            size: 20,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
       ),
       body: SafeArea(
-        child: viewModel.isLoading
+        child: viewModel.isLoading && viewModel.allExpenses.isEmpty
             ? AnalysisSkeleton(enableIncomes: enableIncomes)
+            : viewModel.expenseViewModel.loadErrorMessage != null &&
+                  viewModel.allExpenses.isEmpty
+            ? AppFeedbackPanel(
+                title: 'Não foi possível carregar a análise',
+                message: viewModel.expenseViewModel.loadErrorMessage!,
+                type: AppFeedbackType.error,
+                actionLabel: 'Tentar novamente',
+                onAction: _retry,
+              )
             : RefreshIndicator(
-                onRefresh: () async {},
+                onRefresh: _retry,
                 color: theme.colorScheme.primary,
                 backgroundColor: theme.colorScheme.surface,
                 child: CustomScrollView(
-                  physics: const BouncingScrollPhysics(),
+                  physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverPadding(
                       padding: const EdgeInsets.all(AppSpacing.md),
@@ -311,7 +322,7 @@ class AnalysisSkeleton extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(height / 2),
+        borderRadius: AppBorders.borderRadiusCircular,
       ),
     );
     Widget card(double height, {bool chart = false}) => Container(

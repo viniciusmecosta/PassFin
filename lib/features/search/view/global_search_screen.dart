@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
+import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:passfin/core/models/credential_model.dart';
 import 'package:passfin/core/models/document_model.dart';
 import 'package:passfin/core/models/expense_model.dart';
@@ -140,6 +141,14 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
         })
         .take(100)
         .toList();
+    final loading =
+        userId != _boundUserId ||
+        favorites?.isLoading == true && !favorites!.hasValue ||
+        visible.isEmpty &&
+            (expenses.isLoading ||
+                credentials.isLoading ||
+                documents.isLoading ||
+                suppliers.isLoading);
 
     return AppPageScaffold(
       appBar: AppBar(title: const Text('Buscar no aplicativo')),
@@ -180,7 +189,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                         title: 'Entre na sua conta',
                         message: 'Faça login para buscar seus dados.',
                       )
-                    : favorites?.hasError == true
+                    : favorites?.hasError == true &&
+                          (query.isEmpty || _onlyFavorites)
                     ? AppFeedbackPanel(
                         title: 'Não foi possível carregar os favoritos',
                         message: 'Confira a conexão e tente novamente.',
@@ -188,6 +198,14 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                         actionLabel: 'Tentar novamente',
                         onAction: () =>
                             ref.invalidate(searchFavoritesProvider(userId)),
+                      )
+                    : loading
+                    ? ListView(
+                        children: const [
+                          AppSkeletonTile(),
+                          AppSkeletonTile(),
+                          AppSkeletonTile(),
+                        ],
                       )
                     : visible.isEmpty
                     ? AppFeedbackPanel(

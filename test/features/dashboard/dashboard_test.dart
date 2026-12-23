@@ -582,7 +582,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Sem lançamentos neste mês'), findsOneWidget);
+        expect(find.text('Nenhum lançamento até hoje'), findsOneWidget);
         expect(find.text('Ver histórico completo'), findsOneWidget);
 
         await tester.tap(find.text('Ver histórico completo'));

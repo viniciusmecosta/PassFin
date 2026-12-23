@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
+import 'package:passfin/core/design_system/widgets/app_section_header.dart';
 import 'package:passfin/core/money/money.dart';
 import 'package:passfin/features/analysis/domain/analysis_snapshot.dart';
 
@@ -96,17 +98,10 @@ class _CategoryAnalysisSectionWidgetState
           value: val,
           title: top5.length <= 4 ? '${g.percentage.toStringAsFixed(0)}%' : '',
           radius: isTouched ? 65 : 55,
-          titleStyle: const TextStyle(
+          titleStyle: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
-            shadows: [
-              Shadow(
-                color: Colors.black26,
-                offset: Offset(1, 1),
-                blurRadius: 2,
-              ),
-            ],
+            color: AppContrast.foregroundOn(color),
           ),
           badgeWidget: isTouched
               ? _buildTouchBadge(g.categoryName, g.percentage)
@@ -119,7 +114,7 @@ class _CategoryAnalysisSectionWidgetState
     if (hasMoreThan5 && othersCents > 0) {
       final othersIndex = top5.length;
       final isTouched = othersIndex == _touchedPieIndex;
-      final othersColor = theme.colorScheme.outline;
+      final othersColor = theme.colorScheme.onSurfaceVariant;
 
       pieSections.add(
         PieChartSectionData(
@@ -142,41 +137,23 @@ class _CategoryAnalysisSectionWidgetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Composição de Gastos',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+          AppSectionHeader(
+            title: 'Composição de Gastos',
+            subtitle: 'Distribuição por categoria',
+            action: hasMoreThan5
+                ? TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _isExpanded = !_isExpanded;
+                      });
+                    },
+                    child: Text(
+                      _isExpanded
+                          ? 'Mostrar top 5'
+                          : 'Ver todas (${groups.length})',
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Distribuição por categoria',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              if (hasMoreThan5)
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      _isExpanded = !_isExpanded;
-                    });
-                  },
-                  child: Text(
-                    _isExpanded
-                        ? 'Mostrar top 5'
-                        : 'Ver todas (${groups.length})',
-                  ),
-                ),
-            ],
+                  )
+                : null,
           ),
           const SizedBox(height: AppSpacing.lg),
           SizedBox(
@@ -205,23 +182,29 @@ class _CategoryAnalysisSectionWidgetState
                     sections: pieSections,
                   ),
                 ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Total',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                SizedBox(
+                  width: 88,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Total',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          currencyFormatter.format(totalValue),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      currencyFormatter.format(totalValue),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -249,7 +232,7 @@ class _CategoryAnalysisSectionWidgetState
           if (!_isExpanded && hasMoreThan5)
             _buildCategoryLegendRow(
               context: context,
-              color: theme.colorScheme.outline,
+              color: theme.colorScheme.onSurfaceVariant,
               name: 'Outras categorias (${groups.length - 5})',
               valueText: Money.fromCents(othersCents).formatBrl(),
               percentage: othersPercentage,
@@ -279,7 +262,7 @@ class _CategoryAnalysisSectionWidgetState
             name,
             style: TextStyle(
               color: theme.colorScheme.onInverseSurface,
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -287,7 +270,7 @@ class _CategoryAnalysisSectionWidgetState
             '${percentage.toStringAsFixed(1).replaceAll('.', ',')}%',
             style: TextStyle(
               color: theme.colorScheme.onInverseSurface.withAlpha(200),
-              fontSize: 9,
+              fontSize: 12,
             ),
           ),
         ],
@@ -352,9 +335,7 @@ class _CategoryAnalysisSectionWidgetState
                         fontWeight: isHighlighted
                             ? FontWeight.bold
                             : FontWeight.w500,
-                        color: isHighlighted
-                            ? color
-                            : theme.colorScheme.onSurface,
+                        color: theme.colorScheme.onSurface,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -362,7 +343,6 @@ class _CategoryAnalysisSectionWidgetState
                       '$itemsCount ${itemsCount == 1 ? "registro" : "registros"}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 11,
                       ),
                     ),
                   ],

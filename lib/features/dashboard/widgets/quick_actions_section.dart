@@ -25,7 +25,9 @@ class QuickActionsSection extends ConsumerWidget {
 
     final user = authViewModel.currentUser;
     final enableIncomes = user?.enableIncomes ?? false;
-    final enableSuppliers = user?.enableSuppliers ?? false;
+    final enableSuppliers =
+        (user?.enableSuppliers ?? false) &&
+        !user!.hiddenNavigationDestinations.contains('suppliers');
 
     final availableActions = <String, _QuickActionItem>{
       'expense': _QuickActionItem(

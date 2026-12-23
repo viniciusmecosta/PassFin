@@ -48,9 +48,9 @@ class GlobalMonthSelectorWidget extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  DateFormat.yMMMM(
-                    'pt_BR',
-                  ).format(viewModel.selectedMonthForCategory!).capitalize(),
+                  DateFormat.yMMMM('pt_BR')
+                      .format(viewModel.selectedMonthForCategory!)
+                      .capitalize(),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: theme.colorScheme.onSurface,
@@ -70,6 +70,14 @@ class GlobalMonthSelectorWidget extends ConsumerWidget {
   }
 
   void _showMonthPicker(BuildContext context, AnalysisViewModel viewModel) {
+    final months = viewModel.availableMonthsForFilter;
+    final monthTotals = <DateTime, int>{};
+    for (final expense in viewModel.allExpenses) {
+      if (expense.isIncome == true) continue;
+      final month = DateTime(expense.date.year, expense.date.month);
+      monthTotals[month] =
+          (monthTotals[month] ?? 0) + expense.money.amountMinor;
+    }
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -105,22 +113,13 @@ class GlobalMonthSelectorWidget extends ConsumerWidget {
                   Flexible(
                     child: ListView.builder(
                       shrinkWrap: true,
-                      itemCount: viewModel.availableMonthsForFilter.length,
+                      itemCount: months.length,
                       itemBuilder: (context, index) {
-                        final month = viewModel.availableMonthsForFilter[index];
+                        final month = months[index];
                         final isSelected =
                             month == viewModel.selectedMonthForCategory;
-                        final monthExpenses = viewModel.allExpenses.where(
-                          (expense) =>
-                              expense.isIncome != true &&
-                              expense.date.year == month.year &&
-                              expense.date.month == month.month,
-                        );
                         final monthTotal = Money.fromCents(
-                          monthExpenses.fold<int>(
-                            0,
-                            (sum, expense) => sum + expense.money.amountMinor,
-                          ),
+                          monthTotals[month] ?? 0,
                         ).toDouble();
 
                         return Padding(
@@ -137,9 +136,9 @@ class GlobalMonthSelectorWidget extends ConsumerWidget {
                                   Icons.calendar_month_rounded,
                                   color: isSelected
                                       ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                 ),
                                 const SizedBox(width: AppSpacing.md),
                                 Expanded(
@@ -148,9 +147,9 @@ class GlobalMonthSelectorWidget extends ConsumerWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        DateFormat.yMMMM(
-                                          'pt_BR',
-                                        ).format(month).capitalize(),
+                                        DateFormat.yMMMM('pt_BR')
+                                            .format(month)
+                                            .capitalize(),
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleSmall
@@ -171,9 +170,9 @@ class GlobalMonthSelectorWidget extends ConsumerWidget {
                                               .textTheme
                                               .bodySmall
                                               ?.copyWith(
-                                                color: Theme.of(
-                                                  context,
-                                                ).colorScheme.onSurfaceVariant,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
                                               ),
                                         ),
                                       ],
@@ -183,9 +182,9 @@ class GlobalMonthSelectorWidget extends ConsumerWidget {
                                 if (isSelected)
                                   Icon(
                                     Icons.check_circle_rounded,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                   ),
                               ],
                             ),

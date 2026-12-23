@@ -59,7 +59,7 @@ class _DashboardCategorySummaryState
       const Color(0xFFF59E0B),
       const Color(0xFF8B5CF6),
       const Color(0xFFF472B6),
-      theme.colorScheme.outline,
+      theme.colorScheme.onSurfaceVariant,
     ];
     String name(int index) => hasRemainder && index == slices.length - 1
         ? 'Demais categorias'
@@ -80,8 +80,7 @@ class _DashboardCategorySummaryState
             ),
           if (total > 0) ...[
             Semantics(
-              label:
-                  'Distribuição dos gastos por categoria. As cinco maiores e as demais agrupadas em Demais categorias.',
+              label: 'Distribuição dos gastos por categoria. As cinco maiores e as demais agrupadas em Demais categorias.',
               child: ExcludeSemantics(
                 child: SizedBox(
                   height: widget.chartHeight,

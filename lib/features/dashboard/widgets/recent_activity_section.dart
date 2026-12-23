@@ -23,7 +23,7 @@ class RecentActivitySection extends ConsumerWidget {
     final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
     final recentExpenses = viewModel.getRecentExpenses(enableIncomes);
 
-    if (viewModel.isLoading) {
+    if (viewModel.isLoading && recentExpenses.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -102,7 +102,7 @@ class RecentActivitySection extends ConsumerWidget {
           Text(
             isCompletelyEmpty
                 ? 'Nenhuma transação registrada'
-                : 'Sem lançamentos neste mês',
+                : 'Nenhum lançamento até hoje',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),

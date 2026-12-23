@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
+import 'package:passfin/core/services/pending_write.dart';
+import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/dashboard/repository/dashboard_layout_repository.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 
@@ -77,20 +79,31 @@ class _DashboardLayoutEditorState extends ConsumerState<DashboardLayoutEditor> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      await ref
-          .read(dashboardLayoutRepositoryProvider)
-          .save(
-            widget.userId,
-            DashboardLayout(
-              integratedSummary: _integratedSummary,
-              cardSizes: Map.of(_sizes),
-              cards: _cards.where((id) => _visibleCards.contains(id)).toList(),
-              actions: _actions
-                  .where((id) => _visibleActions.contains(id))
-                  .toList(),
+      final confirmed = await confirmOrQueue(
+        ref
+            .read(dashboardLayoutRepositoryProvider)
+            .save(
+              widget.userId,
+              DashboardLayout(
+                integratedSummary: _integratedSummary,
+                cardSizes: Map.of(_sizes),
+                cards: _cards
+                    .where((id) => _visibleCards.contains(id))
+                    .toList(),
+                actions: _actions
+                    .where((id) => _visibleActions.contains(id))
+                    .toList(),
+              ),
             ),
-          );
-      if (mounted) Navigator.of(context).pop();
+      );
+      if (!mounted) return;
+      if (!confirmed) {
+        SnackbarService.showInfo(
+          context,
+          'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+        );
+      }
+      Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -165,7 +178,10 @@ class _DashboardLayoutEditorState extends ConsumerState<DashboardLayoutEditor> {
                         }),
                   secondary: ReorderableDragStartListener(
                     index: index,
-                    child: const Icon(Icons.drag_handle_rounded),
+                    child: const SizedBox.square(
+                      dimension: 48,
+                      child: Icon(Icons.drag_handle_rounded),
+                    ),
                   ),
                 ),
                 if (visible.contains(id) &&

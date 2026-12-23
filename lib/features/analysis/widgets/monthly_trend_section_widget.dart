@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
+import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/features/analysis/domain/analysis_snapshot.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
@@ -107,10 +108,13 @@ class _MonthlyTrendSectionWidgetState
     final trendSnapshot = viewModel.trendSnapshot;
     final points = trendSnapshot.monthlySeries;
 
-    final bool allEmpty = points.isEmpty ||
-        points.every((p) =>
-            p.incomeAmount.amountMinor == 0 &&
-            p.expenseAmount.amountMinor == 0);
+    final bool allEmpty =
+        points.isEmpty ||
+        points.every(
+          (p) =>
+              p.incomeAmount.amountMinor == 0 &&
+              p.expenseAmount.amountMinor == 0,
+        );
 
     if (allEmpty) {
       return const EmptyChartStateWidget(
@@ -127,46 +131,41 @@ class _MonthlyTrendSectionWidgetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      enableIncomes ? 'Tendência Histórica' : 'Histórico Mensal',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$rangeText • ${enableIncomes ? "Entradas vs Saídas" : "Evolução ao longo do tempo"}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              DropdownButtonHideUnderline(
-                child: DropdownButton<int>(
-                  value: viewModel.trendMonthsCount,
-                  items: const [
-                    DropdownMenuItem(value: 3, child: Text('Últimos 3 meses')),
-                    DropdownMenuItem(value: 6, child: Text('Últimos 6 meses')),
-                    DropdownMenuItem(value: 12, child: Text('Últimos 12 meses')),
-                    DropdownMenuItem(value: 24, child: Text('Últimos 2 anos')),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      viewModel.setTrendMonthsCount(value);
-                    }
-                  },
-                ),
-              ),
-            ],
+          Text(
+            enableIncomes ? 'Tendência Histórica' : 'Histórico Mensal',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            '$rangeText • ${enableIncomes ? "Entradas vs Saídas" : "Evolução ao longo do tempo"}',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          DropdownButtonHideUnderline(
+            child: DropdownButton<int>(
+              isExpanded: true,
+              value: viewModel.trendMonthsCount,
+              items: [
+                for (final (months, label) in const [
+                  (3, 'Últimos 3 meses'),
+                  (6, 'Últimos 6 meses'),
+                  (12, 'Últimos 12 meses'),
+                  (24, 'Últimos 2 anos'),
+                ])
+                  DropdownMenuItem(
+                    value: months,
+                    child: Text(label, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  viewModel.setTrendMonthsCount(value);
+                }
+              },
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           if (enableIncomes)
@@ -204,6 +203,20 @@ class _MonthlyTrendSectionWidgetState
     );
   }
 
+  String _axisLabel(DateTime date) =>
+      DateFormat('MMM/yy', 'pt_BR').format(date).replaceAll('.', '');
+
+  Set<int> _visibleLabels(BuildContext context, int count) =>
+      MediaQuery.textScalerOf(context).scale(12) > 16
+      ? {0, count - 1}
+      : ChartScaleHelper.calculateVisibleLabelIndices(count);
+
+  AppSemanticColors _semantic(ThemeData theme) =>
+      theme.extension<AppSemanticColors>() ??
+      (theme.brightness == Brightness.dark
+          ? AppSemanticColors.dark()
+          : AppSemanticColors.light());
+
   Widget _buildSingleLineChart(
     BuildContext context,
     List<MonthlyPoint> points,
@@ -236,8 +249,7 @@ class _MonthlyTrendSectionWidgetState
       forceZeroMin: true,
     );
 
-    final visibleIndices =
-        ChartScaleHelper.calculateVisibleLabelIndices(points.length);
+    final visibleIndices = _visibleLabels(context, points.length);
 
     return SizedBox(
       height: 220,
@@ -268,7 +280,7 @@ class _MonthlyTrendSectionWidgetState
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
-                reservedSize: 26,
+                reservedSize: MediaQuery.textScalerOf(context).scale(12) + 14,
                 interval: 1,
                 getTitlesWidget: (value, meta) {
                   final index = value.toInt();
@@ -281,9 +293,9 @@ class _MonthlyTrendSectionWidgetState
                   return Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      point.label,
+                      _axisLabel(point.date),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -295,7 +307,8 @@ class _MonthlyTrendSectionWidgetState
               sideTitles: SideTitles(
                 showTitles: true,
                 interval: scale.interval,
-                reservedSize: 42,
+                reservedSize:
+                    MediaQuery.textScalerOf(context).scale(12) * 3 + 8,
                 getTitlesWidget: (value, meta) {
                   if (value == scale.max && scale.max > maxVal * 1.05) {
                     return const SizedBox.shrink();
@@ -305,7 +318,7 @@ class _MonthlyTrendSectionWidgetState
                     child: Text(
                       ChartScaleHelper.formatCompactValue(value),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                       textAlign: TextAlign.right,
@@ -348,11 +361,11 @@ class _MonthlyTrendSectionWidgetState
                 show: true,
                 getDotPainter: (spot, percent, barData, index) =>
                     FlDotCirclePainter(
-                  radius: 3,
-                  color: theme.colorScheme.primary,
-                  strokeWidth: 2,
-                  strokeColor: theme.colorScheme.surface,
-                ),
+                      radius: 3,
+                      color: theme.colorScheme.primary,
+                      strokeWidth: 2,
+                      strokeColor: theme.colorScheme.surface,
+                    ),
               ),
               belowBarData: BarAreaData(
                 show: true,
@@ -372,11 +385,9 @@ class _MonthlyTrendSectionWidgetState
     );
   }
 
-  Widget _buildDualLineChart(
-    BuildContext context,
-    List<MonthlyPoint> points,
-  ) {
+  Widget _buildDualLineChart(BuildContext context, List<MonthlyPoint> points) {
     final theme = Theme.of(context);
+    final success = _semantic(theme).success;
     final currencyFormatter = NumberFormat.currency(
       locale: 'pt_BR',
       symbol: 'R\$',
@@ -418,20 +429,16 @@ class _MonthlyTrendSectionWidgetState
       forceZeroMin: true,
     );
 
-    final visibleIndices =
-        ChartScaleHelper.calculateVisibleLabelIndices(points.length);
+    final visibleIndices = _visibleLabels(context, points.length);
 
     return Column(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.lg,
+          runSpacing: AppSpacing.xs,
           children: [
-            _buildLegendItem(
-              color: Colors.greenAccent[400]!,
-              label: 'Receitas',
-              theme: theme,
-            ),
-            const SizedBox(width: AppSpacing.lg),
+            _buildLegendItem(color: success, label: 'Receitas', theme: theme),
             _buildLegendItem(
               color: theme.colorScheme.error,
               label: 'Despesas',
@@ -470,7 +477,8 @@ class _MonthlyTrendSectionWidgetState
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: 26,
+                    reservedSize:
+                        MediaQuery.textScalerOf(context).scale(12) + 14,
                     interval: 1,
                     getTitlesWidget: (value, meta) {
                       final index = value.toInt();
@@ -483,9 +491,9 @@ class _MonthlyTrendSectionWidgetState
                       return Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          point.label,
+                          _axisLabel(point.date),
                           style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
@@ -497,7 +505,8 @@ class _MonthlyTrendSectionWidgetState
                   sideTitles: SideTitles(
                     showTitles: true,
                     interval: scale.interval,
-                    reservedSize: 42,
+                    reservedSize:
+                        MediaQuery.textScalerOf(context).scale(12) * 3 + 8,
                     getTitlesWidget: (value, meta) {
                       if (value == scale.max && scale.max > maxVal * 1.05) {
                         return const SizedBox.shrink();
@@ -507,7 +516,7 @@ class _MonthlyTrendSectionWidgetState
                         child: Text(
                           ChartScaleHelper.formatCompactValue(value),
                           style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                           textAlign: TextAlign.right,
@@ -527,12 +536,12 @@ class _MonthlyTrendSectionWidgetState
                     return touchedSpots.map((spot) {
                       final index = spot.x.toInt();
                       final point = points[index];
-                      final isIncome = spot.bar.color == Colors.greenAccent[400];
+                      final isIncome = spot.barIndex == 0;
                       final title = isIncome ? 'Receitas' : 'Despesas';
                       return LineTooltipItem(
                         '${point.formattedMonthName}\n$title: ${currencyFormatter.format(spot.y)}',
                         TextStyle(
-                          color: spot.bar.color,
+                          color: theme.colorScheme.onInverseSurface,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -545,22 +554,22 @@ class _MonthlyTrendSectionWidgetState
                 LineChartBarData(
                   spots: incomesSpots,
                   isCurved: true,
-                  color: Colors.greenAccent[400]!,
+                  color: success,
                   barWidth: 3,
                   isStrokeCapRound: true,
                   dotData: FlDotData(
                     show: true,
                     getDotPainter: (spot, percent, barData, index) =>
                         FlDotCirclePainter(
-                      radius: 3,
-                      color: Colors.greenAccent[400]!,
-                      strokeWidth: 2,
-                      strokeColor: theme.colorScheme.surface,
-                    ),
+                          radius: 3,
+                          color: success,
+                          strokeWidth: 2,
+                          strokeColor: theme.colorScheme.surface,
+                        ),
                   ),
                   belowBarData: BarAreaData(
                     show: true,
-                    color: Colors.greenAccent[400]!.withAlpha(25),
+                    color: success.withAlpha(25),
                   ),
                 ),
                 LineChartBarData(
@@ -573,11 +582,11 @@ class _MonthlyTrendSectionWidgetState
                     show: true,
                     getDotPainter: (spot, percent, barData, index) =>
                         FlDotCirclePainter(
-                      radius: 3,
-                      color: theme.colorScheme.error,
-                      strokeWidth: 2,
-                      strokeColor: theme.colorScheme.surface,
-                    ),
+                          radius: 3,
+                          color: theme.colorScheme.error,
+                          strokeWidth: 2,
+                          strokeColor: theme.colorScheme.surface,
+                        ),
                   ),
                   belowBarData: BarAreaData(
                     show: true,
@@ -603,10 +612,7 @@ class _MonthlyTrendSectionWidgetState
         Container(
           width: 10,
           height: 10,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
         Text(
@@ -626,6 +632,7 @@ class _MonthlyTrendSectionWidgetState
     bool enableIncomes,
   ) {
     final theme = Theme.of(context);
+    final success = _semantic(theme).success;
     final currencyFormatter = NumberFormat.currency(
       locale: 'pt_BR',
       symbol: 'R\$',
@@ -662,7 +669,7 @@ class _MonthlyTrendSectionWidgetState
                         p.incomeAmount.amountMinor / 100.0,
                       ),
                       style: TextStyle(
-                        color: Colors.greenAccent[400],
+                        color: success,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -687,7 +694,7 @@ class _MonthlyTrendSectionWidgetState
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: p.balanceAmount.amountMinor >= 0
-                            ? Colors.greenAccent[400]
+                            ? success
                             : theme.colorScheme.error,
                       ),
                     ),

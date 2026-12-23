@@ -1,12 +1,13 @@
 import 'package:flutter/services.dart';
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/navigation/app_destination.dart';
+import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
+import 'package:passfin/app/widgets/stored_image.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
+import 'package:passfin/features/user/view/user_screen.dart';
 
 class DashboardHeader extends ConsumerWidget implements PreferredSizeWidget {
   const DashboardHeader({
@@ -19,18 +20,6 @@ class DashboardHeader extends ConsumerWidget implements PreferredSizeWidget {
   final Color? backgroundColor;
   final Color? foregroundColor;
   final bool collapsed;
-
-  ImageProvider? _getAvatarProvider(String? path) {
-    if (path == null || path.isEmpty) return null;
-    if (Uri.tryParse(path)?.isAbsolute == true) {
-      return NetworkImage(path);
-    }
-    try {
-      return MemoryImage(base64Decode(path));
-    } catch (_) {
-      return null;
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,9 +105,14 @@ class DashboardHeader extends ConsumerWidget implements PreferredSizeWidget {
               child: InkWell(
                 borderRadius: BorderRadius.circular(28),
                 onTap: () {
-                  ref
-                      .read(navigationViewModelProvider)
-                      .navigateTo(AppDestination.profile);
+                  final navigation = ref.read(navigationViewModelProvider);
+                  if (navigation.availableDestinations.contains(
+                    AppDestination.profile,
+                  )) {
+                    navigation.navigateTo(AppDestination.profile);
+                  } else {
+                    NavigationUtils.push<void>(context, const UserScreen());
+                  }
                 },
                 child: Padding(
                   padding: const EdgeInsets.all(6.0),
@@ -127,14 +121,16 @@ class DashboardHeader extends ConsumerWidget implements PreferredSizeWidget {
                     backgroundColor:
                         (foregroundColor ?? theme.colorScheme.primary)
                             .withAlpha(25),
-                    backgroundImage: _getAvatarProvider(user?.avatarPath),
-                    child:
-                        (user?.avatarPath == null || user!.avatarPath!.isEmpty)
-                        ? Icon(
-                            Icons.person,
-                            color: foregroundColor ?? theme.colorScheme.primary,
-                          )
-                        : null,
+                    child: ClipOval(
+                      child: StoredImage(
+                        source: user?.avatarPath,
+                        size: 36,
+                        fallback: Icon(
+                          Icons.person,
+                          color: foregroundColor ?? theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

@@ -138,7 +138,7 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
         viewModel.averageOfPreviousMonths(enableIncomes) != 0.0;
     final isIncrease = percentageChange >= 0;
     final formattedPercentage =
-        '${isIncrease ? '+' : '−'}${percentageChange.abs().toStringAsFixed(1)}%';
+        '${isIncrease ? '+' : '−'}${percentageChange.abs().toStringAsFixed(1).replaceAll('.', ',')}%';
 
     final isGood = enableIncomes ? isIncrease : !isIncrease;
     final filledPrimary = AppContrast.primaryWithWhiteText(
@@ -154,7 +154,10 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
       locale: 'pt_BR',
       symbol: 'R\$',
     );
-    final comparison = hasPreviousMonths
+    final scheduledMinor = enableIncomes
+        ? 0
+        : viewModel.scheduledExpensesMinorForMonth;
+    final averageComparison = hasPreviousMonths
         ? Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -208,6 +211,23 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
               color: cardTextColor.withAlpha((255 * 0.88).round()),
               fontSize: 12,
             ),
+          );
+
+    final comparison = scheduledMinor == 0
+        ? averageComparison
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              averageComparison,
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                'inclui ${currencyFormatter.format(scheduledMinor / 100)} agendados',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: cardTextColor,
+                ),
+              ),
+            ],
           );
 
     final valueSubtitle = Column(
@@ -412,7 +432,7 @@ class _IntegratedSummary extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: AppBorders.borderRadiusXL,
                     ),
                     child: Text(
                       DateFormat('MMMM yyyy', 'pt_BR').format(DateTime.now()),
