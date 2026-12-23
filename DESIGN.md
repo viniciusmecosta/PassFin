@@ -10,6 +10,8 @@ Interface financeira calma, legível e organizada. A saudação e o resumo mensa
 - Cinza quase branco (#F7F8FA): superfícies claras.
 - Preto (#000000): fundo escuro.
 - Grafite (#121416): superfícies escuras.
+- Receita e sucesso (#146C43 no claro, #81C784 no escuro) e erro (#B91C1C no claro, #F87171 no escuro): textos e valores com contraste mínimo de 4,5:1.
+- Contorno de campos com contraste mínimo de 3:1 sobre a superfície.
 - Tinta azul (#102B50) e branco suave (#F5F7FA): texto principal conforme o tema.
 
 As cores personalizadas passam pelos ajustes de contraste existentes. O resumo integrado preserva a
@@ -20,7 +22,7 @@ gradiente suave aprofunda a cor na base, com cantos inferiores de 28 pontos. O v
 colunas, empilhadas quando o texto ampliado exige.
 
 ## 3. Typography Rules
-Inter, com texto corrente de 14–16 pontos e legendas a partir de 12 pontos. Pesos médios identificam ações; títulos e valores recebem maior peso. Respeitar a escala de texto do sistema e permitir quebra de linhas.
+Inter, com texto corrente de 14–16 pontos e legendas a partir de 12 pontos. Pesos médios identificam ações; títulos e valores recebem maior peso. Respeitar a escala de texto do sistema e permitir quebra de linhas. Valores monetários nunca quebram no meio do número: reduzem para caber ou descem para a linha abaixo do título.
 
 ## 4. Component Stylings
 - **Buttons:** cantos suavemente arredondados (16 pontos), rótulos claros e estado de carregamento. Botões flutuantes estendidos não recebem máscara circular.
@@ -40,7 +42,10 @@ Premissas: uso pessoal, mesmos volumes de dados atuais, sem novas dependências 
 
 Decisão: evolução incremental do sistema existente, em vez de uma substituição visual completa. Risco moderado de regressão visual por componentes compartilhados; validar com testes de widgets, análise estática e capturas. Próximo passo: implementação e validação. Login OAuth real depende de conta e configuração do dispositivo.
 
-## Validação desta revisão
+## Matriz mobile
+`test/visual/mobile_matrix_test.dart` renderiza 42 telas em 320×568 (texto 2x), 360×640 (1,3x), 390×844 nos dois temas e 844×390. Qualquer overflow ou valor quebrado falha o teste. Com `CAPTURE_UI=1 CAPTURE_DIR=<pasta>`, salva as capturas.
+
+## Validação da revisão anterior
 Capturas de painel e metas inspecionadas em 320, 390 e 1024 pontos, nos dois temas. Em 320 pontos, escala de texto de 180%: valor principal em uma linha, receitas/despesas com quebra de texto e cabeçalhos sem compressão pela ação lateral. Metas começam no topo e o botão estendido mantém seu rótulo dentro da área visível. Capturas usam dados fictícios e a fonte Roboto local como substituta de Inter, sem download de fontes.
 
 381 testes passaram, incluindo regressões de contraste existentes, responsividade, abertura do formulário de metas, autorização expirada, falha de API e timeout da verificação. Análise estática de `lib`, `test/core`, `test/features` e `test/visual` sem problemas. A pasta local preexistente `test/temp_capture` não integra essa validação: contém referências a uma tela removida. OAuth real e leitura por tecnologia assistiva em dispositivo não foram verificados nesta revisão.
