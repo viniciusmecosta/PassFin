@@ -405,7 +405,7 @@ class ExpenseViewModel extends ChangeNotifier {
             _recurringError = 'Não foi possível carregar as recorrências. Confira sua conexão e tente novamente.';
             _loadErrorMessage = _recurringError;
             _isListening = false;
-            _setLoading(false);
+            if (_syncStatus != ExpenseSyncStatus.loading) _setLoading(false);
             notifyListeners();
           },
         );

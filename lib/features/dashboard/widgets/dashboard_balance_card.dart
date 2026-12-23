@@ -96,8 +96,10 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
     final (unavailable, loadFailed) = ref.watch(
       dashboardViewModelProvider.select((v) {
         final empty = v.allExpenses.isEmpty;
-        final failed = v.expenseViewModel.loadErrorMessage != null;
-        return (empty && (failed || v.isLoading), empty && failed);
+        final status = v.expenseViewModel.syncStatus;
+        final failed = status == ExpenseSyncStatus.failed;
+        final loading = v.isLoading && v.expenseViewModel.isLoading;
+        return (empty && (failed || loading), empty && failed);
       }),
     );
     final viewModel = ref.read(dashboardViewModelProvider);

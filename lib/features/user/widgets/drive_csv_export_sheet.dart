@@ -20,6 +20,7 @@ import '../application/drive_csv_export_service.dart';
 void showDriveCsvExportSheet(BuildContext context) {
   showAppSheet<void>(
     context: context,
+    isDismissible: false,
     builder: (_) => const DriveCsvExportSheet(),
   );
 }

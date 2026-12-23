@@ -112,6 +112,7 @@ class _CredentialsScreenState extends ConsumerState<CredentialsScreen> {
   void _showCreateFolderDialog(BuildContext context, String userId) {
     showAppSheet<void>(
       context: context,
+      isDismissible: false,
       builder: (_) => CreateFolderDialog(userId: userId),
     );
   }

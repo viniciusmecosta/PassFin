@@ -187,7 +187,6 @@ class CredentialForm extends ConsumerWidget {
             AppTextField(
               controller: notesController,
               label: 'Observações',
-              prefixIcon: Icons.edit_note_outlined,
               readOnly: !isEditing,
               maxLines: 3,
               textCapitalization: TextCapitalization.sentences,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/core/models/user_model.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/goals/model/savings_goal.dart';
@@ -54,7 +55,10 @@ void main() {
           savingsGoalRepositoryProvider.overrideWithValue(repository),
           authViewModelProvider.overrideWith((ref) => _Auth()),
         ],
-        child: const MaterialApp(home: SavingsGoalsScreen()),
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const SavingsGoalsScreen(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -69,6 +73,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.byType(ElevatedButton), warnIfMissed: false);
     await tester.drag(find.byType(GoalMoveDialog), const Offset(0, 500));
+    await tester.dragFrom(
+      tester.getTopLeft(find.byType(GoalMoveDialog)) + const Offset(400, 4),
+      const Offset(0, 500),
+    );
     await tester.tapAt(const Offset(5, 5));
     await tester.pump(const Duration(seconds: 1));
     expect(repository.moves, [1500]);

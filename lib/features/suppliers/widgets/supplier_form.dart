@@ -195,7 +195,6 @@ class SupplierForm extends ConsumerWidget {
           AppTextField(
             controller: notesController,
             label: 'Observações',
-            prefixIcon: Icons.edit_note_outlined,
             maxLines: 3,
             textCapitalization: TextCapitalization.sentences,
             readOnly: !isEditing,

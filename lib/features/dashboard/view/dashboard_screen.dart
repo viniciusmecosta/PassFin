@@ -170,7 +170,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       dashboardViewModelProvider.select(
         (v) =>
             v.allExpenses.isEmpty &&
-            (v.isLoading || v.expenseViewModel.loadErrorMessage != null),
+            ((v.isLoading && v.expenseViewModel.isLoading) ||
+                v.expenseViewModel.syncStatus == ExpenseSyncStatus.failed),
       ),
     );
     final theme = Theme.of(context);

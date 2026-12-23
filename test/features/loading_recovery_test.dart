@@ -53,6 +53,12 @@ class _EmptyRecurringExpenseRepository extends RecurringExpenseRepository {
       Stream.value([]);
 }
 
+class _FailingRecurringExpenseRepository extends RecurringExpenseRepository {
+  @override
+  Stream<List<RecurringExpense>> getRecurringExpensesStream(String userId) =>
+      Stream.error(StateError('offline'));
+}
+
 class _RecoveringCategoryRepository extends CategoryRepository {
   int calls = 0;
 
@@ -81,6 +87,30 @@ class _RecoveringCredentialRepository extends CredentialRepository {
 
 void main() {
   group('loading recovery', () {
+    test('a recurring failure does not end the pending expense load', () async {
+      final repository = _ControlledExpenseRepository();
+      final viewModel = ExpenseViewModel(
+        repository: repository,
+        recurringRepository: _FailingRecurringExpenseRepository(),
+      );
+      viewModel.listenToExpenses('user');
+      await Future<void>.delayed(Duration.zero);
+      expect(viewModel.recurringError, isNotNull);
+      expect(viewModel.isLoading, isTrue);
+
+      repository.controller.add(
+        const ExpenseStreamSnapshot(
+          expenses: [],
+          isFromCache: false,
+          hasPendingWrites: false,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(viewModel.isLoading, isFalse);
+      expect(viewModel.syncStatus, ExpenseSyncStatus.synced);
+      viewModel.dispose();
+      await repository.controller.close();
+    });
     test('credential stream failure ends loading and can be retried', () async {
       final repository = _RecoveringCredentialRepository();
       final viewModel = CredentialViewModel(repository: repository);

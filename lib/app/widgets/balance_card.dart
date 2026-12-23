@@ -105,9 +105,7 @@ class BalanceCard extends ConsumerWidget {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               maxLines: 1,
-                              totalValue < 0
-                                  ? '- ${currencyFormatter.format(totalValue.abs())}'
-                                  : currencyFormatter.format(totalValue),
+                              currencyFormatter.format(totalValue),
                               style: theme.textTheme.headlineMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: textColor,

@@ -18,8 +18,8 @@ class DashboardMonthlyChart extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final allExpenses = ref.watch(
-      dashboardViewModelProvider.select((v) => v.allExpenses),
+    final (allExpenses, _) = ref.watch(
+      dashboardViewModelProvider.select((v) => (v.allExpenses, v.refreshCount)),
     );
     final enableIncomes = ref.watch(
       authViewModelProvider.select(

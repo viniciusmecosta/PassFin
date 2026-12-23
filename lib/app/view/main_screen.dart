@@ -266,14 +266,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                 color: theme.dividerTheme.color,
               ),
             Expanded(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeLeft: !isCompact,
-                child: MediaQuery.removeViewPadding(
-                  context: context,
-                  removeBottom: isCompact,
-                  child: stack,
-                ),
+              child: MediaQuery(
+                data: MediaQuery.of(context)
+                    .removePadding(removeLeft: !isCompact)
+                    .removeViewPadding(removeBottom: isCompact),
+                child: stack,
               ),
             ),
           ],

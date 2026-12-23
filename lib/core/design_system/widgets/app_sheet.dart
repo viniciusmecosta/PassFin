@@ -11,6 +11,7 @@ Future<T?> showAppSheet<T>({
   isScrollControlled: true,
   useSafeArea: true,
   isDismissible: isDismissible,
+  enableDrag: isDismissible,
   sheetAnimationStyle: AppAnimations.routeStyle(context),
   builder: builder,
 );

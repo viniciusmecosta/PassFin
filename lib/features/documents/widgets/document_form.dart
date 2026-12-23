@@ -68,7 +68,7 @@ class _DocumentFormState extends ConsumerState<DocumentForm> {
       key: widget.formKey,
       onChanged: widget.onChanged,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

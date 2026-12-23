@@ -72,7 +72,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       builder: (_) => _BudgetSheet(
         categoryName: categoryName,
         month:
-            '${_monthNames[_selectedMonth.month - 1]} de ${_selectedMonth.year}',
+            '${_monthNames[_selectedMonth.month - 1].toLowerCase()} de ${_selectedMonth.year}',
         currentLimit: currentLimit,
       ),
     );

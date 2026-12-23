@@ -226,7 +226,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final bool isLoading =
         (expenseViewModel.isLoading || categoryViewModel.isInitialLoading);
     final loadFailed =
-        expenseViewModel.loadErrorMessage != null &&
+        expenseViewModel.syncStatus == ExpenseSyncStatus.failed &&
         expenseViewModel.allExpenses.isEmpty;
     final summaryUnavailable =
         loadFailed ||
@@ -414,7 +414,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             ),
             if (isLoading)
               const ExpensesListSkeleton()
-            else if ((expenseViewModel.loadErrorMessage != null ||
+            else if ((loadFailed ||
                     categoryViewModel.errorMessage != null) &&
                 expenseViewModel.allExpenses.isEmpty)
               SliverFillRemaining(

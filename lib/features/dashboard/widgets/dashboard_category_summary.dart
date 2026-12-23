@@ -24,7 +24,7 @@ class _DashboardCategorySummaryState
   Widget build(BuildContext context) {
     ref.watch(
       dashboardViewModelProvider.select(
-        (v) => (v.allExpenses, v.categoryViewModel.categories),
+        (v) => (v.allExpenses, v.categoryViewModel.categories, v.refreshCount),
       ),
     );
     final model = ref.read(dashboardViewModelProvider);
