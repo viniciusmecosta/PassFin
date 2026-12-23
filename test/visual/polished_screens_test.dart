@@ -123,7 +123,7 @@ void main() {
               );
               final heading = tester.getRect(
                 find.text(
-                  width == 320 ? 'Entradas vs Saídas' : 'Gastos realizados',
+                  width == 320 ? 'Entradas e saídas' : 'Gastos realizados',
                 ),
               );
               expect(action.width, greaterThanOrEqualTo(48));

@@ -204,12 +204,14 @@ class FakeRecurringRepo extends Fake implements RecurringExpenseRepository {
 }
 
 class FakeExpenseVM extends ExpenseViewModel {
-  FakeExpenseVM()
-    : super(
-        repository: FakeExpenseRepo(),
-        recurringRepository: FakeRecurringRepo(),
-        widgetSnapshotWriter: (_) async {},
-      );
+  FakeExpenseVM({
+    ExpenseRepository? repository,
+    RecurringExpenseRepository? recurringRepository,
+  }) : super(
+         repository: repository ?? FakeExpenseRepo(),
+         recurringRepository: recurringRepository ?? FakeRecurringRepo(),
+         widgetSnapshotWriter: (_) async {},
+       );
 
   @override
   Future<void> checkAndCreateRecurringInstances(String userId) async {}
