@@ -524,13 +524,13 @@ class AuthViewModel extends ChangeNotifier {
       case 'weak-password':
         return 'A senha fornecida é muito fraca.';
       case 'email-already-in-use':
-        return 'Uma conta já existe para este email.';
+        return 'Uma conta já existe para este e-mail.';
       case 'user-not-found':
       case 'wrong-password':
       case 'invalid-credential':
-        return 'Email ou senha inválidos.';
+        return 'E-mail ou senha inválidos.';
       case 'account-exists-with-different-credential':
-        return 'Já existe uma conta com este email.';
+        return 'Já existe uma conta com este e-mail.';
       case 'invalid-email':
       case 'network-request-failed':
       case 'too-many-requests':

@@ -186,7 +186,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   _passwordFocusNode.requestFocus();
                 },
                 validator: (value) => (value == null || !value.contains('@'))
-                    ? 'Insira um email válido'
+                    ? 'Insira um e-mail válido'
                     : null,
               ),
               const SizedBox(height: AppSpacing.md),

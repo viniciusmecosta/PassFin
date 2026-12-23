@@ -10,7 +10,11 @@ Future<DateTime?> showAppDatePicker({
   return showDialog<DateTime>(
     context: context,
     animationStyle: AppAnimations.routeStyle(context),
-    builder: (_) => DatePickerDialog(
+    builder: (context) => DatePickerDialog(
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: ((MediaQuery.sizeOf(context).width - 360) / 2).clamp(0, 16),
+        vertical: 24,
+      ),
       initialEntryMode: MediaQuery.textScalerOf(context).scale(14) > 19
           ? DatePickerEntryMode.input
           : DatePickerEntryMode.calendar,

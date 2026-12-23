@@ -165,7 +165,7 @@ class CredentialForm extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             AppTextField(
               controller: emailController,
-              label: 'Email',
+              label: 'E-mail',
               prefixIcon: Icons.email_outlined,
               readOnly: !isEditing,
               keyboardType: TextInputType.emailAddress,

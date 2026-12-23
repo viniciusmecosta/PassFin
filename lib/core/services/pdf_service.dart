@@ -505,7 +505,7 @@ class PdfService {
       header.cells[0].value = 'Local/Serviço';
       header.cells[1].value = 'Login';
       header.cells[2].value = 'Senha';
-      header.cells[3].value = 'Email';
+      header.cells[3].value = 'E-mail';
       header.cells[4].value = 'Telefone';
       header.cells[5].value = 'Notas';
 

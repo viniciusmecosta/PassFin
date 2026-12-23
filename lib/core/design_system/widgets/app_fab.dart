@@ -50,3 +50,10 @@ class AppFab extends StatelessWidget {
     );
   }
 }
+
+class AppFabClearance extends StatelessWidget {
+  const AppFabClearance({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(height: 56);
+}

@@ -51,6 +51,12 @@ class _Expenses extends ChangeNotifier implements ExpenseViewModel {
   int listenCalls = 0;
 
   @override
+  ExpenseSyncStatus syncStatus = ExpenseSyncStatus.synced;
+
+  @override
+  String? recurringError;
+
+  @override
   void listenToExpenses(String userId) => listenCalls++;
 
   @override
@@ -199,6 +205,18 @@ void main() {
     final initialTheme = theme();
     final initialShell = shell();
     final initialListens = expenses.listenCalls;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(expenses.listenCalls, initialListens);
+    expenses.syncStatus = ExpenseSyncStatus.failed;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(expenses.listenCalls, initialListens + 1);
+    expenses.syncStatus = ExpenseSyncStatus.synced;
+    await settle();
+    final listensBefore = expenses.listenCalls;
 
     auth.currentUser = auth.currentUser;
     await settle();
@@ -206,12 +224,12 @@ void main() {
     await settle();
     expect(identical(theme(), initialTheme), isTrue);
     expect(identical(shell(), initialShell), isTrue);
-    expect(expenses.listenCalls, initialListens);
+    expect(expenses.listenCalls, listensBefore);
 
     auth.currentUser = auth.currentUser!.copyWith(enableIncomes: true);
     await settle();
     expect(identical(shell(), initialShell), isFalse);
-    expect(expenses.listenCalls, initialListens + 1);
+    expect(expenses.listenCalls, listensBefore + 1);
 
     auth.currentUser = auth.currentUser!.copyWith(
       themeColor: Colors.green.toARGB32(),
@@ -291,7 +309,7 @@ void main() {
     expect(layouts.cancelled, ['a']);
 
     container.listen(trashEntriesProvider('a'), (_, _) {}).close();
-    await tester.pump(const Duration(seconds: 29));
+    await tester.pump(const Duration(minutes: 4, seconds: 59));
     expect(trash.cancelled, isEmpty);
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();

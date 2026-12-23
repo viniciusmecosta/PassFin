@@ -220,7 +220,7 @@ class ActivityTile extends ConsumerWidget {
     Color color,
   ) {
     final amountText = currencyFormatter.format(expense.amount);
-    final text = expense.isIncome == true ? '+ $amountText' : '- $amountText';
+    final text = expense.isIncome == true ? '+$amountText' : '-$amountText';
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,

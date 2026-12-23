@@ -106,11 +106,11 @@ void main() {
     final form = tester.state<FormState>(find.byType(Form));
 
     await tester.enterText(_field('Nome do fornecedor / loja *'), 'Loja');
-    await tester.enterText(_field('Email'), 'nome+tag@loja.online');
+    await tester.enterText(_field('E-mail'), 'nome+tag@loja.online');
     expect(form.validate(), isTrue);
-    await tester.enterText(_field('Email'), 'nome@loja');
+    await tester.enterText(_field('E-mail'), 'nome@loja');
     expect(form.validate(), isFalse);
-    await tester.enterText(_field('Email'), '');
+    await tester.enterText(_field('E-mail'), '');
     await tester.enterText(_field('Nome do fornecedor / loja *'), '   ');
     expect(form.validate(), isFalse);
   });

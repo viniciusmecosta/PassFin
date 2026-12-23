@@ -154,7 +154,7 @@ class SupplierForm extends ConsumerWidget {
           _fieldPair(
             AppTextField(
               controller: emailController,
-              label: 'Email',
+              label: 'E-mail',
               prefixIcon: Icons.email_outlined,
               keyboardType: TextInputType.emailAddress,
               readOnly: !isEditing,
@@ -163,7 +163,7 @@ class SupplierForm extends ConsumerWidget {
                 if (value == null || value.isEmpty) return null;
                 final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
                 if (!emailRegex.hasMatch(value)) {
-                  return 'Insira um email válido';
+                  return 'Insira um e-mail válido';
                 }
                 return null;
               },

@@ -10,6 +10,7 @@ import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/widgets/main_bottom_navigation_bar.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/app/widgets/tab_selection_transition.dart';
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/credentials/view/credentials_screen.dart';
 import 'package:passfin/features/dashboard/view/dashboard_screen.dart';
@@ -17,6 +18,7 @@ import 'package:passfin/features/documents/view/documents_screen.dart';
 import 'package:passfin/features/documents/viewmodel/document_viewmodel.dart';
 import 'package:passfin/features/expenses/view/expenses_screen.dart';
 import 'package:passfin/features/expenses/viewmodel/expense_viewmodel.dart';
+import 'package:passfin/features/goals/repository/savings_goal_repository.dart';
 import 'package:passfin/features/suppliers/view/suppliers_screen.dart';
 import 'package:passfin/features/trash/repository/trash_repository.dart';
 import 'package:passfin/features/user/view/user_screen.dart';
@@ -32,6 +34,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   final Set<AppDestination> _loadedDestinations = {};
   late final AutomaticBackupService _automaticBackupService;
   late final AppLockService _appLockService;
+  late final AppLifecycleListener _lifecycle;
   Timer? _automaticBackupTimer;
   bool _isPurgingTrash = false;
   String? _lastUserId;
@@ -39,7 +42,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
   void _onLockChanged() {
     if (!_appLockService.isLocked) {
-      _purgeExpiredTrash();
+      _purgeDeletedItems();
     }
   }
 
@@ -49,19 +52,20 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     _automaticBackupService = AutomaticBackupService(
       currentUserId: () => ref.read(authViewModelProvider).currentUser?.id,
     );
+    _lifecycle = AppLifecycleListener(onResume: _retryFailedExpenses);
     _appLockService = ref.read(appLockServiceProvider);
     _appLockService.addListener(_onLockChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _runAutomaticBackup();
-      _purgeExpiredTrash();
+      _purgeDeletedItems();
     });
     _automaticBackupTimer = Timer.periodic(const Duration(hours: 1), (_) {
       _runAutomaticBackup();
-      _purgeExpiredTrash();
+      _purgeDeletedItems();
     });
   }
 
-  Future<void> _purgeExpiredTrash() async {
+  Future<void> _purgeDeletedItems() async {
     if (!mounted ||
         _isPurgingTrash ||
         ref.read(appLockServiceProvider).isLocked) {
@@ -81,10 +85,24 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             .read(documentViewModelProvider)
             .retryPendingAttachmentCleanup(userId);
       }
+      if (!mounted) return;
+      await ref
+          .read(savingsGoalRepositoryProvider)
+          .resumePendingDeletions(userId);
     } catch (_) {
       return;
     } finally {
       _isPurgingTrash = false;
+    }
+  }
+
+  void _retryFailedExpenses() {
+    final userId = ref.read(authViewModelProvider).currentUser?.id;
+    final expenses = ref.read(expenseViewModelProvider);
+    if (userId != null &&
+        (expenses.syncStatus == ExpenseSyncStatus.failed ||
+            expenses.recurringError != null)) {
+      expenses.listenToExpenses(userId);
     }
   }
 
@@ -96,6 +114,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _automaticBackupTimer?.cancel();
     _appLockService.removeListener(_onLockChanged);
     super.dispose();
@@ -121,6 +140,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final navigationViewModel = ref.watch(navigationViewModelProvider);
+    ref.listen(
+      navigationViewModelProvider.select((v) => v.currentDestination),
+      (_, _) => _retryFailedExpenses(),
+    );
     final session = ref.watch(
       authViewModelProvider.select(
         (v) => (
@@ -275,6 +298,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             ),
           ],
         ),
+        floatingActionButton: const AppFabClearance(),
         bottomNavigationBar: isCompact ? const MainBottomNavigationBar() : null,
       ),
     );

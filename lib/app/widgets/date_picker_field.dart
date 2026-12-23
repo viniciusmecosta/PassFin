@@ -9,6 +9,8 @@ class DatePickerField extends ConsumerWidget {
   final DateTime selectedDate;
   final bool isEditing;
   final Function(DateTime) onDateSelected;
+  final DateTime? firstDate;
+  final DateTime? lastDate;
 
   const DatePickerField({
     super.key,
@@ -16,6 +18,8 @@ class DatePickerField extends ConsumerWidget {
     required this.selectedDate,
     required this.isEditing,
     required this.onDateSelected,
+    this.firstDate,
+    this.lastDate,
   });
 
   String _formatDate(DateTime date) {
@@ -37,8 +41,8 @@ class DatePickerField extends ConsumerWidget {
     final pickedDate = await showAppDatePicker(
       context: context,
       initialDate: selectedDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      firstDate: firstDate ?? DateTime(2000),
+      lastDate: lastDate ?? DateTime(2100),
     );
     if (pickedDate != null && pickedDate != selectedDate) {
       onDateSelected(pickedDate);
@@ -60,9 +64,8 @@ class DatePickerField extends ConsumerWidget {
         ),
         child: Text(
           _formatDate(selectedDate),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
         ),
       ),
     );

@@ -51,7 +51,7 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
       if (mounted) {
         SnackbarService.showSuccess(
           context,
-          'Enviamos um link de verificação para seu email.',
+          'Enviamos um link de verificação para seu e-mail.',
         );
       }
     } catch (_) {
@@ -77,7 +77,7 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
         if (result.isSuccess) {
           SnackbarService.showSuccess(
             context,
-            'Confira seu email para redefinir a senha.',
+            'Confira seu e-mail para redefinir a senha.',
           );
         } else {
           SnackbarService.showError(
@@ -114,10 +114,10 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
     final hasPassword = providers.contains('password');
     final hasGoogle = providers.contains('google.com');
     final method = hasPassword && hasGoogle
-        ? 'Email e Google'
+        ? 'E-mail e Google'
         : hasGoogle
         ? 'Google'
-        : 'Email e senha';
+        : 'E-mail e senha';
     final theme = Theme.of(context);
 
     return AppPageScaffold(
@@ -133,7 +133,7 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.alternate_email),
-                    title: const Text('Email da conta'),
+                    title: const Text('E-mail da conta'),
                     subtitle: Text(email),
                   ),
                   const Divider(height: 1),
@@ -155,8 +155,8 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
                       ),
                       title: Text(
                         account.emailVerified
-                            ? 'Email verificado'
-                            : 'Email ainda não verificado',
+                            ? 'E-mail verificado'
+                            : 'E-mail ainda não verificado',
                       ),
                       trailing: IconButton(
                         tooltip: 'Atualizar verificação',
@@ -180,7 +180,7 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
               OutlinedButton.icon(
                 onPressed: _busy ? null : () => _sendPasswordReset(email),
                 icon: const Icon(Icons.password_outlined),
-                label: const Text('Redefinir senha por email'),
+                label: const Text('Redefinir senha por e-mail'),
               ),
             ],
             const SizedBox(height: AppSpacing.sm),

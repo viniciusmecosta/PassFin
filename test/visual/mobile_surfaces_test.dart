@@ -136,10 +136,7 @@ Step snack(void Function(BuildContext context) show) => (tester) async {
   await settle(tester);
   final bar = tester.getRect(
     find
-        .descendant(
-          of: find.byType(SnackBar),
-          matching: find.byType(Material),
-        )
+        .descendant(of: find.byType(SnackBar), matching: find.byType(Material))
         .first,
   );
   for (final type in [AppFab, NavigationBar]) {
@@ -767,7 +764,9 @@ void main() {
               errors.addAll(
                 await targets(
                   tester,
-                  frameworkSized: surface.name == 'date_picker',
+                  frameworkSized:
+                      surface.name == 'date_picker' &&
+                      (config.size.width < 360 || config == landscape),
                 ),
               );
             }

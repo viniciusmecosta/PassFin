@@ -127,10 +127,7 @@ void main() {
     testWidgets('snackbar clears the FAB in the $name', (tester) async {
       smallPhone(tester);
       final page = Scaffold(
-        floatingActionButton: AppFab(
-          onPressed: () {},
-          label: 'Novo',
-        ),
+        floatingActionButton: AppFab(onPressed: () {}, label: 'Novo'),
         body: Builder(
           builder: (context) => TextButton(
             onPressed: () => SnackbarService.showError(context, 'Falhou.'),
@@ -142,6 +139,7 @@ void main() {
         app(
           shell
               ? Scaffold(
+                  floatingActionButton: const AppFabClearance(),
                   body: page,
                   bottomNavigationBar: NavigationBar(
                     destinations: const [
@@ -163,7 +161,9 @@ void main() {
             )
             .first,
       );
-      expect(bar.overlaps(tester.getRect(find.byType(AppFab))), isFalse);
+      final fab = tester.getRect(find.byType(AppFab));
+      expect(bar.overlaps(fab), isFalse);
+      expect(fab.top - bar.bottom, lessThanOrEqualTo(24));
       if (shell) {
         expect(
           bar.overlaps(tester.getRect(find.byType(NavigationBar))),

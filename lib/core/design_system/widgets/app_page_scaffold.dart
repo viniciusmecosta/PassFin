@@ -73,7 +73,8 @@ class _AppPageScaffoldState extends State<AppPageScaffold> {
                   ),
                 ),
               ),
-        floatingActionButton: widget.floatingActionButton,
+        floatingActionButton:
+            widget.floatingActionButton ?? const AppFabClearance(),
         floatingActionButtonLocation: widget.floatingActionButtonLocation,
         bottomNavigationBar: widget.bottomNavigationBar,
         resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
