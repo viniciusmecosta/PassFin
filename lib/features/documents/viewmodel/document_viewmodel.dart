@@ -311,7 +311,7 @@ class DocumentViewModel extends ChangeNotifier {
               .toList(),
         ),
       );
-      if (!_saveQueued) await retryPendingAttachmentCleanup(userId);
+      if (!_saveQueued) unawaited(retryPendingAttachmentCleanup(userId));
       return true;
     } catch (e) {
       _setErrorMessage('Não foi possível atualizar o documento.');

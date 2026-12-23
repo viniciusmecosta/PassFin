@@ -534,7 +534,17 @@ class ExpenseViewModel extends ChangeNotifier {
     }
   }
 
+  void _requireLoaded() {
+    if (_syncStatus == ExpenseSyncStatus.loading ||
+        _syncStatus == ExpenseSyncStatus.failed) {
+      throw StateError(
+        'Os lançamentos ainda não foram carregados. Tente novamente em instantes.',
+      );
+    }
+  }
+
   Future<void> deleteInstallmentGroup(String userId, String groupId) async {
+    _requireLoaded();
     final expensesToDelete = await _repository.getExpensesForInstallmentGroup(
       userId,
       groupId,
@@ -579,7 +589,7 @@ class ExpenseViewModel extends ChangeNotifier {
     );
   }
 
-  Future<RecurringDeleteSnapshot?> deleteRecurringExpense(
+  Future<RecurringDeleteSnapshot> deleteRecurringExpense(
     String userId,
     String expenseId, {
     int deleteMode = 0,
@@ -603,6 +613,7 @@ class ExpenseViewModel extends ChangeNotifier {
       ),
     );
 
+    if (effectiveMode != RecurrenceDeleteMode.onlyRule) _requireLoaded();
     final linkedExpenses = effectiveMode == RecurrenceDeleteMode.onlyRule
         ? <Expense>[]
         : await _repository.getExpensesForRecurringRule(userId, expenseId);
@@ -614,7 +625,7 @@ class ExpenseViewModel extends ChangeNotifier {
     );
 
     if (!result.isSuccess) throw StateError(result.safeError!);
-    return result.data;
+    return result.data!;
   }
 
   Future<void> undoDeleteRecurringExpense(
@@ -626,13 +637,6 @@ class ExpenseViewModel extends ChangeNotifier {
       snapshot: snapshot,
     );
     if (!result.isSuccess) throw StateError(result.safeError!);
-  }
-
-  Future<void> restoreRecurringExpense(
-    String userId,
-    RecurringExpense expense,
-  ) async {
-    await _recurringRepository.restoreRecurringExpense(userId, expense);
   }
 
   Future<void> checkAndCreateRecurringInstances(String userId) async {

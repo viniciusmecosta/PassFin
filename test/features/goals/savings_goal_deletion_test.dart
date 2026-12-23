@@ -28,10 +28,11 @@ class _GoalRepository extends SavingsGoalRepository {
   Future<void> resumePendingDeletions(String userId) async {}
 
   @override
-  Future<void> deleteGoal(String userId, String goalId) async {
+  Future<bool> deleteGoal(String userId, String goalId) async {
     expect(userId, 'user');
     expect(goalId, goal.id);
     deletions++;
+    return true;
   }
 }
 

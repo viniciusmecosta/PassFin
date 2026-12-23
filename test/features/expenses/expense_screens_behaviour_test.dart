@@ -96,13 +96,13 @@ class _Expenses extends ExpenseViewModel {
   }
 
   @override
-  Future<RecurringDeleteSnapshot?> deleteRecurringExpense(
+  Future<RecurringDeleteSnapshot> deleteRecurringExpense(
     String userId,
     String expenseId, {
     int deleteMode = 0,
     RecurrenceDeleteMode? mode,
   }) async {
-    if (failDelete) throw StateError('falhou');
+    if (failDelete) throw Exception('falhou');
     deletedMode = deleteMode;
     return RecurringDeleteSnapshot(
       rule: _rule(),
@@ -386,7 +386,10 @@ void main() {
     await tester.tap(find.text('Parar de gerar novas'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Erro ao excluir despesa.'), findsOneWidget);
+    expect(
+      find.text('Não foi possível excluir a despesa. Tente novamente.'),
+      findsOneWidget,
+    );
     expect(find.text('Despesa recorrente excluída.'), findsNothing);
     expect(find.text('Editar despesa recorrente'), findsOneWidget);
   });

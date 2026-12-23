@@ -21,3 +21,7 @@ Future<bool> confirmOrQueue(Future<void> write) {
     },
   );
 }
+
+void queueWrite(Future<void> write) => unawaited(
+  write.then<void>((_) {}, onError: (_) => onQueuedWriteRejected?.call()),
+);

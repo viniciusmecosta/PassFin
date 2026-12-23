@@ -61,9 +61,16 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
     }
     setState(() => _deletingGoalIds.add(goal.id));
     try {
-      await ref.read(savingsGoalRepositoryProvider).deleteGoal(userId, goal.id);
+      final completed = await ref
+          .read(savingsGoalRepositoryProvider)
+          .deleteGoal(userId, goal.id);
       if (mounted) {
-        SnackbarService.showSuccess(context, 'Meta e histórico excluídos.');
+        SnackbarService.showSuccess(
+          context,
+          completed
+              ? 'Meta e histórico excluídos.'
+              : 'A exclusão termina quando houver conexão.',
+        );
       }
     } catch (_) {
       if (mounted) {

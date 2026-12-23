@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/models/expense_model.dart';
+import 'package:passfin/core/services/atomic_write.dart';
 
 class ExpenseStreamSnapshot {
   final List<Expense> expenses;
@@ -345,10 +346,9 @@ class ExpenseRepository {
         .orderBy(FieldPath.documentId);
     DocumentSnapshot<Expense>? cursor;
     while (true) {
-      final page =
-          await (cursor == null ? query : query.startAfterDocument(cursor))
-              .limit(200)
-              .get(const GetOptions(source: Source.server));
+      final page = await getServerOrCache(
+        (cursor == null ? query : query.startAfterDocument(cursor)).limit(200),
+      );
       expenses.addAll(page.docs.map((doc) => doc.data()));
       if (page.docs.length < 200) break;
       cursor = page.docs.last;

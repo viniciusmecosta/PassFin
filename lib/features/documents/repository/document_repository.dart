@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/core/services/atomic_write.dart';
 import 'package:passfin/core/models/document_model.dart';
 
 class DocumentRepository {
@@ -118,14 +119,14 @@ class DocumentRepository {
 
   Future<List<Document>> getDocumentFamily(String userId, String rootId) async {
     final collection = getDocumentsCollection(userId);
-    final root = await collection
-        .doc(rootId)
-        .get(const GetOptions(source: Source.server));
-    final versions = await collection
-        .where('originalDocumentId', isEqualTo: rootId)
-        .get(const GetOptions(source: Source.server));
+    final roots = await getServerOrCache(
+      collection.where(FieldPath.documentId, isEqualTo: rootId),
+    );
+    final versions = await getServerOrCache(
+      collection.where('originalDocumentId', isEqualTo: rootId),
+    );
     final byId = <String, Document>{
-      if (root.exists) root.id: root.data()!,
+      for (final snapshot in roots.docs) snapshot.id: snapshot.data(),
       for (final snapshot in versions.docs) snapshot.id: snapshot.data(),
     };
     return byId.values.toList();

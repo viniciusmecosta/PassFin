@@ -184,9 +184,13 @@ class GoalMoveDialog extends ConsumerStatefulWidget {
 
 class _GoalMoveDialogState extends ConsumerState<GoalMoveDialog> {
   final _controller = BrlInputController();
+  late final _movementId = ref
+      .read(savingsGoalRepositoryProvider)
+      .reserveMovementId(widget.userId);
   String? _amountError;
   String? _saveError;
   bool _saving = false;
+  bool _isRetry = false;
 
   @override
   void dispose() {
@@ -216,13 +220,18 @@ class _GoalMoveDialogState extends ConsumerState<GoalMoveDialog> {
             widget.userId,
             widget.goal.id,
             widget.withdrawal ? -value : value,
+            movementId: _movementId,
+            isRetry: _isRetry,
           );
       if (mounted) Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() {
           _saving = false;
-          _saveError = 'Não foi possível atualizar a meta. Tente novamente.';
+          _isRetry = _isRetry || error is! StateError;
+          _saveError = error is StateError
+              ? error.message
+              : 'Não foi possível atualizar a meta. Tente novamente.';
         });
       }
     }

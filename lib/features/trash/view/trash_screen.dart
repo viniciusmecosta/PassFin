@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
 import 'package:passfin/core/design_system/widgets/app_list_row.dart';
@@ -68,9 +70,11 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     try {
       await ref.read(trashRepositoryProvider).deleteForever(userId, entry.id);
       if (entry.collection == 'documents') {
-        await ref
-            .read(documentViewModelProvider)
-            .retryPendingAttachmentCleanup(userId);
+        unawaited(
+          ref
+              .read(documentViewModelProvider)
+              .retryPendingAttachmentCleanup(userId),
+        );
       }
       if (mounted) {
         SnackbarService.showSuccess(context, 'Item excluído definitivamente.');

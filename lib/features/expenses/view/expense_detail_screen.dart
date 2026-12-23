@@ -232,11 +232,13 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
           Navigator.of(currentContext).pop();
         }
       }
-    } catch (_) {
+    } catch (error) {
       if (currentContext.mounted) {
         SnackbarService.showError(
           currentContext,
-          'Não foi possível concluir a exclusão. Tente novamente.',
+          error is StateError
+              ? error.message
+              : 'Não foi possível concluir a exclusão. Tente novamente.',
         );
       }
     } finally {

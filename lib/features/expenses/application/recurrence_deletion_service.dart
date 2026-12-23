@@ -1,6 +1,7 @@
 import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/models/recurring_expense_model.dart';
 import 'package:passfin/core/operations/operation_result.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/time/app_clock.dart';
 import 'package:passfin/features/expenses/domain/recurrence_occurrence.dart';
 import 'package:passfin/features/expenses/repository/expense_repository.dart';
@@ -80,15 +81,15 @@ class RecurrenceDeletionService {
         deletedAt: now,
       );
 
-      for (final exp in expensesToDelete) {
-        if (exp.id != null && exp.id!.isNotEmpty) {
-          await expenseRepository.deleteExpense(userId, exp.id!);
-        }
-      }
-
-      if (rule.id != null) {
-        await recurringRepository.deleteRecurringExpense(userId, rule.id!);
-      }
+      await confirmOrQueue(
+        Future.wait([
+          if (rule.id != null)
+            recurringRepository.deleteRecurringExpense(userId, rule.id!),
+          for (final exp in expensesToDelete)
+            if (exp.id != null && exp.id!.isNotEmpty)
+              expenseRepository.deleteExpense(userId, exp.id!),
+        ]),
+      );
 
       return OperationResult.completed(
         data: snapshot,
@@ -111,11 +112,13 @@ class RecurrenceDeletionService {
     required RecurringDeleteSnapshot snapshot,
   }) async {
     try {
-      await recurringRepository.restoreRecurringExpense(userId, snapshot.rule);
-
-      for (final exp in snapshot.deletedExpenses) {
-        await expenseRepository.restoreExpense(userId, exp);
-      }
+      await confirmOrQueue(
+        Future.wait([
+          recurringRepository.restoreRecurringExpense(userId, snapshot.rule),
+          for (final exp in snapshot.deletedExpenses)
+            expenseRepository.restoreExpense(userId, exp),
+        ]),
+      );
 
       return OperationResult.completed(
         count: snapshot.deletedExpenses.length + 1,

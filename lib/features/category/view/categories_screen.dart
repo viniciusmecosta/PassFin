@@ -16,6 +16,7 @@ import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/money/money.dart';
 import 'package:passfin/core/money/money_parser.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/category/repository/category_budget_repository.dart';
@@ -80,14 +81,16 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final userId = ref.read(authViewModelProvider).currentUser?.id;
     if (userId == null) return;
     try {
-      await ref
-          .read(categoryBudgetRepositoryProvider)
-          .setMonthlyBudget(
-            userId,
-            _selectedMonth,
-            categoryId,
-            chosenLimit < 0 ? null : chosenLimit,
-          );
+      await confirmOrQueue(
+        ref
+            .read(categoryBudgetRepositoryProvider)
+            .setMonthlyBudget(
+              userId,
+              _selectedMonth,
+              categoryId,
+              chosenLimit < 0 ? null : chosenLimit,
+            ),
+      );
       if (mounted) {
         SnackbarService.showSuccess(context, 'Orçamento atualizado.');
       }

@@ -39,3 +39,23 @@ Future<bool> showAppConfirmDialog(
   );
   return confirmed ?? false;
 }
+
+Future<void> showAppNoticeDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) => showDialog<void>(
+  context: context,
+  animationStyle: AppAnimations.routeStyle(context),
+  builder: (context) => AlertDialog(
+    scrollable: true,
+    title: Text(title),
+    content: Text(message),
+    actions: [
+      FilledButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Entendi'),
+      ),
+    ],
+  ),
+);

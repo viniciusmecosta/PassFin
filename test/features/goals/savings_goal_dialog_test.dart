@@ -21,6 +21,8 @@ class _Auth extends AuthViewModel {
 
 class _Goals extends SavingsGoalRepository {
   final moves = <int>[];
+  final movementIds = <String?>[];
+  final retries = <bool>[];
   Completer<void> pending = Completer<void>();
 
   @override
@@ -38,7 +40,18 @@ class _Goals extends SavingsGoalRepository {
   Future<void> resumePendingDeletions(String userId) async {}
 
   @override
-  Future<void> moveAmount(String userId, String goalId, int amountMinor) {
+  String reserveMovementId(String userId) => 'movimento';
+
+  @override
+  Future<void> moveAmount(
+    String userId,
+    String goalId,
+    int amountMinor, {
+    String? movementId,
+    bool isRetry = false,
+  }) {
+    movementIds.add(movementId);
+    retries.add(isRetry);
     moves.add(amountMinor);
     return pending.future;
   }
@@ -82,7 +95,7 @@ void main() {
     expect(repository.moves, [1500]);
     expect(find.byType(GoalMoveDialog), findsOneWidget);
 
-    repository.pending.completeError(StateError('offline'));
+    repository.pending.completeError(Exception('offline'));
     await tester.pumpAndSettle();
     expect(find.byType(GoalMoveDialog), findsOneWidget);
     expect(find.text('R\$ 15,00'), findsOneWidget);
@@ -96,6 +109,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(GoalMoveDialog), findsNothing);
     expect(repository.moves, [1500, 1500]);
+    expect(repository.movementIds, ['movimento', 'movimento']);
+    expect(repository.retries, [false, true]);
     await tester.pump(const Duration(seconds: 4));
   });
 }

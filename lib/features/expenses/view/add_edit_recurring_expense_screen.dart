@@ -272,13 +272,11 @@ class _AddEditRecurringExpenseScreenState
     final deletedExpense = widget.expense!;
 
     try {
-      final deletion = viewModel.deleteRecurringExpense(
+      final snapshot = await viewModel.deleteRecurringExpense(
         userId,
         deletedExpense.id!,
         deleteMode: result,
       );
-      final confirmed = result != 0 || await confirmOrQueue(deletion);
-      final snapshot = confirmed ? await deletion : null;
       if (!currentContext.mounted ||
           !ModalRoute.of(currentContext)!.isCurrent) {
         return;
@@ -288,11 +286,7 @@ class _AddEditRecurringExpenseScreenState
         message: 'Despesa recorrente excluída.',
         onUndo: () async {
           try {
-            if (snapshot != null) {
-              await viewModel.undoDeleteRecurringExpense(userId, snapshot);
-            } else {
-              await viewModel.restoreRecurringExpense(userId, deletedExpense);
-            }
+            await viewModel.undoDeleteRecurringExpense(userId, snapshot);
           } catch (_) {
             if (screenNavigator.mounted) {
               SnackbarService.showError(
@@ -306,7 +300,12 @@ class _AddEditRecurringExpenseScreenState
       screenNavigator.pop();
     } catch (e) {
       if (!currentContext.mounted) return;
-      SnackbarService.showError(currentContext, 'Erro ao excluir despesa.');
+      SnackbarService.showError(
+        currentContext,
+        e is StateError
+            ? e.message
+            : 'Não foi possível excluir a despesa. Tente novamente.',
+      );
     } finally {
       if (mounted) setState(() => _isDeleting = false);
     }

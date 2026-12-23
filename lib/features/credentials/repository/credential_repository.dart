@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/core/services/atomic_write.dart';
 import 'package:passfin/core/models/credential_model.dart';
 import 'package:passfin/core/models/folder_model.dart';
 
@@ -95,20 +96,24 @@ class CredentialRepository {
   }
 
   Future<void> deleteFolder(String userId, String folderId) async {
-    final credentials = await _getCredentialsCollection(userId)
-        .where('folder_id', isEqualTo: folderId)
-        .get();
-
-    for (var offset = 0; offset < credentials.docs.length; offset += 450) {
+    final credentials = await getServerOrCache(
+      _getCredentialsCollection(userId).where('folder_id', isEqualTo: folderId),
+    );
+    final writes = <Future<void>>[];
+    var offset = 0;
+    while (true) {
       final batch = _firestore.batch();
-      final end = (offset + 450).clamp(0, credentials.docs.length);
-      for (final doc in credentials.docs.sublist(offset, end)) {
+      final page = credentials.docs.skip(offset).take(450);
+      for (final doc in page) {
         batch.update(doc.reference, {'folder_id': null});
       }
-      await batch.commit();
+      offset += 450;
+      final isLast = offset >= credentials.docs.length;
+      if (isLast) batch.delete(_getFoldersCollection(userId).doc(folderId));
+      writes.add(batch.commit());
+      if (isLast) break;
     }
-
-    await _getFoldersCollection(userId).doc(folderId).delete();
+    await Future.wait(writes);
   }
 }
 

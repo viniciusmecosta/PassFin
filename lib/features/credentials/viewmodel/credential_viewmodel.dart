@@ -61,6 +61,7 @@ class CredentialViewModel extends ChangeNotifier {
 
   List<Credential> _allCredentials = [];
   List<Folder> _allFolders = [];
+  bool _foldersLoaded = false;
   List<dynamic> _currentDisplayItems = [];
 
   bool _isLoading = false;
@@ -146,6 +147,7 @@ class CredentialViewModel extends ChangeNotifier {
     if (_listeningUserId != userId) {
       _allCredentials = [];
       _allFolders = [];
+      _foldersLoaded = false;
       _currentDisplayItems = [];
       _currentFolderId = null;
       _searchQuery = '';
@@ -162,6 +164,7 @@ class CredentialViewModel extends ChangeNotifier {
     ) {
       if (_listeningUserId != userId) return;
       _allFolders = folders;
+      _foldersLoaded = true;
       _updateDisplayList();
     }, onError: (Object error) => _handleLoadError(userId));
 
@@ -195,10 +198,15 @@ class CredentialViewModel extends ChangeNotifier {
     final List<dynamic> newList = [];
 
     if (_currentFolderId == null) {
+      final folderIds = _allFolders.map((folder) => folder.id).toSet();
       newList.addAll(_allFolders);
       newList.addAll(
         _searchQuery.isEmpty
-            ? _allCredentials.where((c) => c.folderId == null)
+            ? _allCredentials.where(
+                (c) =>
+                    c.folderId == null ||
+                    (_foldersLoaded && !folderIds.contains(c.folderId)),
+              )
             : _allCredentials,
       );
     } else {
@@ -255,7 +263,7 @@ class CredentialViewModel extends ChangeNotifier {
   }
 
   Future<void> deleteFolder(String userId, String folderId) async {
-    await _repository.deleteFolder(userId, folderId);
+    await confirmOrQueue(_repository.deleteFolder(userId, folderId));
   }
 
   Future<bool> addCredential({

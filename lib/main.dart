@@ -12,13 +12,13 @@ import 'package:passfin/app/utils/app_system_ui.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/view/auth_gate.dart';
 import 'package:passfin/app/view/lock_screen.dart';
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/services/app_lock_service.dart';
 import 'package:passfin/core/services/home_widget_service.dart';
 import 'package:passfin/core/services/notification_service.dart';
 import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/services/sensitive_export_cache.dart';
-import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/app/view/startup_screen.dart';
 import 'package:passfin/features/dashboard/viewmodel/dashboard_viewmodel.dart';
@@ -96,6 +96,7 @@ class MyApp extends ConsumerStatefulWidget {
 class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   Uri? _pendingWidgetUri;
   StreamSubscription<Uri?>? _widgetClickedSubscription;
+  bool _isRejectedWriteOpen = false;
   bool _isWaitingForWidgetReady = false;
   bool _isWidgetNavigationScheduled = false;
   DateTime _lastActiveDay = DateUtils.dateOnly(DateTime.now());
@@ -167,13 +168,19 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     _isWaitingForWidgetReady = false;
   }
 
-  void _showRejectedWrite() {
+  Future<void> _showRejectedWrite() async {
     final navigationContext = navigatorKey.currentContext;
-    if (navigationContext == null) return;
-    SnackbarService.showError(
-      navigationContext,
-      'Uma alteração feita sem conexão não pôde ser sincronizada. Confira seus dados.',
-    );
+    if (navigationContext == null || _isRejectedWriteOpen) return;
+    _isRejectedWriteOpen = true;
+    try {
+      await showAppNoticeDialog(
+        navigationContext,
+        title: 'Alteração não sincronizada',
+        message: 'Uma alteração feita sem conexão não pôde ser salva e foi desfeita. Confira seus dados e refaça se precisar.',
+      );
+    } finally {
+      _isRejectedWriteOpen = false;
+    }
   }
 
   ThemeMode _resolveThemeMode(String? storedMode) {

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/core/models/expense_category_model.dart';
 import 'package:passfin/core/utils/string_extensions.dart';
@@ -162,7 +163,7 @@ class AuthRepository {
         hasDefaultsToCreate = true;
       }
       if (hasDefaultsToCreate) {
-        await batch.commit();
+        await confirmOrQueue(batch.commit());
       }
     } catch (e) {
       if (kDebugMode) {

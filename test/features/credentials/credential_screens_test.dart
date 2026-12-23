@@ -139,6 +139,19 @@ void main() {
     viewModel.dispose();
   });
 
+  test('credentials of a missing folder stay reachable at the root', () async {
+    final encryption = _encryption();
+    final viewModel = CredentialViewModel(
+      repository: _Repo([
+        _credential(encryption, location: 'Banco', folderId: 'apagada'),
+      ]),
+      encryptionService: encryption,
+    )..listenToCredentials(userId);
+    await Future<void>.delayed(Duration.zero);
+    expect(viewModel.currentDisplayItems.whereType<Credential>(), hasLength(1));
+    viewModel.dispose();
+  });
+
   test('a typed password replaces an undecryptable one', () async {
     final encryption = _encryption();
     final repository = _Repo();
