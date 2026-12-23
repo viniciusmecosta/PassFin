@@ -86,6 +86,7 @@ class _NavigationCustomizationScreenState
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authViewModelProvider).currentUser;
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
     return AppPageScaffold(
       appBar: AppBar(title: const Text('Personalizar abas')),
       body: AppFormPageBody(
@@ -128,8 +129,17 @@ class _NavigationCustomizationScreenState
                         ),
                         Expanded(
                           child: SwitchListTile(
-                            secondary: Icon(destination.icon),
-                            title: Text(destination.label),
+                            contentPadding: const EdgeInsets.only(
+                              right: AppSpacing.xs,
+                            ),
+                            secondary: largeText
+                                ? null
+                                : Icon(destination.icon),
+                            title: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(destination.label),
+                            ),
                             subtitle: fixed
                                 ? const Text('Sempre disponível')
                                 : null,

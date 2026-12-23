@@ -54,7 +54,7 @@ class RecurringExpenseListTile extends ConsumerWidget {
         ),
       ),
     );
-    final stackAmount = MediaQuery.textScalerOf(context).scale(14) > 19;
+    final stackAmount = MediaQuery.textScalerOf(context).scale(14) > 17;
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -116,7 +116,8 @@ class RecurringExpenseListTile extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  if (stackAmount) amount,
+                  if (stackAmount)
+                    FittedBox(fit: BoxFit.scaleDown, child: amount),
                 ],
               ),
             ),

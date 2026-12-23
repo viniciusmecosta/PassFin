@@ -16,6 +16,11 @@ class DocumentListTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 17;
+    const principalBadge = AppStatusBadge(
+      label: 'Principal',
+      variant: AppBadgeVariant.info,
+    );
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -56,15 +61,13 @@ class DocumentListTile extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (doc.isPrincipal) ...[
+                    if (doc.isPrincipal && !largeText) ...[
                       const SizedBox(width: AppSpacing.xs),
-                      const AppStatusBadge(
-                        label: 'Principal',
-                        variant: AppBadgeVariant.info,
-                      ),
+                      principalBadge,
                     ],
                   ],
                 ),
+                if (doc.isPrincipal && largeText) principalBadge,
                 if (doc.number != null && doc.number!.trim().isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(

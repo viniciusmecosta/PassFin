@@ -155,38 +155,41 @@ class ExpenseForm extends ConsumerWidget {
           MergeSemantics(
             child: Semantics(
               label: amountLabel,
-              child: TextFormField(
-                controller: amountController,
-                readOnly: !isEditing,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: TextFormField(
+                  controller: amountController,
+                  readOnly: !isEditing,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textAlign: TextAlign.center,
+                  textInputAction: TextInputAction.next,
+                  style: theme.textTheme.displayMedium?.copyWith(
+                    color: accentColor,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                  ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    filled: false,
+                    contentPadding: EdgeInsets.zero,
+                    isDense: true,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Informe o valor';
+                    }
+                    if (amountController.numberValue <= 0) {
+                      return 'O valor deve ser maior que zero';
+                    }
+                    return null;
+                  },
                 ),
-                textAlign: TextAlign.center,
-                textInputAction: TextInputAction.next,
-                style: theme.textTheme.displayMedium?.copyWith(
-                  color: accentColor,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.4,
-                ),
-                decoration: const InputDecoration(
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  errorBorder: InputBorder.none,
-                  focusedErrorBorder: InputBorder.none,
-                  filled: false,
-                  contentPadding: EdgeInsets.zero,
-                  isDense: true,
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Informe o valor';
-                  }
-                  if (amountController.numberValue <= 0) {
-                    return 'O valor deve ser maior que zero';
-                  }
-                  return null;
-                },
               ),
             ),
           ),

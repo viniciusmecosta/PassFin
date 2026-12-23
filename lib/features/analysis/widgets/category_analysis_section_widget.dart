@@ -353,11 +353,14 @@ class _CategoryAnalysisSectionWidgetState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      valueText,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurface,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        valueText,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 2),

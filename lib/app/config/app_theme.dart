@@ -193,6 +193,9 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: filledPrimaryColor,
           foregroundColor: Colors.white,
+          minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusM),
+          textStyle: textTheme.titleMedium,
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(

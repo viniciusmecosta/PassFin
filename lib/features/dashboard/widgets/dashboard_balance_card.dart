@@ -297,11 +297,15 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
                           ),
                           const SizedBox(width: 6),
                           Flexible(
-                            child: Text(
-                              'Receitas: ${currencyFormatter.format(viewModel.realizedIncomeForMonth)}',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: cardTextColor,
-                                fontWeight: FontWeight.w600,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Receitas: ${currencyFormatter.format(viewModel.realizedIncomeForMonth)}',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: cardTextColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),
@@ -317,11 +321,15 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
                           ),
                           const SizedBox(width: 6),
                           Flexible(
-                            child: Text(
-                              'Despesas: ${currencyFormatter.format(viewModel.realizedAmountForMonth)}',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: cardTextColor,
-                                fontWeight: FontWeight.w600,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Despesas: ${currencyFormatter.format(viewModel.realizedAmountForMonth)}',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: cardTextColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),
@@ -382,10 +390,14 @@ class _IntegratedSummary extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  money.format(value),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    money.format(value),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],

@@ -357,13 +357,17 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                         ),
                                         const SizedBox(width: 6),
                                         Flexible(
-                                          child: Text(
-                                            'Receitas: ${currencyFormatter.format(expenseViewModel.currentMonthIncomeTotal)}',
-                                            style: theme.textTheme.bodyMedium
-                                                ?.copyWith(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: Alignment.centerLeft,
+                                            child: Text(
+                                              'Receitas: ${currencyFormatter.format(expenseViewModel.currentMonthIncomeTotal)}',
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -378,13 +382,17 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                         ),
                                         const SizedBox(width: 6),
                                         Flexible(
-                                          child: Text(
-                                            'Despesas: ${currencyFormatter.format(expenseViewModel.currentMonthTotal)}',
-                                            style: theme.textTheme.bodyMedium
-                                                ?.copyWith(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: Alignment.centerLeft,
+                                            child: Text(
+                                              'Despesas: ${currencyFormatter.format(expenseViewModel.currentMonthTotal)}',
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                            ),
                                           ),
                                         ),
                                       ],

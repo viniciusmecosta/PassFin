@@ -24,17 +24,18 @@ class MainBottomNavigationBar extends ConsumerWidget {
 
     Widget destinationButton(AppDestination destination) {
       final selected = navigation.currentDestination == destination;
-      final label =
+      final accessibleLabel =
           destination == AppDestination.expenses &&
               !(user?.enableIncomes ?? false)
           ? 'Despesas'
-          : destination == AppDestination.expenses
-          ? 'Finanças'
-          : destination == AppDestination.credentials
-          ? 'Cofre'
-          : destination == AppDestination.documents
-          ? 'Docs'
           : destination.label;
+      final label = switch (destination) {
+        AppDestination.expenses when user?.enableIncomes ?? false => 'Finanças',
+        AppDestination.credentials => 'Cofre',
+        AppDestination.documents => 'Docs',
+        AppDestination.suppliers => 'Fornec.',
+        _ => accessibleLabel,
+      };
       final color = selected
           ? theme.colorScheme.primary
           : theme.colorScheme.onSurfaceVariant;
@@ -47,23 +48,11 @@ class MainBottomNavigationBar extends ConsumerWidget {
         child: Semantics(
           button: true,
           selected: selected,
-          label:
-              (destination == AppDestination.credentials ||
-                  destination == AppDestination.documents ||
-                  destination == AppDestination.expenses &&
-                      (user?.enableIncomes ?? false))
-              ? destination.label
-              : label,
+          label: accessibleLabel,
           onTap: activate,
           excludeSemantics: true,
           child: Tooltip(
-            message:
-                (destination == AppDestination.credentials ||
-                    destination == AppDestination.documents ||
-                    destination == AppDestination.expenses &&
-                        (user?.enableIncomes ?? false))
-                ? destination.label
-                : label,
+            message: accessibleLabel,
             child: InkWell(
               onTap: activate,
               borderRadius: AppBorders.borderRadiusM,

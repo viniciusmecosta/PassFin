@@ -30,6 +30,7 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 28;
 
     Color defaultSpinnerColor;
     switch (variant) {
@@ -63,7 +64,7 @@ class AppButton extends StatelessWidget {
             mainAxisSize: isFullWidth ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[
+              if (icon != null && !largeText) ...[
                 Icon(icon, size: 20),
                 const SizedBox(width: AppSpacing.sm),
               ],

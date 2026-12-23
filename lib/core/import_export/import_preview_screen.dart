@@ -158,23 +158,32 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
                                     runSpacing: AppSpacing.xs,
                                     children: [
                                       if (plan.totalIncomeMinor > 0)
-                                        Text(
-                                          'Receitas: ${Money.fromCents(plan.totalIncomeMinor).formatBrl()}',
-                                          style: theme.textTheme.labelLarge
-                                              ?.copyWith(
-                                                color: statusColors
-                                                    .onSuccessContainer,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            'Receitas: ${Money.fromCents(plan.totalIncomeMinor).formatBrl()}',
+                                            style: theme.textTheme.labelLarge
+                                                ?.copyWith(
+                                                  color: statusColors
+                                                      .onSuccessContainer,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                          ),
                                         ),
                                       if (plan.totalExpenseMinor > 0)
-                                        Text(
-                                          'Despesas: ${Money.fromCents(plan.totalExpenseMinor).formatBrl()}',
-                                          style: theme.textTheme.labelLarge
-                                              ?.copyWith(
-                                                color: theme.colorScheme.error,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            'Despesas: ${Money.fromCents(plan.totalExpenseMinor).formatBrl()}',
+                                            style: theme.textTheme.labelLarge
+                                                ?.copyWith(
+                                                  color:
+                                                      theme.colorScheme.error,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                          ),
                                         ),
                                     ],
                                   ),
@@ -416,7 +425,10 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (trailing != null) Flexible(child: trailing),
+                if (trailing != null)
+                  Flexible(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
+                  ),
               ],
             ),
             if (subtitle.isNotEmpty) ...[

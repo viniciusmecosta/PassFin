@@ -285,6 +285,24 @@ String describe(FlutterErrorDetails details) {
   return '$summary @ ${location ?? 'unknown'}';
 }
 
+final _amountPattern = RegExp(r'\d[\d.]*,\d{2}');
+
+Iterable<String> brokenAmounts(WidgetTester tester) sync* {
+  for (final paragraph
+      in tester.allRenderObjects.whereType<RenderParagraph>()) {
+    final text = paragraph.text.toPlainText();
+    for (final match in _amountPattern.allMatches(text)) {
+      final lines = paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: match.start, extentOffset: match.end),
+          )
+          .map((box) => box.top.round())
+          .toSet();
+      if (lines.length > 1) yield 'amount split across lines: $text';
+    }
+  }
+}
+
 void main() {
   setUpAll(() async {
     setupFirebaseCoreMocks();
@@ -434,6 +452,7 @@ void main() {
             await settle(tester);
           }
           await capture(tester, boundary, name);
+          errors.addAll(brokenAmounts(tester));
           await scrollThrough(tester);
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump(const Duration(seconds: 30));

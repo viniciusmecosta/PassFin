@@ -75,6 +75,30 @@ class SupplierListTile extends ConsumerWidget {
       subtitleText = 'Sem contato';
     }
 
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 17;
+    final contactActions = [
+      if (supplier.phoneNumber != null && supplier.phoneNumber!.isNotEmpty)
+        IconButton(
+          icon: FaIcon(
+            FontAwesomeIcons.whatsapp,
+            color:
+                (theme.extension<AppSemanticColors>() ??
+                        (theme.brightness == Brightness.dark
+                            ? AppSemanticColors.dark()
+                            : AppSemanticColors.light()))
+                    .onSuccessContainer,
+          ),
+          tooltip: 'Abrir WhatsApp de ${supplier.name}',
+          onPressed: () => _launchWhatsApp(context, supplier.phoneNumber!),
+        ),
+      if (supplier.email != null && supplier.email!.isNotEmpty)
+        IconButton(
+          icon: Icon(Icons.email_outlined, color: theme.colorScheme.primary),
+          tooltip: 'Enviar e-mail para ${supplier.name}',
+          onPressed: () => _launchEmail(context, supplier.email!),
+        ),
+    ];
+
     return Semantics(
       selected: selected,
       child: Container(
@@ -132,39 +156,14 @@ class SupplierListTile extends ConsumerWidget {
                     Text(
                       subtitleText,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withAlpha(
-                          (255 * 0.6).round(),
-                        ),
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    if (largeText) Wrap(children: contactActions),
                   ],
                 ),
               ),
-              if (supplier.phoneNumber != null &&
-                  supplier.phoneNumber!.isNotEmpty)
-                IconButton(
-                  icon: FaIcon(
-                    FontAwesomeIcons.whatsapp,
-                    color:
-                        (theme.extension<AppSemanticColors>() ??
-                                (theme.brightness == Brightness.dark
-                                    ? AppSemanticColors.dark()
-                                    : AppSemanticColors.light()))
-                            .onSuccessContainer,
-                  ),
-                  tooltip: 'Abrir WhatsApp de ${supplier.name}',
-                  onPressed: () =>
-                      _launchWhatsApp(context, supplier.phoneNumber!),
-                ),
-              if (supplier.email != null && supplier.email!.isNotEmpty)
-                IconButton(
-                  icon: Icon(
-                    Icons.email_outlined,
-                    color: theme.colorScheme.primary,
-                  ),
-                  tooltip: 'Enviar e-mail para ${supplier.name}',
-                  onPressed: () => _launchEmail(context, supplier.email!),
-                ),
+              if (!largeText) ...contactActions,
             ],
           ),
         ),
