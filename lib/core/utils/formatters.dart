@@ -25,19 +25,29 @@ class PasteSanitizerInputFormatter extends TextInputFormatter {
   }
 }
 
-MaskTextInputFormatter _phoneMask([String? initialText]) =>
+String _digitsOf(String value) => value.replaceAll(RegExp(r'[^0-9]'), '');
+
+MaskTextInputFormatter _phoneMask(int digitCount, [String? initialText]) =>
     MaskTextInputFormatter(
-      mask: '(##) #####-####',
+      mask: digitCount > 10 ? '(##) #####-####' : '(##) ####-####',
       filter: {'#': RegExp(r'[0-9]')},
       initialText: initialText,
     );
 
-final TextInputFormatter phoneInputFormatter = TextInputFormatter.withFunction(
-  (oldValue, newValue) =>
-      _phoneMask(oldValue.text).formatEditUpdate(oldValue, newValue),
-);
+final TextInputFormatter phoneInputFormatter = TextInputFormatter.withFunction((
+  oldValue,
+  newValue,
+) {
+  final digitCount = _digitsOf(newValue.text).length;
+  return _phoneMask(
+    digitCount,
+    oldValue.text,
+  ).formatEditUpdate(oldValue, newValue);
+});
 
 String formatPhone(String value) {
-  final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
-  return digits.length > 11 ? value : _phoneMask().maskText(digits);
+  final digits = _digitsOf(value);
+  return digits.length > 11
+      ? value
+      : _phoneMask(digits.length).maskText(digits);
 }

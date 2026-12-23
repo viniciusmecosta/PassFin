@@ -11,11 +11,15 @@ class SensitiveExportCache {
       await for (final entry in directory.list()) {
         if (entry is! File) continue;
         final name = p.basename(entry.path);
-        if (!name.startsWith('passfin_credentials_') &&
-            !name.startsWith('keybudget_credentials_')) {
+        if (name != 'credenciais_backup.csv' &&
+            !name.startsWith('passfin_credentials_') &&
+            !name.startsWith('keybudget_credentials_') &&
+            !name.startsWith('credencial_')) {
           continue;
         }
-        if (!name.endsWith('.csv') && !name.endsWith('.pdf')) continue;
+        if (!const {'.csv', '.pdf', '.png'}.contains(p.extension(name))) {
+          continue;
+        }
         final stat = await entry.stat();
         if (stat.modified.isBefore(threshold)) {
           await entry.delete();

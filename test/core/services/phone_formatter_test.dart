@@ -14,17 +14,18 @@ void main() {
   const saved = '(11) 98765-4321';
 
   test('backspace on an existing value keeps the remaining digits', () {
-    expect(_edit(saved, '(11) 98765-432'), '(11) 98765-432');
+    expect(_edit(saved, '(11) 98765-432'), '(11) 9876-5432');
   });
 
   test('typing extends an existing value', () {
-    expect(_edit('(11) 98765-432', '(11) 98765-4329'), '(11) 98765-4329');
-    expect(_edit('(11) 9876', '(11) 98765'), '(11) 98765');
+    expect(_edit('(11) 9876-5432', '(11) 9876-54329'), '(11) 98765-4329');
+    expect(_edit('(11) 9876', '(11) 98765'), '(11) 9876-5');
   });
 
   test('formats initial values without destroying long numbers', () {
     expect(formatPhone('11987654321'), saved);
     expect(formatPhone('(11) 9.8765.4321'), saved);
+    expect(formatPhone('1133334444'), '(11) 3333-4444');
     expect(formatPhone(''), '');
     expect(formatPhone('+55 11 98765-4321'), '+55 11 98765-4321');
   });

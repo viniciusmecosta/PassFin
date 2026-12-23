@@ -292,7 +292,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('(11) 98765-432'), findsOneWidget);
+    expect(find.text('(11) 9876-5432'), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
