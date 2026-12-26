@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -20,9 +20,13 @@ class DashboardSkeleton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
-    final enableIncomes =
+    final bool enableIncomes =
         enableIncomesOverride ??
-        (ref.watch(authViewModelProvider).currentUser?.enableIncomes ?? false);
+        ref.watch(
+          authViewModelProvider.select(
+            (v) => v.currentUser?.enableIncomes ?? false,
+          ),
+        );
     final integrated =
         layout.integratedSummary && layout.cards.contains('balance');
     Widget bar(double width, double height) => Container(
@@ -85,7 +89,6 @@ class DashboardSkeleton extends ConsumerWidget {
           borderRadius: integrated && isBalance
               ? AppBorders.borderRadiusVerticalXL
               : AppBorders.borderRadiusL,
-          border: Border.all(color: colors.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

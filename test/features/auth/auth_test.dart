@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart' as firebase;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -210,31 +210,28 @@ void main() {
       },
     );
 
-    test(
-      'checkAvailability distinguishes supported, deviceCredentialOnly and notSupported',
-      () async {
-        fakeAuth.isDeviceSupportedValue = true;
-        fakeAuth.biometrics = [BiometricType.fingerprint];
-        expect(
-          await service.checkAvailability(),
-          LocalAuthAvailability.supported,
-        );
+    test('checkAvailability distinguishes supported, deviceCredentialOnly and notSupported', () async {
+      fakeAuth.isDeviceSupportedValue = true;
+      fakeAuth.biometrics = [BiometricType.fingerprint];
+      expect(
+        await service.checkAvailability(),
+        LocalAuthAvailability.supported,
+      );
 
-        fakeAuth.biometrics = [];
-        fakeAuth.isDeviceSupportedValue = true;
-        expect(
-          await service.checkAvailability(),
-          LocalAuthAvailability.deviceCredentialOnly,
-        );
+      fakeAuth.biometrics = [];
+      fakeAuth.isDeviceSupportedValue = true;
+      expect(
+        await service.checkAvailability(),
+        LocalAuthAvailability.deviceCredentialOnly,
+      );
 
-        fakeAuth.isDeviceSupportedValue = false;
-        fakeAuth.canCheckBiometricsValue = false;
-        expect(
-          await service.checkAvailability(),
-          LocalAuthAvailability.notSupported,
-        );
-      },
-    );
+      fakeAuth.isDeviceSupportedValue = false;
+      fakeAuth.canCheckBiometricsValue = false;
+      expect(
+        await service.checkAvailability(),
+        LocalAuthAvailability.notSupported,
+      );
+    });
 
     test('authenticateLocal maps status codes accurately', () async {
       fakeAuth.authenticateResult = true;
@@ -281,14 +278,6 @@ void main() {
         LocalAuthResult.permanentlyLockedOut,
       );
     });
-
-    test(
-      'saveCredentials does not store password to secure storage (retired)',
-      () async {
-        await service.saveCredentials('test@test.com', 'secret_pwd');
-        expect(await service.getCredentials(), isNull);
-      },
-    );
 
     test('clearCredentials purges existing storage keys safely', () async {
       fakeStorage.store['last_user_email'] = 'test@test.com';
@@ -436,9 +425,9 @@ void main() {
         );
 
         expect(find.text('user@test.com'), findsOneWidget);
-        expect(find.text('Enviar E-mail'), findsOneWidget);
+        expect(find.text('Enviar e-mail'), findsOneWidget);
 
-        await tester.tap(find.text('Enviar E-mail'));
+        await tester.tap(find.text('Enviar e-mail'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 

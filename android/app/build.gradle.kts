@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.vinicius.key_budget"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

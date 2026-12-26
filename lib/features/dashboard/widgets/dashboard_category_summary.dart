@@ -1,5 +1,6 @@
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
@@ -21,7 +22,12 @@ class _DashboardCategorySummaryState
 
   @override
   Widget build(BuildContext context) {
-    final model = ref.watch(dashboardViewModelProvider);
+    ref.watch(
+      dashboardViewModelProvider.select(
+        (v) => (v.allExpenses, v.categoryViewModel.categories, v.refreshCount),
+      ),
+    );
+    final model = ref.read(dashboardViewModelProvider);
     final theme = Theme.of(context);
     final now = DateTime.now();
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
@@ -59,7 +65,7 @@ class _DashboardCategorySummaryState
       const Color(0xFFF59E0B),
       const Color(0xFF8B5CF6),
       const Color(0xFFF472B6),
-      theme.colorScheme.outline,
+      theme.colorScheme.onSurfaceVariant,
     ];
     String name(int index) => hasRemainder && index == slices.length - 1
         ? 'Demais categorias'
@@ -80,8 +86,7 @@ class _DashboardCategorySummaryState
             ),
           if (total > 0) ...[
             Semantics(
-              label:
-                  'Distribuição dos gastos por categoria. As cinco maiores e as demais agrupadas em Demais categorias.',
+              label: 'Distribuição dos gastos por categoria. As cinco maiores e as demais agrupadas em Demais categorias.',
               child: ExcludeSemantics(
                 child: SizedBox(
                   height: widget.chartHeight,
@@ -132,32 +137,22 @@ class _DashboardCategorySummaryState
                 ),
               ),
             TextButton(
-              onPressed: () => showModalBottomSheet<void>(
+              onPressed: () => showAppSheet<void>(
                 context: context,
-                isScrollControlled: true,
-                builder: (context) => SafeArea(
-                  child: SingleChildScrollView(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            'Gastos por categoria',
-                            style: theme.textTheme.titleMedium,
+                builder: (context) => AppSheet(
+                  title: 'Gastos por categoria',
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var index = 0; index < slices.length; index++)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            '${name(index)}: ${currency.format(slices[index].value / 100)}',
                           ),
-                          const SizedBox(height: 16),
-                          for (var index = 0; index < slices.length; index++)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Text(
-                                '${name(index)}: ${currency.format(slices[index].value / 100)}',
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                        ),
+                    ],
                   ),
                 ),
               ),

@@ -1,5 +1,7 @@
+import 'package:passfin/app/utils/keep_alive.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/core/services/atomic_write.dart';
 import 'package:passfin/features/goals/model/savings_goal.dart';
 
 class GoalMovement {
@@ -51,17 +53,19 @@ class SavingsGoalRepository {
       );
 
   Stream<List<GoalMovement>> watchMovements(String userId, String goalId) =>
-      _movements(userId).where('goalId', isEqualTo: goalId).snapshots().map((
-        snapshot,
-      ) {
-        final movements = snapshot.docs
-            .map(
-              (document) => GoalMovement.fromMap(document.id, document.data()),
-            )
-            .toList();
-        movements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        return movements;
-      });
+      _movements(userId)
+          .where('goalId', isEqualTo: goalId)
+          .snapshots()
+          .map((snapshot) {
+            final movements = snapshot.docs
+                .map(
+                  (document) =>
+                      GoalMovement.fromMap(document.id, document.data()),
+                )
+                .toList();
+            movements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            return movements;
+          });
 
   Future<void> createGoal(
     String userId, {
@@ -102,52 +106,85 @@ class SavingsGoalRepository {
     });
   }
 
-  Future<void> moveAmount(String userId, String goalId, int amountMinor) async {
+  String reserveMovementId(String userId) => _movements(userId).doc().id;
+
+  Future<void> moveAmount(
+    String userId,
+    String goalId,
+    int amountMinor, {
+    String? movementId,
+    bool isRetry = false,
+  }) async {
     if (amountMinor == 0) {
       throw ArgumentError('Informe um valor diferente de zero.');
     }
     final goalDocument = _collection(userId).doc(goalId);
-    final movementDocument = _movements(userId).doc();
-    await _firestore.runTransaction((transaction) async {
-      final snapshot = await transaction.get(goalDocument);
-      if (!snapshot.exists) {
-        throw StateError('Meta não encontrada.');
-      }
-      final goal = SavingsGoal.fromMap(goalId, snapshot.data()!);
-      if (goal.isArchived || goal.isDeleting) {
-        throw StateError('A meta não está disponível para movimentações.');
-      }
-      final newSaved = goal.savedMinor + amountMinor;
-      if (newSaved < 0) {
-        throw StateError('O saldo da meta não pode ficar negativo.');
-      }
-      transaction.update(goalDocument, {'savedMinor': newSaved});
-      transaction.set(movementDocument, {
-        'goalId': goalId,
-        'amountMinor': amountMinor,
-        'createdAt': Timestamp.fromDate(DateTime.now()),
-      });
-    });
+    final movementDocument = _movements(userId).doc(movementId);
+    await runAtomic(
+      _firestore,
+      probe: goalDocument,
+      body: (transaction) async {
+        final previous = await transaction.tryGet(movementDocument);
+        if (previous == null && isRetry) {
+          throw StateError('Conecte-se à internet para confirmar este valor.');
+        }
+        if (previous?.exists == true) {
+          if (previous!.data()?['amountMinor'] == amountMinor) return;
+          throw StateError(
+            'O valor anterior já foi registrado. Feche e confira o saldo da meta.',
+          );
+        }
+        final snapshot = await transaction.get(goalDocument);
+        if (!snapshot.exists) {
+          throw StateError('Meta não encontrada.');
+        }
+        final goal = SavingsGoal.fromMap(goalId, snapshot.data()!);
+        if (goal.isArchived || goal.isDeleting) {
+          throw StateError('A meta não está disponível para movimentações.');
+        }
+        if (goal.savedMinor + amountMinor < 0) {
+          throw StateError('O saldo da meta não pode ficar negativo.');
+        }
+        transaction.update(goalDocument, {
+          'savedMinor': FieldValue.increment(amountMinor),
+        });
+        transaction.set(movementDocument, {
+          'goalId': goalId,
+          'amountMinor': amountMinor,
+          'createdAt': Timestamp.fromDate(DateTime.now()),
+        });
+      },
+    );
   }
 
   Future<void> setArchived(String userId, String goalId, bool archived) =>
       _collection(userId).doc(goalId).update({'archived': archived});
 
-  Future<void> deleteGoal(String userId, String goalId) async {
+  Future<bool> deleteGoal(String userId, String goalId) async {
     final goalDocument = _collection(userId).doc(goalId);
     final deletionDocument = _deletions(userId).doc(goalId);
-    await _firestore.runTransaction((transaction) async {
-      final goal = await transaction.get(goalDocument);
-      final deletion = await transaction.get(deletionDocument);
-      if (goal.exists) {
-        transaction.update(goalDocument, {'deleting': true});
-      }
-      transaction.set(deletionDocument, {
-        'startedAt':
-            deletion.data()?['startedAt'] ?? FieldValue.serverTimestamp(),
-      });
-    });
-    await _completeDeletion(userId, goalId);
+    final confirmed = await runAtomic(
+      _firestore,
+      probe: goalDocument,
+      body: (transaction) async {
+        final goal = await transaction.get(goalDocument);
+        final deletion = await transaction.tryGet(deletionDocument);
+        if (goal.exists) {
+          transaction.update(goalDocument, {'deleting': true});
+        }
+        transaction.set(deletionDocument, {
+          'startedAt':
+              deletion?.data()?['startedAt'] ?? FieldValue.serverTimestamp(),
+        });
+      },
+    );
+    if (confirmed) {
+      await _completeDeletion(
+        userId,
+        goalId,
+      ).timeout(const Duration(seconds: 30));
+    }
+    return confirmed;
   }
 
   Future<void> _deleteMovements(String userId, String goalId) async {
@@ -173,13 +210,15 @@ class SavingsGoalRepository {
   }
 
   Future<void> resumePendingDeletions(String userId) async {
-    final jobs = await _deletions(
-      userId,
-    ).get(const GetOptions(source: Source.server));
+    final jobs = await _deletions(userId)
+        .get(const GetOptions(source: Source.server));
     var failed = false;
     for (final job in jobs.docs) {
       try {
-        await _completeDeletion(userId, job.id);
+        await _completeDeletion(
+          userId,
+          job.id,
+        ).timeout(const Duration(seconds: 30));
       } catch (_) {
         failed = true;
       }
@@ -194,12 +233,14 @@ final savingsGoalRepositoryProvider = Provider<SavingsGoalRepository>(
   (ref) => SavingsGoalRepository(),
 );
 
-final savingsGoalsProvider = StreamProvider.family<List<SavingsGoal>, String>(
-  (ref, userId) => ref.read(savingsGoalRepositoryProvider).watchGoals(userId),
-);
+final savingsGoalsProvider = StreamProvider.autoDispose
+    .family<List<SavingsGoal>, String>((ref, userId) {
+      ref.keepAliveFor();
+      return ref.read(savingsGoalRepositoryProvider).watchGoals(userId);
+    });
 
-final goalMovementsProvider =
-    StreamProvider.family<List<GoalMovement>, ({String userId, String goalId})>(
+final goalMovementsProvider = StreamProvider.autoDispose
+    .family<List<GoalMovement>, ({String userId, String goalId})>(
       (ref, scope) => ref
           .read(savingsGoalRepositoryProvider)
           .watchMovements(scope.userId, scope.goalId),

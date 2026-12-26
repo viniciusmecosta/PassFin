@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
@@ -19,11 +19,12 @@ class ExpenseActionsPopupMenu extends ConsumerWidget {
     final appLock = ref.read(appLockServiceProvider);
     final scaffoldContext = context;
 
-    appLock.beginExternalPick();
     try {
       await viewModel.importExpensesFromCsv(
         authViewModel.currentUser!.id,
         context: scaffoldContext,
+        onFilePicking: appLock.beginExternalPick,
+        onFilePicked: appLock.endExternalPick,
       );
     } catch (_) {
       if (scaffoldContext.mounted) {
@@ -40,12 +41,12 @@ class ExpenseActionsPopupMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final viewModel = ref.watch(expenseViewModelProvider);
 
     return PopupMenuButton<String>(
       icon: Icon(Icons.more_vert_rounded, color: theme.colorScheme.onSurface),
       shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusMD),
       itemBuilder: (context) {
+        final viewModel = ref.read(expenseViewModelProvider);
         final authViewModel = ref.read(authViewModelProvider);
         final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
 
@@ -56,7 +57,7 @@ class ExpenseActionsPopupMenu extends ConsumerWidget {
               children: [
                 Icon(Icons.replay_circle_filled_rounded),
                 SizedBox(width: AppSpacing.sm),
-                Text('Despesas Recorrentes'),
+                Flexible(child: Text('Despesas recorrentes')),
               ],
             ),
           ),
@@ -73,7 +74,7 @@ class ExpenseActionsPopupMenu extends ConsumerWidget {
                     color: theme.colorScheme.onSurface,
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  const Text('Importar de CSV'),
+                  const Flexible(child: Text('Importar de CSV')),
                 ],
               ),
             ),
@@ -88,7 +89,7 @@ class ExpenseActionsPopupMenu extends ConsumerWidget {
                     color: theme.colorScheme.onSurface,
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  const Text('Exportar Despesas'),
+                  const Flexible(child: Text('Exportar despesas')),
                 ],
               ),
             ),

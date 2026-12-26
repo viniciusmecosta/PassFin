@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 class AppLockService extends ChangeNotifier {
@@ -46,12 +46,6 @@ class AppLockService extends ChangeNotifier {
   void consumeJustUnlocked() {
     if (_justUnlocked) {
       _justUnlocked = false;
-    }
-  }
-
-  void resetIfStuck() {
-    if (isAuthenticating) {
-      isAuthenticating = false;
     }
   }
 }

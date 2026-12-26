@@ -35,7 +35,6 @@ class DashboardInsights {
         weekdays[day.weekday - 1] += expense.money.amountMinor;
         periods[(date.day - 1) ~/ 7] += expense.money.amountMinor;
       }
-      // UTC date ordinals avoid daylight-saving shifts in calendar distances.
       final distance = DateTime.utc(
         date.year,
         date.month,

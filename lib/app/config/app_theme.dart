@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:passfin/app/utils/app_system_ui.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/colors/app_colors.dart';
 import 'package:passfin/core/design_system/colors/app_contrast.dart';
@@ -8,44 +8,20 @@ import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/typography/app_typography.dart';
 
 class AppTheme {
-  static const double spaceXS = AppSpacing.xxs;
   static const double spaceS = AppSpacing.xs;
   static const double spaceM = AppSpacing.md;
-  static const double spaceL = AppSpacing.lg;
   static const double spaceXL = AppSpacing.xl;
-  static const double spaceXXL = AppSpacing.xxl;
 
   static const double defaultPadding = AppSpacing.md;
-  static const double cardPadding = AppSpacing.lg;
-  static const double sectionPadding = AppSpacing.xl;
 
-  static const double radiusS = AppBorders.radiusS;
-  static const double radiusM = AppBorders.radiusM;
   static const double radiusL = AppBorders.radiusL;
-  static const double radiusXL = AppBorders.radiusXL;
-  static const double radiusXXL = AppBorders.radiusXXL;
 
   static const Color primary = AppColors.primary;
-  static const Color primaryDark = AppColors.primaryDark;
 
-  static const Color background = AppColors.backgroundLight;
   static const Color surface = AppColors.surfaceLight;
   static const Color surfaceContainerHighest =
       AppColors.surfaceContainerHighestLight;
   static const Color onSurface = AppColors.onSurfaceLight;
-  static const Color onSurfaceVariant = AppColors.onSurfaceVariantLight;
-
-  static const Color darkBackground = AppColors.backgroundDark;
-  static const Color darkSurface = AppColors.surfaceDark;
-  static const Color darkSurfaceContainerHighest =
-      AppColors.surfaceContainerHighestDark;
-  static const Color onDarkSurface = AppColors.onSurfaceDark;
-  static const Color onDarkSurfaceVariant = AppColors.onSurfaceVariantDark;
-
-  static const Color success = AppColors.success;
-  static const Color error = AppColors.error;
-  static const Color warning = AppColors.warning;
-  static const Color info = AppColors.info;
 
   static final List<Color> chartColors = AppColors.chartColors;
 
@@ -92,6 +68,10 @@ class AppTheme {
     final surfaceContainerHighestColor = isDark
         ? AppColors.surfaceContainerHighestDark
         : AppColors.surfaceContainerHighestLight;
+    final errorColor = isDark ? AppColors.errorDark : AppColors.error;
+    final outlineColor = onSurfaceVariantColor.withValues(
+      alpha: isDark ? 0.50 : 0.70,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -113,11 +93,17 @@ class AppTheme {
         secondaryContainer: surfaceContainerHighestColor,
         onSecondaryContainer: onSurfaceColor,
         secondary: AppColors.secondary,
-        onSecondary: Colors.white,
+        onSecondary: Colors.black,
         tertiary: AppColors.tertiary,
-        onTertiary: isDark ? backgroundColor : Colors.white,
-        error: AppColors.error,
-        onError: Colors.white,
+        onTertiary: Colors.black,
+        error: errorColor,
+        onError: isDark ? Colors.black : Colors.white,
+        errorContainer: isDark
+            ? const Color(0xFF7F1D1D)
+            : const Color(0xFFFEE2E2),
+        onErrorContainer: isDark
+            ? const Color(0xFFFECACA)
+            : const Color(0xFF7F1D1D),
         surface: surfaceColor,
         onSurface: onSurfaceColor,
         surfaceContainerLowest: backgroundColor,
@@ -127,8 +113,8 @@ class AppTheme {
         surfaceContainerHighest: surfaceContainerHighestColor,
         surfaceTint: Colors.transparent,
         onSurfaceVariant: onSurfaceVariantColor,
-        outline: onSurfaceVariantColor.withAlpha((255 * 0.15).round()),
-        outlineVariant: onSurfaceVariantColor.withAlpha((255 * 0.05).round()),
+        outline: outlineColor,
+        outlineVariant: onSurfaceVariantColor.withValues(alpha: 0.15),
         shadow: (isDark ? Colors.black : onSurfaceColor).withAlpha(
           (255 * (isDark ? 0.2 : 0.03)).round(),
         ),
@@ -160,9 +146,21 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: surfaceColor,
         surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(AppSpacing.lg),
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium,
         shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusXL),
       ),
+      segmentedButtonTheme: const SegmentedButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+          visualDensity: VisualDensity.standard,
+        ),
+      ),
       bottomSheetTheme: BottomSheetThemeData(
+        showDragHandle: true,
+        clipBehavior: Clip.antiAlias,
+        dragHandleColor: onSurfaceVariantColor.withValues(alpha: 0.4),
         backgroundColor: surfaceColor,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -186,9 +184,9 @@ class AppTheme {
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
         ),
-        systemOverlayStyle: isDark
-            ? SystemUiOverlayStyle.light
-            : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: AppSystemUi.overlayFor(
+          isDark ? Brightness.dark : Brightness.light,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -207,6 +205,9 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: filledPrimaryColor,
           foregroundColor: Colors.white,
+          minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusM),
+          textStyle: textTheme.titleMedium,
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -218,9 +219,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: onSurfaceColor,
-          side: BorderSide(
-            color: onSurfaceVariantColor.withAlpha((255 * 0.2).round()),
-          ),
+          side: BorderSide(color: outlineColor),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
@@ -245,15 +244,11 @@ class AppTheme {
         fillColor: surfaceColor,
         border: OutlineInputBorder(
           borderRadius: AppBorders.borderRadiusM,
-          borderSide: BorderSide(
-            color: onSurfaceVariantColor.withAlpha((255 * 0.15).round()),
-          ),
+          borderSide: BorderSide(color: outlineColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: AppBorders.borderRadiusM,
-          borderSide: BorderSide(
-            color: onSurfaceVariantColor.withAlpha((255 * 0.15).round()),
-          ),
+          borderSide: BorderSide(color: outlineColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppBorders.borderRadiusM,
@@ -261,17 +256,19 @@ class AppTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppBorders.borderRadiusM,
-          borderSide: const BorderSide(color: AppColors.error, width: 1),
+          borderSide: BorderSide(color: errorColor, width: 1),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: AppBorders.borderRadiusM,
-          borderSide: const BorderSide(color: AppColors.error, width: 2),
+          borderSide: BorderSide(color: errorColor, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: 20,
         ),
         constraints: const BoxConstraints(minHeight: 60),
+        helperMaxLines: 3,
+        errorMaxLines: 3,
         labelStyle: textTheme.bodyMedium?.copyWith(
           color: onSurfaceVariantColor,
         ),
@@ -282,15 +279,7 @@ class AppTheme {
         elevation: 0,
         shadowColor: primaryColor.withValues(alpha: 0.08),
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppBorders.borderRadiusL,
-          side: BorderSide(
-            color: isDark
-                ? onSurfaceColor.withValues(alpha: 0.08)
-                : onSurfaceColor.withValues(alpha: 0.06),
-            width: 1,
-          ),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusL),
         color: surfaceColor,
         margin: EdgeInsets.zero,
       ),

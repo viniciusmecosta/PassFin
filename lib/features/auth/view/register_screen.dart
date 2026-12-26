@@ -1,17 +1,16 @@
-import 'package:passfin/app/utils/app_animations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/widgets/image_picker_widget.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
 import 'package:passfin/core/design_system/widgets/app_status_badge.dart';
 import 'package:passfin/core/design_system/widgets/app_text_field.dart';
 import 'package:passfin/core/utils/formatters.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/auth/widgets/auth_page_layout.dart';
-import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -43,24 +42,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _isOptionalExpanded = false;
   bool _hasSubmitted = false;
 
-  final _phoneMaskFormatter = MaskTextInputFormatter(
-    mask: '(##) #####-####',
-    filter: {'#': RegExp(r'[0-9]')},
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _phoneController.addListener(_onPhoneChanged);
-  }
-
-  void _onPhoneChanged() {
-    if (mounted) setState(() {});
-  }
+  String get _phoneDigits =>
+      _phoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
 
   @override
   void dispose() {
-    _phoneController.removeListener(_onPhoneChanged);
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
@@ -96,8 +82,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
 
     final phoneText = _phoneController.text.trim();
-    final unmaskedPhone = _phoneMaskFormatter.getUnmaskedText();
-    final isPhoneInvalid = phoneText.isNotEmpty && unmaskedPhone.length < 10;
+    final isPhoneInvalid = phoneText.isNotEmpty && _phoneDigits.length < 10;
     if (isPhoneInvalid) {
       setState(() => _isOptionalExpanded = true);
     }
@@ -119,9 +104,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
 
     final authViewModel = ref.read(authViewModelProvider);
-    final phone = _phoneController.text.isNotEmpty
-        ? _phoneMaskFormatter.unmaskText(_phoneController.text)
-        : null;
+    final phone = _phoneController.text.isNotEmpty ? _phoneDigits : null;
 
     final success = await authViewModel.registerUser(
       name: _nameController.text.trim(),
@@ -150,47 +133,36 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(authViewModelProvider);
+    final operation = ref.watch(
+      authViewModelProvider.select((v) => v.currentOperation),
+    );
     final theme = Theme.of(context);
     final semanticColors = theme.extension<AppSemanticColors>();
-    final isRegistering = viewModel.isOperating(AuthOperation.register);
+    final isRegistering = operation == AuthOperation.register;
 
     final password = _passwordController.text;
     final hasMinLength = password.length >= 6;
     final hasLeadingOrTrailingSpaces =
         password.startsWith(' ') || password.endsWith(' ');
 
-    return PopScope(
-      canPop: !_hasUnsavedData,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        final shouldPop = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Descartar cadastro?'),
-            content: const Text(
-              'Você preencheu dados no cadastro. Deseja sair e descartar as informações?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Continuar preenchendo'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                ),
-                child: const Text('Descartar'),
-              ),
-            ],
-          ),
-          animationStyle: AppAnimations.routeStyle(context),
-        );
-        if (shouldPop == true && context.mounted) {
-          Navigator.of(context).pop();
-        }
-      },
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _nameController,
+        _emailController,
+        _phoneController,
+        _passwordController,
+        _confirmPasswordController,
+      ]),
+      builder: (context, child) => PopScope(
+        canPop: !_hasUnsavedData,
+        onPopInvokedWithResult: (didPop, result) async {
+          if (didPop) return;
+          if (await confirmDiscardChanges(context) && context.mounted) {
+            Navigator.of(context).pop();
+          }
+        },
+        child: child!,
+      ),
       child: AuthPageLayout(
         title: 'Crie sua conta',
         subtitle: 'Comece com seus dados essenciais.',
@@ -209,8 +181,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               onPressed: () => Navigator.of(context).maybePop(),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(
                 'Entrar',
@@ -275,6 +245,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   label: 'Senha',
                   prefixIcon: Icons.lock_outline,
                   obscureText: !_isPasswordVisible,
+                  autocorrect: false,
+                  enableSuggestions: false,
                   autofillHints: const [AutofillHints.newPassword],
                   textInputAction: TextInputAction.next,
                   onFieldSubmitted: (_) =>
@@ -321,16 +293,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 : Icons.radio_button_unchecked,
                             size: 16,
                             color: hasMinLength
-                                ? (semanticColors?.success ?? Colors.green)
+                                ? (semanticColors?.onSuccessContainer ??
+                                      Colors.green.shade900)
                                 : theme.colorScheme.onSurfaceVariant,
                           ),
                           const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            'Mínimo de 6 caracteres',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: hasMinLength
-                                  ? (semanticColors?.success ?? Colors.green)
-                                  : theme.colorScheme.onSurfaceVariant,
+                          Expanded(
+                            child: Text(
+                              'Mínimo de 6 caracteres',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: hasMinLength
+                                    ? (semanticColors?.onSuccessContainer ??
+                                          Colors.green.shade900)
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ],
@@ -342,7 +318,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             Icon(
                               Icons.info_outline,
                               size: 16,
-                              color: semanticColors?.warning ?? Colors.orange,
+                              color:
+                                  semanticColors?.onWarningContainer ??
+                                  Colors.orange.shade900,
                             ),
                             const SizedBox(width: AppSpacing.xs),
                             Expanded(
@@ -350,7 +328,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 'Atenção: sua senha contém espaços no início ou fim.',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color:
-                                      semanticColors?.warning ?? Colors.orange,
+                                      semanticColors?.onWarningContainer ??
+                                      Colors.orange.shade900,
                                 ),
                               ),
                             ),
@@ -367,6 +346,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   label: 'Confirmar senha',
                   prefixIcon: Icons.lock_outline,
                   obscureText: !_isConfirmPasswordVisible,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: const [AutofillHints.newPassword],
                   textInputAction: _isOptionalExpanded
                       ? TextInputAction.next
                       : TextInputAction.done,
@@ -402,156 +384,132 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     return null;
                   },
                 ),
-                Container(
-                  margin: const EdgeInsets.only(top: AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    borderRadius: AppBorders.borderRadiusM,
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant,
-                      width: 1,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                const SizedBox(height: AppSpacing.sm),
+                InkWell(
+                  borderRadius: AppBorders.borderRadiusS,
+                  onTap: () {
+                    setState(() {
+                      _isOptionalExpanded = !_isOptionalExpanded;
+                    });
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(
                       children: [
-                        InkWell(
-                          borderRadius: AppBorders.borderRadiusS,
-                          onTap: () {
-                            setState(() {
-                              _isOptionalExpanded = !_isOptionalExpanded;
-                            });
-                          },
-                          child: Row(
-                            children: [
-                              Icon(
-                                _isOptionalExpanded
-                                    ? Icons.expand_less
-                                    : Icons.expand_more,
-                                color: theme.colorScheme.primary,
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                child: Text(
-                                  _hasOptionalData
-                                      ? 'Foto e telefone (adicionados)'
-                                      : 'Adicionar foto e telefone (opcional)',
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: theme.colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              if (_hasOptionalData && !_isOptionalExpanded)
-                                AppStatusBadge(
-                                  label:
-                                      _avatarPath != null &&
-                                          _phoneController.text.isNotEmpty
-                                      ? '2 adicionados'
-                                      : '1 adicionado',
-                                  variant: AppBadgeVariant.info,
-                                ),
-                            ],
-                          ),
+                        Icon(
+                          _isOptionalExpanded
+                              ? Icons.expand_less
+                              : Icons.expand_more,
+                          color: theme.colorScheme.primary,
                         ),
-                        if (_isOptionalExpanded) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          const Divider(height: 1),
-                          const SizedBox(height: AppSpacing.md),
-                          Center(
-                            child: Column(
-                              children: [
-                                ImagePickerWidget(
-                                  initialImagePath: _avatarPath,
-                                  onImageSelected: (path) {
-                                    setState(() {
-                                      _avatarPath = path.isEmpty ? null : path;
-                                      _imagePickerError = null;
-                                    });
-                                  },
-                                  onImageRemoved: () {
-                                    setState(() {
-                                      _avatarPath = null;
-                                      _imagePickerError = null;
-                                    });
-                                  },
-                                  onError: (error) {
-                                    setState(() {
-                                      _imagePickerError = error;
-                                    });
-                                  },
-                                ),
-                                if (_avatarPath != null) ...[
-                                  const SizedBox(height: AppSpacing.xs),
-                                  TextButton.icon(
-                                    onPressed: () {
-                                      setState(() {
-                                        _avatarPath = null;
-                                      });
-                                    },
-                                    icon: const Icon(
-                                      Icons.delete_outline,
-                                      size: 18,
-                                    ),
-                                    label: const Text('Remover foto'),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: theme.colorScheme.error,
-                                      minimumSize: Size.zero,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.sm,
-                                        vertical: AppSpacing.xs,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                                if (_imagePickerError != null) ...[
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Text(
-                                    _imagePickerError!,
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.error,
-                                    ),
-                                  ),
-                                ],
-                              ],
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            _hasOptionalData
+                                ? 'Foto e telefone (adicionados)'
+                                : 'Adicionar foto e telefone (opcional)',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          AppTextField(
-                            controller: _phoneController,
-                            focusNode: _phoneFocusNode,
-                            label: 'Telefone (opcional)',
-                            prefixIcon: Icons.phone_outlined,
-                            keyboardType: TextInputType.phone,
-                            autofillHints: const [
-                              AutofillHints.telephoneNumber,
-                            ],
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) => _submit(),
-                            inputFormatters: [
-                              PasteSanitizerInputFormatter(),
-                              _phoneMaskFormatter,
-                            ],
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return null;
-                              }
-                              final unmasked = _phoneMaskFormatter
-                                  .getUnmaskedText();
-                              if (unmasked.isNotEmpty && unmasked.length < 10) {
-                                return 'Informe o DDD e o número completo';
-                              }
-                              return null;
+                        ),
+                        if (_hasOptionalData && !_isOptionalExpanded)
+                          AppStatusBadge(
+                            label:
+                                _avatarPath != null &&
+                                    _phoneController.text.isNotEmpty
+                                ? '2 adicionados'
+                                : '1 adicionado',
+                            variant: AppBadgeVariant.info,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_isOptionalExpanded) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Center(
+                    child: Column(
+                      children: [
+                        ImagePickerWidget(
+                          initialImagePath: _avatarPath,
+                          onImageSelected: (path) {
+                            setState(() {
+                              _avatarPath = path.isEmpty ? null : path;
+                              _imagePickerError = null;
+                            });
+                          },
+                          onImageRemoved: () {
+                            setState(() {
+                              _avatarPath = null;
+                              _imagePickerError = null;
+                            });
+                          },
+                          onError: (error) {
+                            setState(() {
+                              _imagePickerError = error;
+                            });
+                          },
+                        ),
+                        if (_avatarPath != null) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          TextButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                _avatarPath = null;
+                              });
                             },
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            label: const Text('Remover foto'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: theme.colorScheme.error,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                                vertical: AppSpacing.xs,
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (_imagePickerError != null) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            _imagePickerError!,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.error,
+                            ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                ),
+                  const SizedBox(height: AppSpacing.md),
+                  AppTextField(
+                    controller: _phoneController,
+                    focusNode: _phoneFocusNode,
+                    label: 'Telefone (opcional)',
+                    prefixIcon: Icons.phone_outlined,
+                    keyboardType: TextInputType.phone,
+                    autofillHints: const [AutofillHints.telephoneNumber],
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _submit(),
+                    onChanged: (_) => setState(() {}),
+                    inputFormatters: [
+                      PasteSanitizerInputFormatter(),
+                      phoneInputFormatter,
+                    ],
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return null;
+                      }
+                      if (_phoneDigits.isNotEmpty && _phoneDigits.length < 10) {
+                        return 'Informe o DDD e o número completo';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
                 if (_inlineError != null) ...[
                   const SizedBox(height: AppSpacing.md),
                   Container(
@@ -612,7 +570,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   label: isRegistering ? 'Criando conta...' : 'Criar conta',
                   isFullWidth: true,
                   isLoading: isRegistering,
-                  onPressed: viewModel.isLoading ? null : _submit,
+                  onPressed: operation != AuthOperation.none ? null : _submit,
                 ),
               ],
             ),

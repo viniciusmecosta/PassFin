@@ -1,7 +1,14 @@
+import 'package:passfin/features/trash/repository/trash_repository.dart';
+import 'package:passfin/features/search/repository/search_favorites_repository.dart';
+import 'package:passfin/features/goals/repository/savings_goal_repository.dart';
+import 'package:passfin/features/expenses/repository/expense_period_providers.dart';
+import 'package:passfin/features/category/repository/category_budget_repository.dart';
+
 import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart' as firebase;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
@@ -12,6 +19,7 @@ import 'package:passfin/core/services/app_security_service.dart';
 import 'package:passfin/core/services/home_widget_service.dart';
 import 'package:passfin/core/services/local_auth_service.dart';
 import 'package:passfin/core/services/notification_service.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/features/auth/repository/auth_repository.dart';
 import 'package:passfin/features/category/viewmodel/category_viewmodel.dart';
 import 'package:passfin/features/credentials/viewmodel/credential_viewmodel.dart';
@@ -36,12 +44,14 @@ class UpdateUserResult {
   final bool? passwordUpdated;
   final bool requiresRecentLogin;
   final String? errorMessage;
+  final bool pendingSync;
 
   const UpdateUserResult({
     required this.profileUpdated,
     this.passwordUpdated,
     this.requiresRecentLogin = false,
     this.errorMessage,
+    this.pendingSync = false,
   });
 
   bool get isSuccess =>
@@ -308,8 +318,7 @@ class AuthViewModel extends ChangeNotifier {
       }
       await _authRepository.sendPasswordResetEmail(normalized);
       return OperationResult.completed(
-        message:
-            'Se houver uma conta com este e-mail, você receberá as instruções para redefinir sua senha.',
+        message: 'Se houver uma conta com este e-mail, você receberá as instruções para redefinir sua senha.',
       );
     } on firebase.FirebaseAuthException catch (e) {
       final safeMsg = _mapResetPasswordError(e.code);
@@ -317,8 +326,7 @@ class AuthViewModel extends ChangeNotifier {
 
       if (e.code == 'user-not-found') {
         return OperationResult.completed(
-          message:
-              'Se houver uma conta com este e-mail, você receberá as instruções para redefinir sua senha.',
+          message: 'Se houver uma conta com este e-mail, você receberá as instruções para redefinir sua senha.',
         );
       }
       return OperationResult.failed(rawErrorCode: e.code, safeError: safeMsg);
@@ -374,6 +382,7 @@ class AuthViewModel extends ChangeNotifier {
     bool? passwordSaved;
     bool requiresRecentLogin = false;
     String? error;
+    bool pendingSync = false;
 
     try {
       bool? resolvedCapture =
@@ -401,7 +410,12 @@ class AuthViewModel extends ChangeNotifier {
         navigationOrder: navigationOrder,
       );
       AppSecurityService.setSecure(updatedUser.effectiveProtectScreenCapture);
-      await _authRepository.updateUserProfile(updatedUser);
+      pendingSync = !await confirmOrQueue(
+        _authRepository.updateUserProfile(updatedUser),
+      );
+      if (_currentUser?.id != updatedUser.id) {
+        return UpdateUserResult(profileUpdated: true, pendingSync: pendingSync);
+      }
       _currentUser = updatedUser;
       profileSaved = true;
       unawaited(
@@ -422,8 +436,7 @@ class AuthViewModel extends ChangeNotifier {
           passwordSaved = false;
           if (e.code == 'requires-recent-login') {
             requiresRecentLogin = true;
-            error =
-                'Por segurança, faça login novamente antes de alterar sua senha.';
+            error = 'Por segurança, faça login novamente antes de alterar sua senha.';
           } else if (e.code == 'weak-password') {
             error = 'A nova senha informada é muito fraca.';
           } else {
@@ -441,6 +454,7 @@ class AuthViewModel extends ChangeNotifier {
         passwordUpdated: passwordSaved,
         requiresRecentLogin: requiresRecentLogin,
         errorMessage: error,
+        pendingSync: pendingSync,
       );
     } catch (e) {
       _setErrorMessage('Erro ao atualizar perfil.');
@@ -510,13 +524,19 @@ class AuthViewModel extends ChangeNotifier {
       case 'weak-password':
         return 'A senha fornecida é muito fraca.';
       case 'email-already-in-use':
-        return 'Uma conta já existe para este email.';
+        return 'Uma conta já existe para este e-mail.';
       case 'user-not-found':
       case 'wrong-password':
       case 'invalid-credential':
-        return 'Email ou senha inválidos.';
+        return 'E-mail ou senha inválidos.';
       case 'account-exists-with-different-credential':
-        return 'Já existe uma conta com este email.';
+        return 'Já existe uma conta com este e-mail.';
+      case 'invalid-email':
+      case 'network-request-failed':
+      case 'too-many-requests':
+        return _mapResetPasswordError(code);
+      case 'user-disabled':
+        return 'Esta conta foi desativada.';
       default:
         return 'Ocorreu um erro de autenticação.';
     }
@@ -535,6 +555,11 @@ final authViewModelProvider = ChangeNotifierProvider<AuthViewModel>(
       ref.read(supplierViewModelProvider).clearData();
       ref.read(categoryViewModelProvider).clearData();
       ref.read(navigationViewModelProvider).clearData(notify: false);
+      ref.invalidate(trashEntriesProvider);
+      ref.invalidate(searchFavoritesProvider);
+      ref.invalidate(savingsGoalsProvider);
+      ref.invalidate(expensesForMonthProvider);
+      ref.invalidate(categoryBudgetsForMonthProvider);
     },
   ),
 );

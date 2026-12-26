@@ -1,23 +1,27 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:passfin/app/config/app_config.dart';
 import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/app/utils/app_scroll_behavior.dart';
+import 'package:passfin/app/utils/app_system_ui.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/view/auth_gate.dart';
 import 'package:passfin/app/view/lock_screen.dart';
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/services/app_lock_service.dart';
 import 'package:passfin/core/services/home_widget_service.dart';
 import 'package:passfin/core/services/notification_service.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/services/sensitive_export_cache.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/app/view/startup_screen.dart';
+import 'package:passfin/features/dashboard/viewmodel/dashboard_viewmodel.dart';
 import 'package:passfin/features/expenses/view/add_expense_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -74,6 +78,7 @@ class _AppInitializerState extends ConsumerState<AppInitializer> {
           themeMode: ThemeMode.system,
           debugShowCheckedModeBanner: false,
           scrollBehavior: const AppScrollBehavior(),
+          builder: AppSystemUi.builder,
           home: const StartupScreen(),
         );
       },
@@ -91,13 +96,16 @@ class MyApp extends ConsumerStatefulWidget {
 class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   Uri? _pendingWidgetUri;
   StreamSubscription<Uri?>? _widgetClickedSubscription;
+  bool _isRejectedWriteOpen = false;
   bool _isWaitingForWidgetReady = false;
   bool _isWidgetNavigationScheduled = false;
+  DateTime _lastActiveDay = DateUtils.dateOnly(DateTime.now());
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    onQueuedWriteRejected = _showRejectedWrite;
     _widgetClickedSubscription = HomeWidget.widgetClicked.listen(
       _launchedFromWidget,
     );
@@ -160,6 +168,21 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     _isWaitingForWidgetReady = false;
   }
 
+  Future<void> _showRejectedWrite() async {
+    final navigationContext = navigatorKey.currentContext;
+    if (navigationContext == null || _isRejectedWriteOpen) return;
+    _isRejectedWriteOpen = true;
+    try {
+      await showAppNoticeDialog(
+        navigationContext,
+        title: 'Alteração não sincronizada',
+        message: 'Uma alteração feita sem conexão não pôde ser salva e foi desfeita. Confira seus dados e refaça se precisar.',
+      );
+    } finally {
+      _isRejectedWriteOpen = false;
+    }
+  }
+
   ThemeMode _resolveThemeMode(String? storedMode) {
     switch (storedMode) {
       case 'light':
@@ -174,9 +197,17 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    onQueuedWriteRejected = null;
     _removeWidgetReadinessListeners();
     _widgetClickedSubscription?.cancel();
     super.dispose();
+  }
+
+  @override
+  Future<bool> didPopRoute() async {
+    if (!ref.read(appLockServiceProvider).isLocked) return false;
+    await SystemNavigator.pop();
+    return true;
   }
 
   @override
@@ -184,6 +215,15 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     super.didChangeAppLifecycleState(state);
     final appLockService = ref.read(appLockServiceProvider);
     final authViewModel = ref.read(authViewModelProvider);
+
+    if (state == AppLifecycleState.resumed) {
+      unawaited(SensitiveExportCache.clearExpired());
+      final today = DateUtils.dateOnly(DateTime.now());
+      if (today != _lastActiveDay) {
+        _lastActiveDay = today;
+        ref.read(dashboardViewModelProvider).triggerRefresh();
+      }
+    }
 
     if (state == AppLifecycleState.paused &&
         authViewModel.currentUser != null) {
@@ -195,8 +235,11 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(authViewModelProvider).currentUser;
-    final themeColor = user?.themeColor;
+    final (themeColor, themeMode) = ref.watch(
+      authViewModelProvider.select(
+        (v) => (v.currentUser?.themeColor, v.currentUser?.effectiveThemeMode),
+      ),
+    );
 
     return MaterialApp(
       navigatorKey: navigatorKey,
@@ -204,35 +247,50 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
       themeAnimationStyle: AppAnimations.themeStyle(context),
       theme: AppTheme.getTheme(isDark: false, colorValue: themeColor),
       darkTheme: AppTheme.getTheme(isDark: true, colorValue: themeColor),
-      themeMode: _resolveThemeMode(user?.effectiveThemeMode),
+      themeMode: _resolveThemeMode(themeMode),
       debugShowCheckedModeBanner: false,
       scrollBehavior: const AppScrollBehavior(),
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('pt', 'BR')],
       locale: const Locale('pt', 'BR'),
       home: const AuthGate(),
       builder: (context, navigator) {
         return Consumer(
           builder: (context, ref, _) {
-            final appLock = ref.watch(appLockServiceProvider);
-            return Stack(
-              children: [
-                ExcludeSemantics(
-                  excluding: appLock.isLocked,
-                  child: AbsorbPointer(
-                    absorbing: appLock.isLocked,
-                    child: TickerMode(
-                      enabled: !appLock.isLocked,
-                      child: navigator ?? const SizedBox.shrink(),
+            final isLocked = ref.watch(
+              appLockServiceProvider.select((v) => v.isLocked),
+            );
+            return AppSystemUi.builder(
+              context,
+              Stack(
+                children: [
+                  ExcludeSemantics(
+                    excluding: isLocked,
+                    child: ExcludeFocus(
+                      excluding: isLocked,
+                      child: AbsorbPointer(
+                        absorbing: isLocked,
+                        child: TickerMode(
+                          enabled: !isLocked,
+                          child: navigator ?? const SizedBox.shrink(),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                if (appLock.isLocked) const LockScreen(),
-              ],
+                  if (isLocked)
+                    LockScreen(
+                      onSignedOut: () =>
+                          navigatorKey.currentState?.pushAndRemoveUntil(
+                            PageRouteBuilder<void>(
+                              pageBuilder: (_, _, _) => const AuthGate(),
+                              transitionDuration: Duration.zero,
+                              reverseTransitionDuration: Duration.zero,
+                            ),
+                            (_) => false,
+                          ),
+                    ),
+                ],
+              ),
             );
           },
         );
@@ -252,6 +310,7 @@ class ErrorScreen extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
+      builder: AppSystemUi.builder,
       home: Scaffold(
         body: SafeArea(
           child: AppFeedbackPanel(

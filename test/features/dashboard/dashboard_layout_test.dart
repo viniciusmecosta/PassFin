@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:passfin/core/models/user_model.dart';
@@ -25,6 +27,12 @@ class _AuthWithSuppliers extends AuthViewModel {
   );
 }
 
+class _OfflineLayoutRepository extends DashboardLayoutRepository {
+  @override
+  Future<void> save(String userId, DashboardLayout layout) =>
+      Completer<void>().future;
+}
+
 class _SavingLayoutRepository extends DashboardLayoutRepository {
   DashboardLayout? saved;
 
@@ -36,6 +44,47 @@ class _SavingLayoutRepository extends DashboardLayoutRepository {
 }
 
 void main() {
+  testWidgets('offline save closes the editor and reports the queued write', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authViewModelProvider.overrideWith(
+            (ref) => _AuthWithSuppliers(false),
+          ),
+          dashboardLayoutRepositoryProvider.overrideWithValue(
+            _OfflineLayoutRepository(),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => const DashboardLayoutEditor(
+                    userId: 'user',
+                    initial: DashboardLayout(),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salvar painel'));
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Salvo neste aparelho'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+  });
+
   test('legacy profile uses the complete default panel', () {
     final layout = DashboardLayout.fromMap(null);
     expect(layout.cards, DashboardLayout.cardIds);
@@ -147,9 +196,8 @@ void main() {
         ],
         child: MaterialApp(
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(2)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(2)),
             child: child!,
           ),
           home: const Scaffold(

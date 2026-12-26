@@ -125,6 +125,8 @@ final dashboardLayoutRepositoryProvider = Provider<DashboardLayoutRepository>(
   (ref) => DashboardLayoutRepository(),
 );
 
-final dashboardLayoutProvider = StreamProvider.family<DashboardLayout, String>(
-  (ref, userId) => ref.read(dashboardLayoutRepositoryProvider).watch(userId),
-);
+final dashboardLayoutProvider = StreamProvider.autoDispose
+    .family<DashboardLayout, String>(
+      (ref, userId) =>
+          ref.read(dashboardLayoutRepositoryProvider).watch(userId),
+    );

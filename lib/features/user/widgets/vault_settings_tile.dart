@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/security/vault_session.dart';
 import 'package:passfin/features/credentials/view/vault_migration_screen.dart';
+
 import 'settings_tile.dart';
 
 class VaultSettingsTile extends ConsumerWidget {
@@ -34,7 +36,7 @@ class VaultSettingsTile extends ConsumerWidget {
     }
     if (vault.status == VaultStatus.loading) {
       return const ListTile(
-        leading: Icon(Icons.shield_outlined),
+        leading: AppIconBadge(Icons.shield_outlined, size: 40),
         title: Text('Abrindo a proteção do cofre'),
         trailing: SizedBox(
           width: 20,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class AppAnimations {
@@ -8,7 +8,6 @@ class AppAnimations {
 
   static const Duration duration = transition;
   static const Duration durationSlow = major;
-  static const Duration durationFast = feedback;
 
   static AnimationStyle themeStyle(BuildContext context) {
     final reduced =

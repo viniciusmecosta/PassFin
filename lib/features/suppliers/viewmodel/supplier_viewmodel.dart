@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:passfin/core/models/supplier_model.dart';
 import 'package:passfin/core/search/search_normalizer.dart';
@@ -168,10 +168,6 @@ class SupplierViewModel extends ChangeNotifier {
       ids: [supplierId],
       title: supplier?.name ?? 'Fornecedor',
     );
-  }
-
-  Future<void> restoreSupplier(String userId, Supplier supplier) async {
-    await _repository.restoreSupplier(userId, supplier);
   }
 
   void clearData() {

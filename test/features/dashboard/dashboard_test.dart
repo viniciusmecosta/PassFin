@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -378,7 +378,6 @@ void main() {
       final card = tester.widget<BalanceCard>(find.byType(BalanceCard));
       final background = card.backgroundColor!;
       expect(card.foregroundColor, Colors.white);
-      expect(card.gradient, isNull);
       expect(
         AppContrast.ratio(Colors.white, background),
         greaterThanOrEqualTo(4.5),
@@ -526,9 +525,8 @@ void main() {
             ],
             child: MaterialApp(
               builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(2)),
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
                 child: child!,
               ),
               home: const Scaffold(
@@ -582,7 +580,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Sem lançamentos neste mês'), findsOneWidget);
+        expect(find.text('Nenhum lançamento até hoje'), findsOneWidget);
         expect(find.text('Ver histórico completo'), findsOneWidget);
 
         await tester.tap(find.text('Ver histórico completo'));

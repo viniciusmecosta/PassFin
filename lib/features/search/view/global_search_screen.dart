@@ -1,11 +1,13 @@
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
+import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:passfin/core/models/credential_model.dart';
 import 'package:passfin/core/models/document_model.dart';
 import 'package:passfin/core/models/expense_model.dart';
@@ -103,8 +105,18 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(authViewModelProvider).currentUser;
-    final userId = user?.id;
+    final (userId, hidesDocuments, hidesSuppliers, enableSuppliers) = ref.watch(
+      authViewModelProvider.select((v) {
+        final user = v.currentUser;
+        final hidden = user?.hiddenNavigationDestinations ?? const <String>[];
+        return (
+          user?.id,
+          hidden.contains('documents'),
+          hidden.contains('suppliers'),
+          user?.enableSuppliers == true,
+        );
+      }),
+    );
     if (userId != null) _bindSources(userId);
     final favorites = userId == null
         ? null
@@ -121,13 +133,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
             credentials: credentials.allCredentials,
             documents: documents.allDocuments,
             suppliers: suppliers.allSuppliers,
-            includeDocuments:
-                !(user?.hiddenNavigationDestinations.contains('documents') ??
-                    false),
-            includeSuppliers:
-                user?.enableSuppliers == true &&
-                !(user?.hiddenNavigationDestinations.contains('suppliers') ??
-                    false),
+            includeDocuments: !hidesDocuments,
+            includeSuppliers: enableSuppliers && !hidesSuppliers,
           )
         : <GlobalSearchResult>[];
     final favoriteIds = favorites?.value ?? const <String>{};
@@ -140,6 +147,14 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
         })
         .take(100)
         .toList();
+    final loading =
+        userId != _boundUserId ||
+        favorites?.isLoading == true && !favorites!.hasValue ||
+        visible.isEmpty &&
+            (expenses.isLoading ||
+                credentials.isLoading ||
+                documents.isLoading ||
+                suppliers.isLoading);
 
     return AppPageScaffold(
       appBar: AppBar(title: const Text('Buscar no aplicativo')),
@@ -180,7 +195,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                         title: 'Entre na sua conta',
                         message: 'Faça login para buscar seus dados.',
                       )
-                    : favorites?.hasError == true
+                    : favorites?.hasError == true &&
+                          (query.isEmpty || _onlyFavorites)
                     ? AppFeedbackPanel(
                         title: 'Não foi possível carregar os favoritos',
                         message: 'Confira a conexão e tente novamente.',
@@ -189,8 +205,19 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                         onAction: () =>
                             ref.invalidate(searchFavoritesProvider(userId)),
                       )
+                    : loading
+                    ? ListView(
+                        children: const [
+                          AppSkeletonTile(),
+                          AppSkeletonTile(),
+                          AppSkeletonTile(),
+                        ],
+                      )
                     : visible.isEmpty
                     ? AppFeedbackPanel(
+                        icon: query.isEmpty
+                            ? Icons.star_border
+                            : Icons.search_off,
                         title: query.isEmpty
                             ? 'Nenhum favorito'
                             : 'Nada encontrado',
@@ -200,17 +227,16 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                       )
                     : ListView.separated(
                         itemCount: visible.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppSpacing.xs),
+                        separatorBuilder: (_, _) => const SizedBox.shrink(),
                         itemBuilder: (context, index) {
                           final result = visible[index];
                           final isFavorite = favoriteIds.contains(
                             result.favoriteId,
                           );
-                          return AppCard(
+                          return AppListRow(
                             padding: EdgeInsets.zero,
                             child: ListTile(
-                              leading: Icon(switch (result.kind) {
+                              leading: AppIconBadge(switch (result.kind) {
                                 GlobalSearchKind.expense =>
                                   Icons.receipt_long_outlined,
                                 GlobalSearchKind.credential =>
@@ -219,7 +245,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                                   Icons.description_outlined,
                                 GlobalSearchKind.supplier =>
                                   Icons.storefront_outlined,
-                              }),
+                              }, size: 40),
                               title: Text(
                                 result.title,
                                 maxLines: 1,

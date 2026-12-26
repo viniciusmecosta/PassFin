@@ -1,13 +1,14 @@
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
+import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/widgets/animated_item_sliver.dart';
-import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_search_field.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
@@ -55,35 +56,41 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     }
   }
 
+  void _closeSearch() {
+    setState(() {
+      _isSearching = false;
+      _searchController.clear();
+    });
+    ref.read(documentViewModelProvider).setSearchQuery('');
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewModel = ref.watch(documentViewModelProvider);
     final theme = Theme.of(context);
 
+    final isActive = ref.watch(
+      navigationViewModelProvider.select(
+        (v) => v.currentDestination == AppDestination.documents,
+      ),
+    );
+    ref
+        .read(navigationViewModelProvider)
+        .setTabHandlesBack(AppDestination.documents, _isSearching);
+
     return PopScope(
-      canPop: !_isSearching,
+      canPop: !(isActive && _isSearching),
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (_isSearching) {
-          setState(() {
-            _isSearching = false;
-            _searchController.clear();
-            viewModel.setSearchQuery('');
-          });
-        }
+        if (didPop || !isActive) return;
+        _closeSearch();
       },
       child: AppPageScaffold(
         appBar: AppBar(
           leading: _isSearching
               ? IconButton(
                   icon: const Icon(Icons.arrow_back),
-                  onPressed: () {
-                    setState(() {
-                      _isSearching = false;
-                      _searchController.clear();
-                      viewModel.setSearchQuery('');
-                    });
-                  },
+                  tooltip: 'Voltar',
+                  onPressed: _closeSearch,
                 )
               : null,
           title: AnimatedSwitcher(
@@ -109,6 +116,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
             if (!_isSearching)
               IconButton(
                 icon: const Icon(Icons.search),
+                tooltip: 'Buscar',
                 onPressed: () {
                   setState(() {
                     _isSearching = true;
@@ -152,30 +160,28 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                   else if (viewModel.currentDisplayItems.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        child: EmptyStateWidget(
-                          icon: viewModel.searchQuery.isNotEmpty
-                              ? Icons.search_off_rounded
-                              : Icons.folder_off_outlined,
-                          message: viewModel.searchQuery.isNotEmpty
-                              ? 'Nenhum documento encontrado para a busca.'
-                              : 'Nenhum documento cadastrado.',
-                          buttonText: viewModel.searchQuery.isNotEmpty
-                              ? 'Limpar busca'
-                              : 'Adicionar documento',
-                          onButtonPressed: () {
-                            if (viewModel.searchQuery.isNotEmpty) {
-                              _searchController.clear();
-                              viewModel.setSearchQuery('');
-                            } else {
-                              NavigationUtils.push(
-                                context,
-                                const AddDocumentScreen(),
-                              );
-                            }
-                          },
-                        ),
+                      child: AppFeedbackPanel(
+                        icon: viewModel.searchQuery.isNotEmpty
+                            ? Icons.search_off_rounded
+                            : Icons.folder_off_outlined,
+                        title: viewModel.searchQuery.isNotEmpty
+                            ? 'Nenhum documento encontrado para a busca.'
+                            : 'Nenhum documento',
+                        message: viewModel.searchQuery.isNotEmpty ? '' : 'Guarde documentos com anexos e acompanhe a validade.',
+                        actionLabel: viewModel.searchQuery.isNotEmpty
+                            ? 'Limpar busca'
+                            : 'Adicionar documento',
+                        onAction: () {
+                          if (viewModel.searchQuery.isNotEmpty) {
+                            _searchController.clear();
+                            viewModel.setSearchQuery('');
+                          } else {
+                            NavigationUtils.push(
+                              context,
+                              const AddDocumentScreen(),
+                            );
+                          }
+                        },
                       ),
                     )
                   else
@@ -202,14 +208,10 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
             ),
           ),
         ),
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: AppFab(
           onPressed: () =>
               NavigationUtils.push(context, const AddDocumentScreen()),
-          label: const Text('Novo Documento'),
-          icon: const Icon(Icons.add),
-          shape: RoundedRectangleBorder(
-            borderRadius: AppBorders.borderRadiusXXL,
-          ),
+          label: 'Novo documento',
         ),
       ),
     );

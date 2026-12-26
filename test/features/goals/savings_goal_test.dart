@@ -39,8 +39,12 @@ void main() {
     };
 
     expect(
-      () => SavingsGoal.fromMap('goal-1', {...base, 'savedMinor': -1}),
+      () => SavingsGoal.fromMap('goal-1', {...base, 'savedMinor': null}),
       throwsFormatException,
+    );
+    expect(
+      SavingsGoal.fromMap('goal-1', {...base, 'savedMinor': -1}).savedMinor,
+      -1,
     );
     expect(
       () => SavingsGoal.fromMap('goal-1', {...base, 'targetMinor': 0}),

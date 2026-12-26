@@ -23,7 +23,6 @@ class HomeWidgetService {
   static const keyAppearance = 'widget_appearance';
 
   static Future<void> _refreshAll() async {
-    // Refresh every provider even when one launcher update fails.
     await Future.wait([
       for (final name in androidWidgetNames)
         HomeWidget.updateWidget(name: name, iOSName: iOSWidgetName),

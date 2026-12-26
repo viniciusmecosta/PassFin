@@ -1,7 +1,6 @@
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/utils/app_animations.dart';
-import 'package:passfin/core/design_system/surfaces/app_surfaces.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/money/brl_input_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +9,7 @@ import 'package:passfin/app/widgets/category_picker_field.dart';
 import 'package:passfin/app/widgets/date_picker_field.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
+import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart';
 import 'package:passfin/core/models/expense_category_model.dart';
 import 'package:passfin/core/models/recurring_expense_model.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
@@ -54,7 +54,6 @@ class RecurringExpenseForm extends ConsumerWidget {
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.lg,
       ),
-      decoration: AppSurfaces.panel(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -67,59 +66,47 @@ class RecurringExpenseForm extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
-          TextFormField(
-            controller: amountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.displayMedium?.copyWith(
-              color: accentColor,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.4,
+          MergeSemantics(
+            child: Semantics(
+              label: 'Valor por ocorrência',
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: TextFormField(
+                  controller: amountController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.displayMedium?.copyWith(
+                    color: accentColor,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                  ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    filled: false,
+                    contentPadding: EdgeInsets.zero,
+                    isDense: true,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Informe o valor';
+                    }
+                    if (amountController.numberValue <= 0) {
+                      return 'O valor deve ser maior que zero';
+                    }
+                    return null;
+                  },
+                ),
+              ),
             ),
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              errorBorder: InputBorder.none,
-              focusedErrorBorder: InputBorder.none,
-              filled: false,
-              contentPadding: EdgeInsets.zero,
-              isDense: true,
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Informe o valor';
-              }
-              if (amountController.numberValue <= 0) {
-                return 'O valor deve ser maior que zero';
-              }
-              return null;
-            },
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildSectionHeader(
-    BuildContext context,
-    IconData icon,
-    String title,
-  ) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(icon, color: theme.colorScheme.onSurface, size: 20),
-        const SizedBox(width: AppSpacing.sm),
-        Text(
-          title,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurface,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.2,
-          ),
-        ),
-      ],
     );
   }
 
@@ -129,178 +116,188 @@ class RecurringExpenseForm extends ConsumerWidget {
 
     return Form(
       key: formKey,
-      child: ListView(
-        children: [
-          const SizedBox(height: AppSpacing.sm),
-          _buildAmountWidget(context),
-          const SizedBox(height: AppSpacing.md),
-          _buildSectionHeader(context, Icons.info_outline, 'DADOS DA DESPESA'),
-          const SizedBox(height: AppSpacing.sm),
-          ValueListenableBuilder<ExpenseCategory?>(
-            valueListenable: selectedCategory,
-            builder: (context, currentCategory, child) {
-              return CategoryPickerField(
-                label: 'Categoria',
-                prefixIcon: Icons.category_outlined,
-                value: currentCategory,
-                categories: categoryViewModel.activeCategories,
-                isEnabled: true,
-                onChanged: (cat) {
-                  selectedCategory.value = cat;
-                },
-                onManageCategories: () async {
-                  final userId = ref
-                      .read(authViewModelProvider)
-                      .currentUser
-                      ?.id;
-                  await NavigationUtils.push(context, const CategoriesScreen());
-                  if (userId != null && context.mounted) {
-                    await ref
-                        .read(categoryViewModelProvider)
-                        .fetchCategories(userId);
-                    final categories = ref
-                        .read(categoryViewModelProvider)
-                        .categories;
-                    if (selectedCategory.value != null &&
-                        !categories.any(
-                          (c) => c.id == selectedCategory.value!.id,
-                        )) {
-                      selectedCategory.value = null;
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: AppSpacing.sm),
+            _buildAmountWidget(context),
+            const SizedBox(height: AppSpacing.md),
+            const AppFormSectionHeading(title: 'Dados da despesa'),
+            const SizedBox(height: AppSpacing.sm),
+            ValueListenableBuilder<ExpenseCategory?>(
+              valueListenable: selectedCategory,
+              builder: (context, currentCategory, child) {
+                return CategoryPickerField(
+                  label: 'Categoria',
+                  prefixIcon: Icons.category_outlined,
+                  value: currentCategory,
+                  categories: categoryViewModel.activeCategories,
+                  isEnabled: true,
+                  onChanged: (cat) {
+                    selectedCategory.value = cat;
+                  },
+                  onManageCategories: () async {
+                    final userId = ref
+                        .read(authViewModelProvider)
+                        .currentUser
+                        ?.id;
+                    await NavigationUtils.push(
+                      context,
+                      const CategoriesScreen(),
+                    );
+                    if (userId != null && context.mounted) {
+                      await ref
+                          .read(categoryViewModelProvider)
+                          .fetchCategories(userId);
+                      final categories = ref
+                          .read(categoryViewModelProvider)
+                          .categories;
+                      if (selectedCategory.value != null &&
+                          !categories.any(
+                            (c) => c.id == selectedCategory.value!.id,
+                          )) {
+                        selectedCategory.value = null;
+                      }
                     }
-                  }
-                },
-                validator: (v) => v == null ? 'Campo obrigatório' : null,
-              );
-            },
-          ),
-          const SizedBox(height: AppSpacing.md),
-          ValueListenableBuilder<ExpenseCategory?>(
-            valueListenable: selectedCategory,
-            builder: (context, currentCategory, child) {
-              return CategoryAutocompleteField(
-                key: ValueKey('location_recurring_${currentCategory?.id}'),
-                label: 'Título',
-                prefixIcon: Icons.title_outlined,
-                controller: locationController,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                optionsBuilder: (TextEditingValue textEditingValue) {
-                  if (textEditingValue.text == '') {
-                    return const Iterable<String>.empty();
-                  }
-                  return ref
-                      .read(expenseViewModelProvider)
-                      .getUniqueLocationsForCategory(
-                        currentCategory?.id,
-                        textEditingValue.text,
-                      );
-                },
-                onSelected: (selection) {
-                  locationController.text = selection;
-                },
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Campo obrigatório';
-                  }
-                  return null;
-                },
-              );
-            },
-          ),
-          const SizedBox(height: AppSpacing.md),
-          ValueListenableBuilder<ExpenseCategory?>(
-            valueListenable: selectedCategory,
-            builder: (context, currentCategory, child) {
-              return CategoryAutocompleteField(
-                key: ValueKey('motivation_recurring_${currentCategory?.id}'),
-                label: 'Descrição',
-                prefixIcon: Icons.notes_outlined,
-                controller: motivationController,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.done,
-                optionsBuilder: (TextEditingValue textEditingValue) {
-                  if (textEditingValue.text == '') {
-                    return const Iterable<String>.empty();
-                  }
-                  return ref
-                      .read(expenseViewModelProvider)
-                      .getUniqueMotivationsForCategory(
-                        currentCategory?.id,
-                        textEditingValue.text,
-                      );
-                },
-                onSelected: (selection) {
-                  motivationController.text = selection;
-                },
-              );
-            },
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _buildSectionHeader(context, Icons.repeat_outlined, 'RECORRÊNCIA'),
-          const SizedBox(height: AppSpacing.sm),
-          _buildFrequencySelector(context),
-          ValueListenableBuilder<RecurrenceFrequency>(
-            valueListenable: frequency,
-            builder: (context, value, child) {
-              return AnimatedSize(
-                duration: AppAnimations.durationFor(
-                  context,
-                  const Duration(milliseconds: 300),
-                ),
-                curve: Curves.easeInOut,
-                alignment: Alignment.topCenter,
-                child: value == RecurrenceFrequency.monthly
-                    ? Column(
-                        children: [
-                          const SizedBox(height: AppSpacing.lg),
-                          _buildDayOfMonthSelector(context),
-                        ],
-                      )
-                    : const SizedBox.shrink(),
-              );
-            },
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          _buildAdvanceGenerationSelector(context),
-          const SizedBox(height: AppSpacing.lg),
-          DatePickerField(
-            label: 'Data de Início',
-            selectedDate: startDate.value,
-            isEditing: true,
-            onDateSelected: (date) => startDate.value = date,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _buildEndDateToggle(context),
-          ValueListenableBuilder<DateTime?>(
-            valueListenable: endDate,
-            builder: (context, date, child) {
-              return AnimatedSize(
-                duration: AppAnimations.durationFor(
-                  context,
-                  const Duration(milliseconds: 300),
-                ),
-                curve: Curves.easeInOut,
-                alignment: Alignment.topCenter,
-                child: date != null
-                    ? Column(
-                        children: [
-                          const SizedBox(height: AppSpacing.md),
-                          DatePickerField(
-                            label: 'Data de Término',
-                            selectedDate: date,
-                            isEditing: true,
-                            onDateSelected: (newDate) =>
-                                endDate.value = newDate,
-                          ),
-                        ],
-                      )
-                    : const SizedBox.shrink(),
-              );
-            },
-          ),
-          _buildNextDatesPreview(context),
-          const SizedBox(height: AppSpacing.xl),
-        ],
+                  },
+                  validator: (v) => v == null ? 'Campo obrigatório' : null,
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            ValueListenableBuilder<ExpenseCategory?>(
+              valueListenable: selectedCategory,
+              builder: (context, currentCategory, child) {
+                return CategoryAutocompleteField(
+                  key: ValueKey('location_recurring_${currentCategory?.id}'),
+                  label: 'Título',
+                  prefixIcon: Icons.title_outlined,
+                  controller: locationController,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next,
+                  optionsBuilder: (TextEditingValue textEditingValue) {
+                    if (textEditingValue.text == '') {
+                      return const Iterable<String>.empty();
+                    }
+                    return ref
+                        .read(expenseViewModelProvider)
+                        .getUniqueLocationsForCategory(
+                          currentCategory?.id,
+                          textEditingValue.text,
+                        );
+                  },
+                  onSelected: (selection) {
+                    locationController.text = selection;
+                  },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Campo obrigatório';
+                    }
+                    return null;
+                  },
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            ValueListenableBuilder<ExpenseCategory?>(
+              valueListenable: selectedCategory,
+              builder: (context, currentCategory, child) {
+                return CategoryAutocompleteField(
+                  key: ValueKey('motivation_recurring_${currentCategory?.id}'),
+                  label: 'Descrição',
+                  prefixIcon: Icons.notes_outlined,
+                  controller: motivationController,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
+                  optionsBuilder: (TextEditingValue textEditingValue) {
+                    if (textEditingValue.text == '') {
+                      return const Iterable<String>.empty();
+                    }
+                    return ref
+                        .read(expenseViewModelProvider)
+                        .getUniqueMotivationsForCategory(
+                          currentCategory?.id,
+                          textEditingValue.text,
+                        );
+                  },
+                  onSelected: (selection) {
+                    motivationController.text = selection;
+                  },
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const AppFormSectionHeading(title: 'Recorrência'),
+            const SizedBox(height: AppSpacing.sm),
+            _buildFrequencySelector(context),
+            ValueListenableBuilder<RecurrenceFrequency>(
+              valueListenable: frequency,
+              builder: (context, value, child) {
+                return AnimatedSize(
+                  duration: AppAnimations.durationFor(
+                    context,
+                    const Duration(milliseconds: 300),
+                  ),
+                  curve: Curves.easeInOut,
+                  alignment: Alignment.topCenter,
+                  child: value == RecurrenceFrequency.monthly
+                      ? Column(
+                          children: [
+                            const SizedBox(height: AppSpacing.lg),
+                            _buildDayOfMonthSelector(context),
+                          ],
+                        )
+                      : const SizedBox.shrink(),
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _buildAdvanceGenerationSelector(context),
+            const SizedBox(height: AppSpacing.lg),
+            ValueListenableBuilder<DateTime>(
+              valueListenable: startDate,
+              builder: (context, date, child) => DatePickerField(
+                label: 'Data de início',
+                selectedDate: date,
+                isEditing: true,
+                onDateSelected: (newDate) => startDate.value = newDate,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _buildEndDateToggle(context),
+            ValueListenableBuilder<DateTime?>(
+              valueListenable: endDate,
+              builder: (context, date, child) {
+                return AnimatedSize(
+                  duration: AppAnimations.durationFor(
+                    context,
+                    const Duration(milliseconds: 300),
+                  ),
+                  curve: Curves.easeInOut,
+                  alignment: Alignment.topCenter,
+                  child: date != null
+                      ? Column(
+                          children: [
+                            const SizedBox(height: AppSpacing.md),
+                            DatePickerField(
+                              label: 'Data de término',
+                              selectedDate: date,
+                              isEditing: true,
+                              onDateSelected: (newDate) =>
+                                  endDate.value = newDate,
+                            ),
+                          ],
+                        )
+                      : const SizedBox.shrink(),
+                );
+              },
+            ),
+            _buildNextDatesPreview(context),
+            const SizedBox(height: AppSpacing.xl),
+          ],
+        ),
       ),
     );
   }
@@ -367,11 +364,13 @@ class RecurringExpenseForm extends ConsumerWidget {
                     color: theme.colorScheme.primary,
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    'Prévia dos próximos 3 lançamentos',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.primary,
+                  Expanded(
+                    child: Text(
+                      'Prévia dos próximos 3 lançamentos',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
                 ],
@@ -381,7 +380,7 @@ class RecurringExpenseForm extends ConsumerWidget {
                 final idx = entry.key + 1;
                 final date = entry.value;
                 final dateStr = DateFormat(
-                  "EEEE, dd 'de' MMMM 'de' yyyy",
+                  "EEE, dd/MM/yyyy",
                   'pt_BR',
                 ).format(date);
                 final capitalized = dateStr.isNotEmpty
@@ -389,7 +388,9 @@ class RecurringExpenseForm extends ConsumerWidget {
                     : dateStr;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Row(
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -407,19 +408,14 @@ class RecurringExpenseForm extends ConsumerWidget {
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.primary,
                             fontWeight: FontWeight.w700,
-                            fontSize: 10,
                           ),
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          capitalized,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                      Text(
+                        capitalized,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
@@ -456,13 +452,12 @@ class RecurringExpenseForm extends ConsumerWidget {
               frequency.value = newSelection.first;
             },
             style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: Theme.of(
-                context,
-              ).colorScheme.primaryContainer,
-              selectedForegroundColor: Theme.of(
-                context,
-              ).colorScheme.onPrimaryContainer,
-              visualDensity: VisualDensity.comfortable,
+              selectedBackgroundColor: Theme.of(context)
+                  .colorScheme
+                  .primaryContainer,
+              selectedForegroundColor: Theme.of(context)
+                  .colorScheme
+                  .onPrimaryContainer,
             ),
           ),
         );
@@ -475,10 +470,9 @@ class RecurringExpenseForm extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Dia do Vencimento',
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+          'Dia do vencimento',
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: AppSpacing.sm),
         ValueListenableBuilder<int>(
@@ -490,38 +484,37 @@ class RecurringExpenseForm extends ConsumerWidget {
               children: List.generate(31, (index) {
                 final day = index + 1;
                 final isSelected = day == selectedDay;
-                return InkWell(
-                  onTap: () {
-                    dayOfMonth.value = day;
-                  },
-                  borderRadius: AppBorders.borderRadiusMD,
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerHighest,
-                      borderRadius: AppBorders.borderRadiusMD,
-                      border: Border.all(
+                return Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label: 'Dia $day',
+                  child: InkWell(
+                    onTap: () => dayOfMonth.value = day,
+                    borderRadius: AppBorders.borderRadiusMD,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
                         color: isSelected
                             ? Theme.of(context).colorScheme.primary
-                            : Colors.transparent,
-                        width: 2,
+                            : Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
+                        borderRadius: AppBorders.borderRadiusMD,
                       ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      day.toString(),
-                      style: TextStyle(
-                        color: isSelected
-                            ? Theme.of(context).colorScheme.onPrimary
-                            : Theme.of(context).colorScheme.onSurface,
-                        fontWeight: isSelected
-                            ? FontWeight.bold
-                            : FontWeight.w500,
+                      alignment: Alignment.center,
+                      child: ExcludeSemantics(
+                        child: Text(
+                          day.toString(),
+                          style: TextStyle(
+                            color: isSelected
+                                ? Theme.of(context).colorScheme.onPrimary
+                                : Theme.of(context).colorScheme.onSurface,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -557,36 +550,16 @@ class RecurringExpenseForm extends ConsumerWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Gerar antecipadamente',
-                            style: Theme.of(context).textTheme.bodyLarge
-                                ?.copyWith(fontWeight: FontWeight.w500),
-                          ),
-                          Text(
-                            'Cria as próximas recorrências antes da data',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Switch(
-                      value: count > 0,
-                      onChanged: (value) {
-                        advanceGenerationCount.value = value ? 3 : 0;
-                      },
-                    ),
-                  ],
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Gerar antecipadamente'),
+                  subtitle: const Text(
+                    'Cria as próximas recorrências antes da data',
+                  ),
+                  value: count > 0,
+                  onChanged: (value) {
+                    advanceGenerationCount.value = value ? 3 : 0;
+                  },
                 ),
                 AnimatedSize(
                   duration: AppAnimations.durationFor(
@@ -610,6 +583,8 @@ class RecurringExpenseForm extends ConsumerWidget {
                               max: 12,
                               divisions: 11,
                               label: '$count $unit',
+                              semanticFormatterCallback: (value) =>
+                                  '${value.round()} $unit',
                               onChanged: (value) {
                                 advanceGenerationCount.value = value.toInt();
                               },
@@ -630,32 +605,16 @@ class RecurringExpenseForm extends ConsumerWidget {
     return ValueListenableBuilder<DateTime?>(
       valueListenable: endDate,
       builder: (context, date, child) {
-        return Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Data de Término',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-              ),
-            ),
-            Text(
-              'Opcional',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Switch(
-              value: date != null,
-              onChanged: (value) {
-                endDate.value = value
-                    ? startDate.value.add(const Duration(days: 365))
-                    : null;
-              },
-            ),
-          ],
+        return SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Data de término'),
+          subtitle: const Text('Opcional'),
+          value: date != null,
+          onChanged: (value) {
+            endDate.value = value
+                ? startDate.value.add(const Duration(days: 365))
+                : null;
+          },
         );
       },
     );

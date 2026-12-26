@@ -1,11 +1,15 @@
+import 'package:passfin/core/design_system/colors/app_colors.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:passfin/core/money/brl_input_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/models/expense_category_model.dart';
 import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/money/money_parser.dart';
@@ -95,36 +99,46 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     );
 
     try {
+      final bool confirmed;
       if (!_isIncome && _isInstallment) {
-        final result = await expenseViewModel.addInstallmentExpenses(
-          userId,
-          newExpense,
-          _installmentsValue,
-          _startNextMonth,
+        confirmed = await confirmOrQueue(
+          expenseViewModel
+              .addInstallmentExpenses(
+                userId,
+                newExpense,
+                _installmentsValue,
+                _startNextMonth,
+              )
+              .then((value) {
+                if (!value.isSuccess) {
+                  throw StateError(
+                    value.safeError ??
+                        value.message ??
+                        'Não foi possível gerar as parcelas.',
+                  );
+                }
+              }),
         );
-        if (!result.isSuccess) {
-          if (scaffoldContext.mounted) {
-            SnackbarService.showError(
-              scaffoldContext,
-              result.safeError ??
-                  result.message ??
-                  'Não foi possível gerar as parcelas.',
-            );
-          }
-          return;
-        }
       } else {
-        await expenseViewModel.addExpense(userId, newExpense);
+        confirmed = await confirmOrQueue(
+          expenseViewModel.addExpense(userId, newExpense),
+        );
       }
 
       if (!scaffoldContext.mounted) return;
       _hasUnsavedChanges = false;
+      if (!confirmed) {
+        SnackbarService.showInfo(
+          scaffoldContext,
+          'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+        );
+      }
       navigator.pop();
-    } catch (_) {
+    } catch (error) {
       if (scaffoldContext.mounted) {
         SnackbarService.showError(
           scaffoldContext,
-          'Não foi possível salvar o lançamento. Confira sua conexão e tente novamente.',
+          error is StateError ? error.message : 'Não foi possível salvar o lançamento. Confira sua conexão e tente novamente.',
         );
       }
     } finally {
@@ -134,38 +148,18 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
 
     return PopScope(
-      canPop: !_hasUnsavedChanges,
+      canPop: !_isSaving && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        final shouldPop = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Descartar alterações?'),
-            content: const Text(
-              'Você tem alterações não salvas. Deseja sair sem salvar?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancelar'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                ),
-                child: const Text('Sair'),
-              ),
-            ],
-          ),
-          animationStyle: AppAnimations.routeStyle(context),
-        );
-        if (shouldPop ?? false) {
+        if (didPop || _isSaving) return;
+        final shouldPop = await confirmDiscardChanges(context);
+        if (shouldPop) {
           if (context.mounted) {
             setState(() => _hasUnsavedChanges = false);
             Navigator.of(context).pop(result);
@@ -175,107 +169,102 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       child: AppPageScaffold(
         maxContentWidth: 760,
         appBar: AppBar(
-          title: Text(_isIncome ? 'Adicionar Receita' : 'Adicionar Despesa'),
+          title: Text(_isIncome ? 'Adicionar receita' : 'Adicionar despesa'),
         ),
         body: AppAnimations.fadeInFromBottom(
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              children: [
-                if (enableIncomes)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<bool>(
-                        showSelectedIcon: false,
-                        segments: [
-                          ButtonSegment(
-                            value: false,
-                            icon:
-                                MediaQuery.textScalerOf(context).scale(14) <= 18
-                                ? const Icon(Icons.arrow_circle_down_rounded)
-                                : null,
-                            label: const Text('Despesa'),
-                          ),
-                          ButtonSegment(
-                            value: true,
-                            icon:
-                                MediaQuery.textScalerOf(context).scale(14) <= 18
-                                ? const Icon(Icons.arrow_circle_up_rounded)
-                                : null,
-                            label: const Text('Receita'),
-                          ),
-                        ],
-                        selected: {_isIncome},
-                        onSelectionChanged: (selection) {
-                          setState(() => _isIncome = selection.single);
-                        },
+          AppFormPageBody(
+            form: ExpenseForm(
+              formKey: _formKey,
+              amountController: _amountController,
+              motivationController: _motivationController,
+              locationController: _locationController,
+              selectedDate: _selectedDate,
+              selectedCategory: _selectedCategory,
+              onChanged: () {
+                if (!_hasUnsavedChanges) {
+                  setState(() => _hasUnsavedChanges = true);
+                }
+              },
+              onDateChanged: (date) {
+                setState(() {
+                  _selectedDate = date;
+                  _hasUnsavedChanges = true;
+                });
+              },
+              onCategoryChanged: (category) {
+                setState(() {
+                  _selectedCategory = category;
+                  _hasUnsavedChanges = true;
+                });
+              },
+              isEditing: true,
+              isIncome: _isIncome,
+              isInstallment: _isIncome ? false : _isInstallment,
+              onInstallmentChanged: _isIncome
+                  ? null
+                  : (val) => setState(() {
+                      _isInstallment = val;
+                      _hasUnsavedChanges = true;
+                    }),
+              installmentsValue: _installmentsValue,
+              onInstallmentsValueChanged: _isIncome
+                  ? null
+                  : (val) => setState(() {
+                      _installmentsValue = val;
+                      _hasUnsavedChanges = true;
+                    }),
+              startNextMonth: _startNextMonth,
+              onStartNextMonthChanged: _isIncome
+                  ? null
+                  : (val) => setState(() {
+                      _startNextMonth = val;
+                      _hasUnsavedChanges = true;
+                    }),
+              header: !enableIncomes
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<bool>(
+                          showSelectedIcon: false,
+                          segments: [
+                            ButtonSegment(
+                              value: false,
+                              icon:
+                                  MediaQuery.textScalerOf(context).scale(14) <=
+                                      18
+                                  ? const Icon(Icons.arrow_circle_down_rounded)
+                                  : null,
+                              label: const Text('Despesa'),
+                            ),
+                            ButtonSegment(
+                              value: true,
+                              icon:
+                                  MediaQuery.textScalerOf(context).scale(14) <=
+                                      18
+                                  ? const Icon(Icons.arrow_circle_up_rounded)
+                                  : null,
+                              label: const Text('Receita'),
+                            ),
+                          ],
+                          selected: {_isIncome},
+                          onSelectionChanged: (selection) {
+                            setState(() {
+                              _isIncome = selection.single;
+                              _hasUnsavedChanges = true;
+                            });
+                          },
+                        ),
                       ),
                     ),
-                  ),
-                Expanded(
-                  child: ExpenseForm(
-                    formKey: _formKey,
-                    amountController: _amountController,
-                    motivationController: _motivationController,
-                    locationController: _locationController,
-                    selectedDate: _selectedDate,
-                    selectedCategory: _selectedCategory,
-                    onChanged: () {
-                      if (!_hasUnsavedChanges) {
-                        setState(() => _hasUnsavedChanges = true);
-                      }
-                    },
-                    onDateChanged: (date) {
-                      setState(() {
-                        _selectedDate = date;
-                        _hasUnsavedChanges = true;
-                      });
-                    },
-                    onCategoryChanged: (category) {
-                      setState(() {
-                        _selectedCategory = category;
-                        _hasUnsavedChanges = true;
-                      });
-                    },
-                    isEditing: true,
-                    isIncome: _isIncome,
-                    isInstallment: _isIncome ? false : _isInstallment,
-                    onInstallmentChanged: _isIncome
-                        ? null
-                        : (val) => setState(() {
-                            _isInstallment = val;
-                            _hasUnsavedChanges = true;
-                          }),
-                    installmentsValue: _installmentsValue,
-                    onInstallmentsValueChanged: _isIncome
-                        ? null
-                        : (val) => setState(() {
-                            _installmentsValue = val;
-                            _hasUnsavedChanges = true;
-                          }),
-                    startNextMonth: _startNextMonth,
-                    onStartNextMonthChanged: _isIncome
-                        ? null
-                        : (val) => setState(() {
-                            _startNextMonth = val;
-                            _hasUnsavedChanges = true;
-                          }),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    label: _isIncome ? 'Salvar Receita' : 'Salvar Despesa',
-                    onPressed: _submit,
-                    isLoading: _isSaving,
-                    backgroundColor: _isIncome ? Colors.green[700] : null,
-                    foregroundColor: _isIncome ? Colors.white : null,
-                  ),
-                ),
-              ],
+            ),
+            action: AppButton(
+              label: _isIncome ? 'Salvar receita' : 'Salvar despesa',
+              onPressed: _submit,
+              isLoading: _isSaving,
+              backgroundColor: _isIncome ? AppColors.success : null,
+              foregroundColor: _isIncome ? Colors.white : null,
             ),
           ),
 

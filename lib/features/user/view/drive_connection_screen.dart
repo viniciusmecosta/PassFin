@@ -1,6 +1,5 @@
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -129,9 +128,7 @@ class _DriveConnectionScreenState extends ConsumerState<DriveConnectionScreen> {
       setState(() {
         _isAuthorized = authorized;
         _connection = connection;
-        _error = authorized
-            ? null
-            : 'Não foi possível conectar ao Drive. Confira a conexão e tente novamente.';
+        _error = authorized ? null : 'Não foi possível conectar ao Drive. Confira a conexão e tente novamente.';
       });
     } on DriveAuthorizationCancelled {
       return;
@@ -184,94 +181,85 @@ class _DriveConnectionScreenState extends ConsumerState<DriveConnectionScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.cloud_outlined,
-                      color: theme.colorScheme.primary,
-                      size: 36,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.cloud_outlined,
+                  color: theme.colorScheme.primary,
+                  size: 36,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  _isAuthorized
+                      ? 'Drive conectado'
+                      : saved
+                      ? 'Conexão salva'
+                      : 'Conecte seu Google Drive',
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Uma conexão para seus documentos e backups. O acesso é reutilizado ao abrir o aplicativo.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (saved) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(_connection!.email, style: theme.textTheme.titleMedium),
+                  if (!_isAuthorized)
+                    const Text(
+                      'Confira a internet ou reconecte para renovar o acesso.',
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      _isAuthorized
-                          ? 'Drive conectado'
-                          : saved
-                          ? 'Conexão salva'
-                          : 'Conecte seu Google Drive',
-                      style: theme.textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Uma conexão para seus documentos e backups. O acesso é reutilizado ao abrir o aplicativo.',
+                ],
+                if (_verification != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _verification!,
                       style: theme.textTheme.bodyMedium,
                     ),
-                    if (saved) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        _connection!.email,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      if (!_isAuthorized)
-                        const Text(
-                          'Confira a internet ou reconecte para renovar o acesso.',
-                        ),
-                    ],
-                    if (_verification != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          _verification!,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ),
-                    ],
-                    if (_error != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          _error!,
-                          style: TextStyle(color: theme.colorScheme.error),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.lg),
-                    if (_isLoading)
-                      const Center(child: CircularProgressIndicator())
-                    else ...[
-                      AppButton(
-                        label: _isAuthorized
-                            ? 'Verificar conexão'
-                            : saved
-                            ? 'Reconectar Google Drive'
-                            : 'Conectar Google Drive',
-                        isFullWidth: true,
-                        isLoading: _isBusy,
-                        onPressed: _isBusy
-                            ? null
-                            : _isAuthorized
-                            ? _verify
-                            : _connect,
-                      ),
-                      if (saved) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        AppButton(
-                          variant: AppButtonVariant.outline,
-                          isFullWidth: true,
-                          onPressed: _isBusy ? null : _disconnect,
-                          label: 'Desconectar Drive',
-                        ),
-                      ],
-                    ],
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _error!,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.lg),
+                if (_isLoading)
+                  const Center(child: CircularProgressIndicator())
+                else ...[
+                  AppButton(
+                    label: _isAuthorized
+                        ? 'Verificar conexão'
+                        : saved
+                        ? 'Reconectar Google Drive'
+                        : 'Conectar Google Drive',
+                    isFullWidth: true,
+                    isLoading: _isBusy,
+                    onPressed: _isBusy
+                        ? null
+                        : _isAuthorized
+                        ? _verify
+                        : _connect,
+                  ),
+                  if (saved) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    AppButton(
+                      variant: AppButtonVariant.outline,
+                      isFullWidth: true,
+                      onPressed: _isBusy ? null : _disconnect,
+                      label: 'Desconectar Drive',
+                    ),
                   ],
-                ),
-              ),
+                ],
+              ],
             ),
           ],
         ),

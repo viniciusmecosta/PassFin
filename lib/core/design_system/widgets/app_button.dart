@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 
-enum AppButtonVariant { primary, secondary, outline, ghost, destructive }
+enum AppButtonVariant { primary, outline, ghost, destructive }
 
 class AppButton extends StatelessWidget {
   final String label;
@@ -30,6 +30,7 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 28;
 
     Color defaultSpinnerColor;
     switch (variant) {
@@ -37,9 +38,6 @@ class AppButton extends StatelessWidget {
         defaultSpinnerColor = backgroundColor == null
             ? Colors.white
             : AppContrast.foregroundOn(backgroundColor!);
-        break;
-      case AppButtonVariant.secondary:
-        defaultSpinnerColor = theme.colorScheme.onSecondary;
         break;
       case AppButtonVariant.outline:
       case AppButtonVariant.ghost:
@@ -59,13 +57,14 @@ class AppButton extends StatelessWidget {
             child: CircularProgressIndicator(
               strokeWidth: 2.5,
               color: spinnerColor,
+              semanticsLabel: '$label, carregando',
             ),
           )
         : Row(
             mainAxisSize: isFullWidth ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[
+              if (icon != null && !largeText) ...[
                 Icon(icon, size: 20),
                 const SizedBox(width: AppSpacing.sm),
               ],
@@ -90,21 +89,11 @@ class AppButton extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             minimumSize: const Size(48, 48),
             backgroundColor: primaryBackground,
-            foregroundColor: foregroundColor ??
+            foregroundColor:
+                foregroundColor ??
                 (backgroundColor == null
                     ? Colors.white
                     : AppContrast.foregroundOn(primaryBackground)),
-          ),
-          child: child,
-        );
-        break;
-      case AppButtonVariant.secondary:
-        button = ElevatedButton(
-          onPressed: isLoading ? null : onPressed,
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            backgroundColor: backgroundColor ?? theme.colorScheme.secondary,
-            foregroundColor: foregroundColor ?? theme.colorScheme.onSecondary,
           ),
           child: child,
         );
@@ -147,15 +136,8 @@ class AppButton extends StatelessWidget {
         break;
     }
 
-    final semanticButton = Semantics(
-      button: true,
-      label: label,
-      enabled: !isLoading && onPressed != null,
-      child: button,
-    );
-
     return isFullWidth
-        ? SizedBox(width: double.infinity, child: semanticButton)
-        : semanticButton;
+        ? SizedBox(width: double.infinity, child: button)
+        : button;
   }
 }

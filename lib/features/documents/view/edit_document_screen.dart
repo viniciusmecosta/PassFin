@@ -1,9 +1,10 @@
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
 import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
 import 'package:passfin/core/models/document_model.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
@@ -70,7 +71,11 @@ class _EditDocumentScreenState extends ConsumerState<EditDocumentScreen> {
 
   void _submit() async {
     if (_isSaving) return;
-    if (!_formKey.currentState!.validate()) return;
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      Scrollable.ensureVisible(invalid.first.context);
+      return;
+    }
     setState(() => _isSaving = true);
     HapticFeedback.mediumImpact();
 
@@ -101,13 +106,18 @@ class _EditDocumentScreenState extends ConsumerState<EditDocumentScreen> {
       );
       if (!mounted) return;
       if (success) {
-        setState(() => _hasUnsavedChanges = false);
-        SnackbarService.showSuccess(
-          context,
-          'Documento atualizado com sucesso!',
-        );
-        await WidgetsBinding.instance.endOfFrame;
-        if (mounted) Navigator.of(context).pop();
+        if (viewModel.saveQueued) {
+          SnackbarService.showInfo(
+            context,
+            'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+          );
+        } else {
+          SnackbarService.showSuccess(
+            context,
+            'Documento atualizado com sucesso!',
+          );
+        }
+        Navigator.of(context).pop();
       } else {
         SnackbarService.showError(
           context,
@@ -129,43 +139,17 @@ class _EditDocumentScreenState extends ConsumerState<EditDocumentScreen> {
   @override
   Widget build(BuildContext context) {
     final viewModel = ref.watch(documentViewModelProvider);
-    final theme = Theme.of(context);
     return PopScope(
-      canPop: !_hasUnsavedChanges,
+      canPop: !_isSaving && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        final shouldPop = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Descartar alterações?'),
-            content: const Text(
-              'Você tem alterações não salvas. Deseja sair sem salvar?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Cancelar'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                ),
-                child: const Text('Sair'),
-              ),
-            ],
-          ),
-          animationStyle: AppAnimations.routeStyle(context),
-        );
-        if (shouldPop == true && mounted) {
-          setState(() => _hasUnsavedChanges = false);
-          await WidgetsBinding.instance.endOfFrame;
-          if (mounted) Navigator.of(this.context).pop(result);
+        if (didPop || _isSaving) return;
+        if (await confirmDiscardChanges(context) && context.mounted) {
+          Navigator.of(context).pop(result);
         }
       },
       child: AppPageScaffold(
         maxContentWidth: 760,
-        appBar: AppBar(title: const Text('Editar Documento')),
+        appBar: AppBar(title: const Text('Editar documento')),
         body: AppAnimations.fadeInFromBottom(
           AppFormPageBody(
             form: DocumentForm(
@@ -181,7 +165,7 @@ class _EditDocumentScreenState extends ConsumerState<EditDocumentScreen> {
             action: AppButton(
               onPressed: _submit,
               isLoading: _isSaving || viewModel.isLoading,
-              label: 'Salvar Alterações',
+              label: 'Salvar alterações',
             ),
           ),
 

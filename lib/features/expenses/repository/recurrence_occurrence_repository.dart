@@ -6,7 +6,7 @@ class RecurrenceOccurrenceRepository {
   final FirebaseFirestore? _customFirestore;
 
   RecurrenceOccurrenceRepository({FirebaseFirestore? firestore})
-      : _customFirestore = firestore;
+    : _customFirestore = firestore;
 
   FirebaseFirestore get _firestore =>
       _customFirestore ?? FirebaseFirestore.instance;
@@ -50,9 +50,7 @@ class RecurrenceOccurrenceRepository {
     String userId,
     RecurrenceOccurrence occurrence,
   ) async {
-    await _getCollection(userId)
-        .doc(occurrence.occurrenceKey)
-        .set(occurrence);
+    await _getCollection(userId).doc(occurrence.occurrenceKey).set(occurrence);
   }
 
   Future<void> saveOccurrencesBatch(
@@ -74,5 +72,5 @@ class RecurrenceOccurrenceRepository {
 
 final recurrenceOccurrenceRepositoryProvider =
     Provider<RecurrenceOccurrenceRepository>(
-  (ref) => RecurrenceOccurrenceRepository(),
-);
+      (ref) => RecurrenceOccurrenceRepository(),
+    );

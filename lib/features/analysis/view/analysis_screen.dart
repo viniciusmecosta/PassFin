@@ -1,12 +1,14 @@
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:passfin/core/design_system/widgets/app_loading_shimmer.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
+import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/services/csv_service.dart';
 import 'package:passfin/core/services/pdf_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
@@ -61,160 +63,96 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       ),
     );
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppBorders.borderRadiusVerticalXL,
-      ),
-      backgroundColor: theme.colorScheme.surface,
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    height: 4,
-                    width: 48,
-                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurface.withAlpha(50),
-                      borderRadius: AppBorders.borderRadiusS,
+    Widget option(
+      BuildContext sheetContext, {
+      required IconData icon,
+      required String title,
+      required String description,
+      required Future<void> Function() export,
+    }) {
+      return AppListRow(
+        onTap: () async {
+          Navigator.of(sheetContext).pop();
+          setState(() => _isExporting = true);
+          await export();
+          if (mounted) setState(() => _isExporting = false);
+        },
+        child: Row(
+          children: [
+            Icon(icon),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: theme.textTheme.titleSmall),
+                  Text(
+                    description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                ),
-                Text(
-                  'Exportar Análise',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Período congelado: $startDateStr até $endDateStr',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppCard(
-                  onTap: () async {
-                    Navigator.of(ctx).pop();
-                    setState(() => _isExporting = true);
-                    await PdfService().exportAnalysisPdf(
-                      context,
-                      viewModel,
-                      snapshot: snapshot,
-                    );
-                    if (mounted) setState(() => _isExporting = false);
-                  },
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(AppSpacing.sm),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withAlpha(25),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.picture_as_pdf_outlined,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Relatório em PDF',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              'Documento consolidado pronto para impressão',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios, size: 14),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppCard(
-                  onTap: () async {
-                    Navigator.of(ctx).pop();
-                    setState(() => _isExporting = true);
-                    await CsvService().exportAnalysisCsv(
-                      context,
-                      viewModel,
-                      snapshot: snapshot,
-                    );
-                    if (mounted) setState(() => _isExporting = false);
-                  },
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(AppSpacing.sm),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.secondary.withAlpha(25),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.table_chart_outlined,
-                          color: theme.colorScheme.secondary,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Planilha em CSV',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              'Dados numéricos detalhados para Excel',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios, size: 14),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      },
-      sheetAnimationStyle: AppAnimations.routeStyle(context),
+          ],
+        ),
+      );
+    }
+
+    showAppSheet<void>(
+      context: context,
+      builder: (ctx) => AppSheet(
+        title: 'Exportar análise',
+        subtitle: 'Período: $startDateStr até $endDateStr',
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            option(
+              ctx,
+              icon: Icons.picture_as_pdf_outlined,
+              title: 'Relatório em PDF',
+              description: 'Documento consolidado pronto para impressão',
+              export: () => PdfService().exportAnalysisPdf(
+                context,
+                viewModel,
+                snapshot: snapshot,
+              ),
+            ),
+            option(
+              ctx,
+              icon: Icons.table_chart_outlined,
+              title: 'Planilha em CSV',
+              description: 'Dados numéricos detalhados para Excel',
+              export: () => CsvService().exportAnalysisCsv(
+                context,
+                viewModel,
+                snapshot: snapshot,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
+  }
+
+  Future<void> _retry() async {
+    final userId = ref.read(authViewModelProvider).currentUser?.id;
+    if (userId == null) return;
+    await ref
+        .read(analysisViewModelProvider)
+        .expenseViewModel
+        .retryListenToExpenses(userId);
   }
 
   @override
   Widget build(BuildContext context) {
     final viewModel = ref.watch(analysisViewModelProvider);
-    final enableIncomes =
-        ref.watch(authViewModelProvider).currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
     final theme = Theme.of(context);
 
     return AppPageScaffold(
@@ -223,7 +161,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         scrolledUnderElevation: 0,
         backgroundColor: Colors.transparent,
         title: Text(
-          'Análise Financeira',
+          'Análise financeira',
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
             color: theme.colorScheme.onSurface,
@@ -238,30 +176,31 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined),
-            tooltip: 'Exportar Relatório',
+            tooltip: 'Exportar relatório',
             onPressed: _isExporting
                 ? null
                 : () => _showExportOptions(context, viewModel),
           ),
         ],
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios,
-            color: theme.colorScheme.onSurface,
-            size: 20,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
       ),
       body: SafeArea(
-        child: viewModel.isLoading
+        child: viewModel.isLoading && viewModel.allExpenses.isEmpty
             ? AnalysisSkeleton(enableIncomes: enableIncomes)
+            : viewModel.expenseViewModel.loadErrorMessage != null &&
+                  viewModel.allExpenses.isEmpty
+            ? AppFeedbackPanel(
+                title: 'Não foi possível carregar a análise',
+                message: viewModel.expenseViewModel.loadErrorMessage!,
+                type: AppFeedbackType.error,
+                actionLabel: 'Tentar novamente',
+                onAction: _retry,
+              )
             : RefreshIndicator(
-                onRefresh: () async {},
+                onRefresh: _retry,
                 color: theme.colorScheme.primary,
                 backgroundColor: theme.colorScheme.surface,
                 child: CustomScrollView(
-                  physics: const BouncingScrollPhysics(),
+                  physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverPadding(
                       padding: const EdgeInsets.all(AppSpacing.md),
@@ -311,7 +250,7 @@ class AnalysisSkeleton extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(height / 2),
+        borderRadius: AppBorders.borderRadiusCircular,
       ),
     );
     Widget card(double height, {bool chart = false}) => Container(
@@ -320,7 +259,6 @@ class AnalysisSkeleton extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: AppBorders.borderRadiusL,
-        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

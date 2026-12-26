@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/navigation/app_destination.dart';
@@ -10,6 +10,7 @@ import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/dashboard/viewmodel/dashboard_viewmodel.dart';
+import 'package:passfin/features/expenses/viewmodel/expense_viewmodel.dart';
 
 class DashboardBalanceCard extends ConsumerStatefulWidget {
   const DashboardBalanceCard({super.key, this.integrated = false});
@@ -81,13 +82,48 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
       ..forward();
   }
 
+  void _retry() {
+    final userId = ref.read(authViewModelProvider).currentUser?.id;
+    if (userId == null) return;
+    ref.read(expenseViewModelProvider).retryListenToExpenses(userId);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(dashboardViewModelProvider);
+    ref.watch(
+      dashboardViewModelProvider.select((v) => (v.refreshCount, v.allExpenses)),
+    );
+    final (unavailable, loadFailed) = ref.watch(
+      dashboardViewModelProvider.select((v) {
+        final empty = v.allExpenses.isEmpty;
+        final status = v.expenseViewModel.syncStatus;
+        final failed = status == ExpenseSyncStatus.failed;
+        final loading = v.isLoading && v.expenseViewModel.isLoading;
+        return (empty && (failed || loading), empty && failed);
+      }),
+    );
+    final viewModel = ref.read(dashboardViewModelProvider);
     final theme = Theme.of(context);
     const cardTextColor = Colors.white;
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
+
+    if (unavailable) {
+      return _UnavailableSummary(
+        backgroundColor: AppContrast.primaryWithWhiteText(
+          theme.colorScheme.primary,
+          minimumRatio: widget.integrated ? 7 : 4.5,
+        ),
+        borderRadius: widget.integrated
+            ? const BorderRadius.vertical(bottom: Radius.circular(28))
+            : AppBorders.borderRadiusL,
+        title: enableIncomes ? 'Saldo realizado' : 'Despesas do mês',
+        onRetry: loadFailed ? _retry : null,
+      );
+    }
 
     final currentValue = enableIncomes
         ? viewModel.realizedBalanceForMonth
@@ -138,7 +174,7 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
         viewModel.averageOfPreviousMonths(enableIncomes) != 0.0;
     final isIncrease = percentageChange >= 0;
     final formattedPercentage =
-        '${isIncrease ? '+' : '−'}${percentageChange.abs().toStringAsFixed(1)}%';
+        '${isIncrease ? '+' : '−'}${percentageChange.abs().toStringAsFixed(1).replaceAll('.', ',')}%';
 
     final isGood = enableIncomes ? isIncrease : !isIncrease;
     final filledPrimary = AppContrast.primaryWithWhiteText(
@@ -154,7 +190,10 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
       locale: 'pt_BR',
       symbol: 'R\$',
     );
-    final comparison = hasPreviousMonths
+    final scheduledMinor = enableIncomes
+        ? 0
+        : viewModel.scheduledExpensesMinorForMonth;
+    final averageComparison = hasPreviousMonths
         ? Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -208,6 +247,23 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
               color: cardTextColor.withAlpha((255 * 0.88).round()),
               fontSize: 12,
             ),
+          );
+
+    final comparison = scheduledMinor == 0
+        ? averageComparison
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              averageComparison,
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                'inclui ${currencyFormatter.format(scheduledMinor / 100)} agendados',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: cardTextColor,
+                ),
+              ),
+            ],
           );
 
     final valueSubtitle = Column(
@@ -277,11 +333,15 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
                           ),
                           const SizedBox(width: 6),
                           Flexible(
-                            child: Text(
-                              'Receitas: ${currencyFormatter.format(viewModel.realizedIncomeForMonth)}',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: cardTextColor,
-                                fontWeight: FontWeight.w600,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Receitas: ${currencyFormatter.format(viewModel.realizedIncomeForMonth)}',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: cardTextColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),
@@ -297,11 +357,15 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
                           ),
                           const SizedBox(width: 6),
                           Flexible(
-                            child: Text(
-                              'Despesas: ${currencyFormatter.format(viewModel.realizedAmountForMonth)}',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: cardTextColor,
-                                fontWeight: FontWeight.w600,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Despesas: ${currencyFormatter.format(viewModel.realizedAmountForMonth)}',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: cardTextColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),
@@ -317,8 +381,7 @@ class _DashboardBalanceCardState extends ConsumerState<DashboardBalanceCard>
   }
 }
 
-/// A continuous themed header with readable amounts and responsive metrics.
-/// The background matches the app bar, then deepens toward the lower edge.
+/// A continuous themed header, the only block of color on the dashboard.
 class _IntegratedSummary extends StatelessWidget {
   const _IntegratedSummary({
     required this.backgroundColor,
@@ -362,10 +425,14 @@ class _IntegratedSummary extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  money.format(value),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    money.format(value),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
@@ -378,14 +445,7 @@ class _IntegratedSummary extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            backgroundColor,
-            Color.lerp(backgroundColor, Colors.black, 0.1)!,
-          ],
-        ),
+        color: backgroundColor,
       ),
       child: Material(
         color: Colors.transparent,
@@ -395,7 +455,7 @@ class _IntegratedSummary extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Wrap(
-                spacing: 12,
+                spacing: AppSpacing.xs,
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
@@ -405,20 +465,10 @@ class _IntegratedSummary extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Text(
-                      DateFormat('MMMM yyyy', 'pt_BR').format(DateTime.now()),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: Colors.white,
-                      ),
+                  Text(
+                    DateFormat('MMMM yyyy', 'pt_BR').format(DateTime.now()),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ),
                 ],
@@ -500,6 +550,71 @@ class _IntegratedSummary extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UnavailableSummary extends StatelessWidget {
+  const _UnavailableSummary({
+    required this.backgroundColor,
+    required this.borderRadius,
+    required this.title,
+    required this.onRetry,
+  });
+
+  final Color backgroundColor;
+  final BorderRadius borderRadius;
+  final String title;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final body = theme.textTheme.bodyMedium?.copyWith(color: Colors.white);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        color: backgroundColor,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: body),
+                const SizedBox(height: 8),
+                Text(
+                  '—',
+                  semanticsLabel: 'Valor indisponível',
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 40,
+                  ),
+                ),
+                if (onRetry != null) ...[
+                  const SizedBox(height: 8),
+                  Text('Não foi possível carregar seus dados', style: body),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: onRetry,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    child: const Text('Tentar novamente'),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -272,9 +274,8 @@ class VaultMigrationService {
       final migrationId =
           previous?['migrationId'] as String? ??
           store.newId('users/$uid/vault_migrations');
-      final key = await VaultKeyRepository(
-        store,
-      ).ensure(uid, migrationId: migrationId);
+      final key = await VaultKeyRepository(store)
+          .ensure(uid, migrationId: migrationId);
       try {
         _check();
         final now = Timestamp.now();
@@ -366,9 +367,8 @@ class VaultMigrationService {
         job['keyId'] is! String) {
       throw _invalidBackup();
     }
-    final key = await VaultKeyRepository(
-      store,
-    ).load(uid, job['keyId'] as String);
+    final key = await VaultKeyRepository(store)
+        .load(uid, job['keyId'] as String);
     try {
       final backup = await _loadBackup(migrationId, key);
       await _apply(migrationId, key, backup, onProgress);
@@ -486,9 +486,8 @@ class VaultMigrationService {
         }
         return Map<String, dynamic>.from(
           BackupCodec.restoreValue(
-                jsonDecode(utf8.decode(archive['vault.json']!)),
-              )
-              as Map,
+            jsonDecode(utf8.decode(archive['vault.json']!)),
+          ) as Map,
         );
       } finally {
         cipher.dispose();
@@ -626,9 +625,8 @@ class VaultMigrationService {
     if (job?['backupVerifiedAt'] == null || job?['keyId'] is! String) {
       throw _invalidBackup();
     }
-    final key = await VaultKeyRepository(
-      store,
-    ).load(uid, job!['keyId'] as String);
+    final key = await VaultKeyRepository(store)
+        .load(uid, job!['keyId'] as String);
     try {
       final sources = _sources(await _loadBackup(id, key));
       await _phase(id, 'rollingBack');

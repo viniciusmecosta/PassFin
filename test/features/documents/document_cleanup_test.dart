@@ -137,6 +137,7 @@ void main() {
       );
 
       expect(await viewModel.updateDocument('u1', updated, original), isTrue);
+      await pumpEventQueue();
       expect(events, ['persist', 'drive', 'cache', 'acknowledge']);
       expect(repository.pending, isEmpty);
       viewModel.dispose();

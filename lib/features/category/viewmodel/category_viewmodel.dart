@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:passfin/core/models/expense_category_model.dart';
 import 'package:passfin/core/utils/string_extensions.dart';
@@ -19,6 +19,7 @@ class CategoryViewModel extends ChangeNotifier {
       categories.where((category) => !category.isArchived).toList();
 
   bool get isLoading => _isLoading;
+  bool get isInitialLoading => _isLoading && _categories.isEmpty;
   String? get errorMessage => _errorMessage;
 
   void _setLoading(bool value) {
@@ -27,8 +28,8 @@ class CategoryViewModel extends ChangeNotifier {
   }
 
   Future<void> fetchCategories(String userId) async {
-    _setLoading(true);
     _errorMessage = null;
+    _setLoading(true);
     try {
       _categories = await _repository.getCategoriesForUser(userId);
       _categories.sort(

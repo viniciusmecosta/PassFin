@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 
 class AppSectionHeader extends StatelessWidget {
@@ -98,15 +98,13 @@ class AppSectionAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return IconButton.filledTonal(
+    return IconButton(
       tooltip: label,
       onPressed: onPressed,
       icon: Icon(icon, size: 22),
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
         foregroundColor: colors.primary,
-        backgroundColor: colors.primary.withValues(alpha: 0.08),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }

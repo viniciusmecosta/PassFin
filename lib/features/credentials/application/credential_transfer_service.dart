@@ -1,24 +1,21 @@
 import 'package:passfin/app/utils/navigation_utils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/import_export/csv_import_parser.dart';
 import 'package:passfin/core/import_export/import_preview_screen.dart';
 import 'package:passfin/core/import_export/import_service.dart';
 import 'package:passfin/core/models/credential_model.dart';
 import 'package:passfin/core/services/csv_service.dart';
-import 'package:passfin/core/services/data_import_service.dart';
 import 'package:passfin/core/services/pdf_service.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 
 class CredentialTransferService {
   final CsvService csvService;
   final PdfService pdfService;
-  final DataImportService dataImportService;
   final ImportService importService;
 
   const CredentialTransferService({
     required this.csvService,
     required this.pdfService,
-    required this.dataImportService,
     required this.importService,
   });
 
@@ -41,12 +38,14 @@ class CredentialTransferService {
     BuildContext? context,
     String? rawCsvContent,
     String? fileName,
+    VoidCallback? onFilePicked,
   }) async {
     try {
       String? content = rawCsvContent;
       String name = fileName ?? 'credentials.csv';
       if (content == null) {
         final file = await csvService.pickCsvFile();
+        onFilePicked?.call();
         if (file == null) return 0;
         name = file.uri.pathSegments.last;
         content = await file.readAsString();
@@ -100,7 +99,4 @@ class CredentialTransferService {
       return 0;
     }
   }
-
-  Future<int> importLegacyJson(String userId) =>
-      dataImportService.importCredentialsFromJson(userId);
 }

@@ -1,5 +1,6 @@
+import 'package:passfin/app/widgets/date_picker_field.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -18,23 +19,9 @@ class ExportExpensesScreen extends ConsumerStatefulWidget {
 }
 
 class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
-  DateTime? _startDate;
-  DateTime? _endDate;
-
-  Future<void> _pickDateRange() async {
-    final picked = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-      locale: const Locale('pt', 'BR'),
-    );
-    if (picked != null) {
-      setState(() {
-        _startDate = picked.start;
-        _endDate = picked.end;
-      });
-    }
-  }
+  late DateTime _endDate = DateUtils.dateOnly(DateTime.now());
+  late DateTime _startDate = DateTime(_endDate.year, _endDate.month);
+  ({bool all, String type})? _running;
 
   void _export(
     BuildContext context, {
@@ -46,29 +33,21 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
     final categoryViewModel = ref.read(categoryViewModelProvider);
     final scaffoldContext = context;
 
-    if (!all && (_startDate == null || _endDate == null)) {
-      SnackbarService.showError(
-        scaffoldContext,
-        'Por favor, selecione um período.',
-      );
-      return;
-    }
-
-    bool success = false;
+    setState(() => _running = (all: all, type: type));
     try {
       if (type == 'csv') {
-        success = await viewModel.exportExpensesToCsv(
+        final success = await viewModel.exportExpensesToCsv(
           scaffoldContext,
-          all ? null : _startDate!,
-          all ? null : _endDate!,
+          all ? null : _startDate,
+          all ? null : _endDate,
         );
         if (!scaffoldContext.mounted) return;
-        if (success) {
+        if (success == true) {
           SnackbarService.showSuccess(
             scaffoldContext,
             'Arquivo CSV exportado com sucesso!',
           );
-        } else if (!viewModel.isExportingCsv) {
+        } else if (success == false) {
           SnackbarService.showError(
             scaffoldContext,
             'Falha ao exportar arquivo.',
@@ -77,8 +56,8 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
       } else if (type == 'pdf') {
         await viewModel.exportExpensesToPdf(
           scaffoldContext,
-          all ? null : _startDate!,
-          all ? null : _endDate!,
+          all ? null : _startDate,
+          all ? null : _endDate,
           analysisViewModel,
           categoryViewModel,
         );
@@ -86,73 +65,83 @@ class _ExportExpensesScreenState extends ConsumerState<ExportExpensesScreen> {
     } catch (e) {
       if (!scaffoldContext.mounted) return;
       SnackbarService.showError(scaffoldContext, 'Erro durante a exportação.');
+    } finally {
+      if (mounted) setState(() => _running = null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(expenseViewModelProvider);
-    final isExporting = viewModel.isExportingCsv || viewModel.isExportingPdf;
+    final isViewModelExporting = ref.watch(
+      expenseViewModelProvider.select(
+        (v) => v.isExportingCsv || v.isExportingPdf,
+      ),
+    );
+    final isExporting = _running != null || isViewModelExporting;
 
     return AppPageScaffold(
       maxContentWidth: 760,
-      appBar: AppBar(title: const Text('Exportar Despesas')),
+      appBar: AppBar(title: const Text('Exportar despesas')),
       body: AppAnimations.fadeInFromBottom(
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppButton(
-                onPressed: isExporting ? null : _pickDateRange,
-                icon: Icons.date_range,
-                label: 'Selecionar Período',
-                variant: AppButtonVariant.secondary,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (_startDate != null && _endDate != null)
-                Text(
-                  'Período: ${_startDate!.day}/${_startDate!.month}/${_startDate!.year} - ${_endDate!.day}/${_endDate!.month}/${_endDate!.year}',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
+        SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DatePickerField(
+                  label: 'Início',
+                  selectedDate: _startDate,
+                  isEditing: !isExporting,
+                  lastDate: _endDate,
+                  onDateSelected: (date) => setState(() => _startDate = date),
                 ),
-              const SizedBox(height: AppSpacing.lg),
-              AppButton(
-                onPressed: isExporting || _startDate == null || _endDate == null
-                    ? null
-                    : () => _export(context, all: false, type: 'csv'),
-                isLoading: viewModel.isExportingCsv,
-                label: 'Exportar Período (CSV)',
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AppButton(
-                onPressed: isExporting || _startDate == null || _endDate == null
-                    ? null
-                    : () => _export(context, all: false, type: 'pdf'),
-                isLoading: viewModel.isExportingPdf,
-                label: 'Exportar Período (PDF)',
-              ),
-              const SizedBox(height: AppSpacing.md),
-              const Divider(),
-              const SizedBox(height: AppSpacing.md),
-              AppButton(
-                onPressed: isExporting
-                    ? null
-                    : () => _export(context, all: true, type: 'csv'),
-                isLoading: viewModel.isExportingCsv,
-                label: 'Exportar Histórico (CSV)',
-                variant: AppButtonVariant.outline,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AppButton(
-                onPressed: isExporting
-                    ? null
-                    : () => _export(context, all: true, type: 'pdf'),
-                isLoading: viewModel.isExportingPdf,
-                label: 'Exportar Histórico (PDF)',
-                variant: AppButtonVariant.outline,
-              ),
-            ],
+                const SizedBox(height: AppSpacing.md),
+                DatePickerField(
+                  label: 'Fim',
+                  selectedDate: _endDate,
+                  isEditing: !isExporting,
+                  firstDate: _startDate,
+                  onDateSelected: (date) => setState(() => _endDate = date),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppButton(
+                  onPressed: isExporting
+                      ? null
+                      : () => _export(context, all: false, type: 'csv'),
+                  isLoading: _running == (all: false, type: 'csv'),
+                  label: 'Exportar período (CSV)',
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppButton(
+                  onPressed: isExporting
+                      ? null
+                      : () => _export(context, all: false, type: 'pdf'),
+                  isLoading: _running == (all: false, type: 'pdf'),
+                  label: 'Exportar período (PDF)',
+                ),
+                const SizedBox(height: AppSpacing.md),
+                const Divider(),
+                const SizedBox(height: AppSpacing.md),
+                AppButton(
+                  onPressed: isExporting
+                      ? null
+                      : () => _export(context, all: true, type: 'csv'),
+                  isLoading: _running == (all: true, type: 'csv'),
+                  label: 'Exportar histórico (CSV)',
+                  variant: AppButtonVariant.outline,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppButton(
+                  onPressed: isExporting
+                      ? null
+                      : () => _export(context, all: true, type: 'pdf'),
+                  isLoading: _running == (all: true, type: 'pdf'),
+                  label: 'Exportar histórico (PDF)',
+                  variant: AppButtonVariant.outline,
+                ),
+              ],
+            ),
           ),
         ),
 

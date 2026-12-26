@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -505,7 +505,7 @@ class PdfService {
       header.cells[0].value = 'Local/Serviço';
       header.cells[1].value = 'Login';
       header.cells[2].value = 'Senha';
-      header.cells[3].value = 'Email';
+      header.cells[3].value = 'E-mail';
       header.cells[4].value = 'Telefone';
       header.cells[5].value = 'Notas';
 

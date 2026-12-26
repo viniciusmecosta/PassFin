@@ -1,15 +1,16 @@
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/app_animations.dart';
-import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
+import 'package:passfin/core/utils/formatters.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/credentials/viewmodel/credential_viewmodel.dart';
 import 'package:passfin/features/credentials/domain/credential_login_autofill.dart';
-import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
 import '../widgets/credential_form.dart';
 
@@ -57,7 +58,6 @@ class _AddCredentialScreenState extends ConsumerState<AddCredentialScreen> {
   }
 
   void _updateFields() {
-    final phoneMaskFormatter = MaskTextInputFormatter(mask: '(##) #####-####');
     final email = CredentialLoginAutofill.email(_loginController.text);
     final phone = CredentialLoginAutofill.phone(_loginController.text);
     if (_autoEmail != null && _emailController.text == _autoEmail) {
@@ -73,14 +73,19 @@ class _AddCredentialScreenState extends ConsumerState<AddCredentialScreen> {
       _autoEmail = email;
     }
     if (phone != null && _phoneController.text.isEmpty) {
-      final masked = phoneMaskFormatter.maskText(phone);
+      final masked = formatPhone(phone);
       _phoneController.text = masked;
       _autoPhone = masked;
     }
   }
 
   void _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSaving) return;
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      Scrollable.ensureVisible(invalid.first.context);
+      return;
+    }
 
     setState(() => _isSaving = true);
     HapticFeedback.mediumImpact();
@@ -88,17 +93,17 @@ class _AddCredentialScreenState extends ConsumerState<AddCredentialScreen> {
     final credentialViewModel = ref.read(credentialViewModelProvider);
     final authViewModel = ref.read(authViewModelProvider);
     final userId = authViewModel.currentUser!.id;
-    final phoneMaskFormatter = MaskTextInputFormatter(mask: '(##) #####-####');
+    final bool confirmed;
 
     try {
-      await credentialViewModel.addCredential(
+      confirmed = await credentialViewModel.addCredential(
         userId: userId,
         location: _locationController.text,
         login: _loginController.text,
         plainPassword: _passwordController.text,
         email: _emailController.text.isNotEmpty ? _emailController.text : null,
         phoneNumber: _phoneController.text.isNotEmpty
-            ? phoneMaskFormatter.unmaskText(_phoneController.text)
+            ? _phoneController.text.replaceAll(RegExp(r'[^0-9]'), '')
             : null,
         notes: _notesController.text.isNotEmpty ? _notesController.text : null,
         logoPath: _logoPath,
@@ -116,8 +121,12 @@ class _AddCredentialScreenState extends ConsumerState<AddCredentialScreen> {
     }
 
     if (mounted) {
-      setState(() => _isSaving = false);
-      _hasUnsavedChanges = false;
+      if (!confirmed) {
+        SnackbarService.showInfo(
+          context,
+          'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+        );
+      }
       Navigator.of(context).pop();
     }
   }
@@ -125,91 +134,54 @@ class _AddCredentialScreenState extends ConsumerState<AddCredentialScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = ref.watch(credentialViewModelProvider);
-    final theme = Theme.of(context);
 
     return PopScope(
-      canPop: !_hasUnsavedChanges,
+      canPop: !_isSaving && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        final shouldPop = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Descartar alterações?'),
-            content: const Text(
-              'Você tem alterações não salvas. Deseja sair sem salvar?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancelar'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                ),
-                child: const Text('Sair'),
-              ),
-            ],
-          ),
-          animationStyle: AppAnimations.routeStyle(context),
-        );
-        if (shouldPop ?? false) {
-          if (context.mounted) {
-            setState(() => _hasUnsavedChanges = false);
-            Navigator.of(context).pop(result);
-          }
+        if (didPop || _isSaving) return;
+        if (await confirmDiscardChanges(context) && context.mounted) {
+          Navigator.of(context).pop(result);
         }
       },
       child: AppPageScaffold(
         maxContentWidth: 760,
-        appBar: AppBar(title: const Text('Adicionar Credencial')),
+        appBar: AppBar(title: const Text('Adicionar credencial')),
         body: AppAnimations.fadeInFromBottom(
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              children: [
-                Expanded(
-                  child: CredentialForm(
-                    formKey: _formKey,
-                    locationController: _locationController,
-                    loginController: _loginController,
-                    passwordController: _passwordController,
-                    emailController: _emailController,
-                    phoneController: _phoneController,
-                    notesController: _notesController,
-                    logoPath: _logoPath,
-                    onLogoChanged: (path) {
-                      setState(() {
-                        _logoPath = path;
-                      });
-                    },
-                    isEditing: true,
-                    availableFolders: vm.allFolders,
-                    selectedFolderId: _selectedFolderId,
-                    onFolderChanged: (folderId) {
-                      setState(() {
-                        _selectedFolderId = folderId;
-                        _hasUnsavedChanges = true;
-                      });
-                    },
-                    onChanged: () {
-                      if (!_hasUnsavedChanges) {
-                        setState(() => _hasUnsavedChanges = true);
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    onPressed: _submit,
-                    isLoading: _isSaving,
-                    label: 'Salvar Credencial',
-                  ),
-                ),
-              ],
+          AppFormPageBody(
+            form: CredentialForm(
+              formKey: _formKey,
+              locationController: _locationController,
+              loginController: _loginController,
+              passwordController: _passwordController,
+              emailController: _emailController,
+              phoneController: _phoneController,
+              notesController: _notesController,
+              logoPath: _logoPath,
+              onLogoChanged: (path) {
+                setState(() {
+                  _logoPath = path;
+                  _hasUnsavedChanges = true;
+                });
+              },
+              isEditing: true,
+              availableFolders: vm.allFolders,
+              selectedFolderId: _selectedFolderId,
+              onFolderChanged: (folderId) {
+                setState(() {
+                  _selectedFolderId = folderId;
+                  _hasUnsavedChanges = true;
+                });
+              },
+              onChanged: () {
+                if (!_hasUnsavedChanges) {
+                  setState(() => _hasUnsavedChanges = true);
+                }
+              },
+            ),
+            action: AppButton(
+              onPressed: _submit,
+              isLoading: _isSaving,
+              label: 'Salvar credencial',
             ),
           ),
 

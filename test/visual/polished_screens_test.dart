@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -123,7 +123,7 @@ void main() {
               );
               final heading = tester.getRect(
                 find.text(
-                  width == 320 ? 'Entradas vs Saídas' : 'Gastos realizados',
+                  width == 320 ? 'Entradas e saídas' : 'Gastos realizados',
                 ),
               );
               expect(action.width, greaterThanOrEqualTo(48));

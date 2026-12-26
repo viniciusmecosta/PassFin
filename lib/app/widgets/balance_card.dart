@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
-import 'package:passfin/core/design_system/shadows/app_shadows.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 
 class BalanceCard extends ConsumerWidget {
@@ -11,7 +10,6 @@ class BalanceCard extends ConsumerWidget {
   final Widget? subtitle;
   final Widget? valueSubtitle;
   final VoidCallback? onTap;
-  final Gradient? gradient;
   final Color? backgroundColor;
   final Color? foregroundColor;
   final bool isCompact;
@@ -26,7 +24,6 @@ class BalanceCard extends ConsumerWidget {
     this.subtitle,
     this.valueSubtitle,
     this.onTap,
-    this.gradient,
     this.backgroundColor,
     this.foregroundColor,
     this.isCompact = false,
@@ -41,37 +38,14 @@ class BalanceCard extends ConsumerWidget {
       symbol: 'R\$',
     );
 
-    final bgColor =
-        backgroundColor ??
-        (gradient == null ? theme.colorScheme.surface : null);
-    final textColor =
-        foregroundColor ??
-        ((gradient != null || backgroundColor == theme.colorScheme.primary)
-            ? theme.colorScheme.onPrimary
-            : theme.colorScheme.onSurface);
+    final textColor = foregroundColor ?? theme.colorScheme.onSurface;
 
     return Container(
       decoration: integrated
           ? null
           : BoxDecoration(
+              color: backgroundColor ?? theme.colorScheme.surface,
               borderRadius: AppBorders.borderRadiusL,
-              gradient:
-                  gradient ??
-                  (backgroundColor != null
-                      ? LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            backgroundColor!,
-                            Color.lerp(backgroundColor!, Colors.black, 0.18)!,
-                          ],
-                        )
-                      : null),
-              color: backgroundColor == null ? bgColor : null,
-              boxShadow: AppShadows.soft,
-              border: bgColor == theme.colorScheme.surface
-                  ? Border.all(color: theme.colorScheme.outlineVariant)
-                  : null,
             ),
       child: Material(
         color: Colors.transparent,
@@ -81,7 +55,7 @@ class BalanceCard extends ConsumerWidget {
           borderRadius: AppBorders.borderRadiusL,
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: integrated ? AppSpacing.lg : AppSpacing.xl,
+              horizontal: AppSpacing.lg,
               vertical: isCompact ? AppSpacing.md : AppSpacing.lg,
             ),
             child: Column(
@@ -108,7 +82,6 @@ class BalanceCard extends ConsumerWidget {
                                           (255 * 0.85).round(),
                                         ),
                                   fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.5,
                                   fontSize: isCompact ? 14 : null,
                                 ),
                               ),
@@ -117,7 +90,7 @@ class BalanceCard extends ConsumerWidget {
                                   '• $period',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: textColor.withAlpha(
-                                      (255 * 0.7).round(),
+                                      (255 * 0.85).round(),
                                     ),
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -132,11 +105,9 @@ class BalanceCard extends ConsumerWidget {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               maxLines: 1,
-                              totalValue < 0
-                                  ? '- ${currencyFormatter.format(totalValue.abs())}'
-                                  : currencyFormatter.format(totalValue),
+                              currencyFormatter.format(totalValue),
                               style: theme.textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: textColor,
                                 letterSpacing: -0.5,
                                 fontSize: isCompact ? 26 : 32,
@@ -150,20 +121,6 @@ class BalanceCard extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    if (!integrated &&
-                        (gradient != null || backgroundColor != null))
-                      Container(
-                        padding: const EdgeInsets.all(AppSpacing.sm),
-                        decoration: BoxDecoration(
-                          color: textColor.withAlpha((255 * 0.15).round()),
-                          borderRadius: AppBorders.borderRadiusM,
-                        ),
-                        child: Icon(
-                          Icons.account_balance_wallet_rounded,
-                          color: textColor,
-                          size: 28,
-                        ),
-                      ),
                   ],
                 ),
                 if (subtitle != null) ...[

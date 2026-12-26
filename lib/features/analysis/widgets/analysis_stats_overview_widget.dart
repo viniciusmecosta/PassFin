@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:passfin/app/config/app_theme.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
+import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 
@@ -14,8 +15,11 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final viewModel = ref.watch(analysisViewModelProvider);
-    final enableIncomes =
-        ref.watch(authViewModelProvider).currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
 
     if (enableIncomes) {
       return _buildIncomesLayout(context, viewModel);
@@ -26,16 +30,17 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
           children: [
             _buildEnhancedStatCard(
               context,
-              'Este Mês',
+              'Mês selecionado',
               viewModel.totalCurrentMonth,
               Theme.of(context).colorScheme.primary,
               icon: Icons.calendar_today_rounded,
+              highlighted: true,
             ),
             _buildEnhancedStatCard(
               context,
-              'Mês Passado',
+              'Mês anterior',
               viewModel.lastMonthExpense,
-              Theme.of(context).colorScheme.secondary,
+              Theme.of(context).colorScheme.primary,
               icon: Icons.history_rounded,
             ),
           ],
@@ -45,16 +50,16 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
           children: [
             _buildEnhancedStatCard(
               context,
-              'Gasto Total',
+              'Gasto total',
               viewModel.totalOverall,
-              Theme.of(context).colorScheme.tertiary,
+              Theme.of(context).colorScheme.primary,
               icon: Icons.account_balance_wallet_rounded,
             ),
             _buildEnhancedStatCard(
               context,
-              'Média Mensal',
+              'Média (${viewModel.trendMonthsCount} meses)',
               viewModel.averageMonthlyExpense,
-              AppTheme.chartColors[2],
+              Theme.of(context).colorScheme.primary,
               icon: Icons.insights_rounded,
             ),
           ],
@@ -68,6 +73,7 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
     AnalysisViewModel viewModel,
   ) {
     final theme = Theme.of(context);
+    final semantic = _semantic(theme);
     final balanceChange = viewModel.balancePercentageChangeFromLastMonth;
     final balanceDiff =
         viewModel.balanceCurrentMonth - viewModel.lastMonthBalance;
@@ -76,12 +82,15 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
       children: [
         _buildEnhancedStatCard(
           context,
-          'Saldo Líquido',
+          'Saldo líquido',
           viewModel.balanceCurrentMonth,
           theme.colorScheme.primary,
           icon: Icons.account_balance_wallet_rounded,
           percentageChange: balanceChange,
           absoluteChange: balanceDiff,
+          hasBase: viewModel.lastMonthBalance != 0,
+          showMissingBase: true,
+          highlighted: true,
         ),
         const SizedBox(height: AppSpacing.md),
         _StatPair(
@@ -90,12 +99,13 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
               context,
               'Entradas',
               viewModel.incomesCurrentMonth,
-              Colors.greenAccent[400]!,
+              semantic.success,
               icon: Icons.arrow_circle_up_rounded,
               percentageChange: viewModel.incomesPercentageChangeFromLastMonth,
               absoluteChange:
                   viewModel.incomesCurrentMonth - viewModel.lastMonthIncome,
               invertColors: true,
+              hasBase: viewModel.lastMonthIncome != 0,
             ),
             _buildEnhancedStatCard(
               context,
@@ -106,12 +116,19 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
               percentageChange: viewModel.percentageChangeFromLastMonth,
               absoluteChange:
                   viewModel.totalCurrentMonth - viewModel.lastMonthExpense,
+              hasBase: viewModel.lastMonthExpense != 0,
             ),
           ],
         ),
       ],
     );
   }
+
+  AppSemanticColors _semantic(ThemeData theme) =>
+      theme.extension<AppSemanticColors>() ??
+      (theme.brightness == Brightness.dark
+          ? AppSemanticColors.dark()
+          : AppSemanticColors.light());
 
   Widget _buildEnhancedStatCard(
     BuildContext context,
@@ -122,8 +139,19 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
     double? percentageChange,
     double? absoluteChange,
     bool invertColors = false,
+    bool hasBase = true,
+    bool showMissingBase = false,
+    bool highlighted = false,
   }) {
     final theme = Theme.of(context);
+    final background = AppContrast.primaryWithWhiteText(
+      theme.colorScheme.primary,
+      minimumRatio: 7,
+    );
+    final foreground = highlighted ? Colors.white : theme.colorScheme.onSurface;
+    final muted = highlighted
+        ? Colors.white
+        : theme.colorScheme.onSurfaceVariant;
     final currencyFormatter = NumberFormat.currency(
       locale: 'pt_BR',
       symbol: 'R\$',
@@ -145,18 +173,22 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
     final formattedValue = formatCurrencyFlexible(value);
 
     Widget? badgeWidget;
-    if (percentageChange != null && absoluteChange != null) {
+    if (percentageChange != null && !hasBase && showMissingBase) {
+      badgeWidget = Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
+        child: Text(
+          'Sem base de comparação',
+          style: theme.textTheme.labelSmall?.copyWith(color: muted),
+        ),
+      );
+    } else if (hasBase && percentageChange != null && absoluteChange != null) {
       final isIncrease = percentageChange > 0;
       final isZero = percentageChange == 0.0;
       final bool isGood = invertColors ? isIncrease : !isIncrease;
 
-      final badgeColor = isZero
-          ? theme.colorScheme.onSurfaceVariant
-          : (isGood
-                ? (theme.brightness == Brightness.dark
-                      ? const Color(0xFF6EE7B7)
-                      : const Color(0xFF146C43))
-                : theme.colorScheme.error);
+      final badgeColor = isZero || highlighted
+          ? muted
+          : (isGood ? _semantic(theme).success : theme.colorScheme.error);
 
       final arrowIcon = isZero
           ? Icons.remove_rounded
@@ -178,7 +210,7 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
             const SizedBox(width: 4),
             Flexible(
               child: Text(
-                '${percentageChange.abs().toStringAsFixed(1)}% (${formatCurrencyFlexible(absoluteChange.abs())})',
+                '${percentageChange.abs().toStringAsFixed(1).replaceAll('.', ',')}% (${formatCurrencyFlexible(absoluteChange.abs())})',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: badgeColor,
                   fontWeight: FontWeight.bold,
@@ -191,19 +223,17 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
     }
 
     return AppCard(
+      color: highlighted ? background : null,
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: color.withAlpha((255 * 0.15).round()),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon ?? Icons.analytics, color: color, size: 20),
+              Icon(
+                icon ?? Icons.analytics,
+                color: highlighted ? foreground : color,
+                size: 20,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -211,18 +241,22 @@ class AnalysisStatsOverviewWidget extends ConsumerWidget {
                   title,
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: muted,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            formattedValue,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              formattedValue,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: foreground,
+              ),
             ),
           ),
           ?badgeWidget,

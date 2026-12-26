@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:passfin/app/view/lock_screen.dart';
@@ -60,13 +60,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sair da Conta'));
+    await tester.tap(find.text('Sair da conta'));
     await tester.pumpAndSettle();
     expect(auth.logoutAttempts, 0);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(auth.logoutAttempts, 0);
-    await tester.tap(find.text('Sair da Conta'));
+    await tester.tap(find.text('Sair da conta'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
@@ -76,6 +76,35 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Desbloquear'), findsOneWidget);
+  });
+
+  testWidgets('sign out works when mounted beside the navigator', (
+    tester,
+  ) async {
+    final auth = _SignedInAuthViewModel();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authViewModelProvider.overrideWith((ref) => auth)],
+        child: MaterialApp(
+          home: const SizedBox(),
+          builder: (context, navigator) => Stack(
+            children: [
+              navigator!,
+              LockScreen(localAuthService: _CancelledLocalAuthService()),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sair da conta'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Sair da conta?'), findsOneWidget);
+    await tester.tap(find.text('Sair'));
+    await tester.pumpAndSettle();
+    expect(auth.logoutAttempts, 1);
   });
 
   testWidgets('lock screen remains usable in landscape with large text', (
@@ -93,9 +122,8 @@ void main() {
         ],
         child: MaterialApp(
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
             child: child!,
           ),
           home: LockScreen(localAuthService: _CancelledLocalAuthService()),
@@ -106,7 +134,7 @@ void main() {
     await tester.ensureVisible(find.text('Desbloquear'));
     await tester.pumpAndSettle();
     expect(find.text('Desbloquear'), findsOneWidget);
-    expect(find.text('Sair da Conta'), findsOneWidget);
+    expect(find.text('Sair da conta'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -126,7 +154,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(localAuth.attempts, 1);
-    expect(find.text('Sair da Conta'), findsOneWidget);
+    expect(find.text('Sair da conta'), findsOneWidget);
     expect(find.textContaining('Falha'), findsNothing);
     expect(find.textContaining('Não foi possível confirmar'), findsNothing);
     expect(find.textContaining('Sua privacidade'), findsNothing);
@@ -162,6 +190,6 @@ void main() {
       find.text('Não foi possível confirmar. Tente novamente.'),
       findsOneWidget,
     );
-    expect(find.text('Sair da Conta'), findsOneWidget);
+    expect(find.text('Sair da conta'), findsOneWidget);
   });
 }

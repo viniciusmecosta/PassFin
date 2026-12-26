@@ -1,6 +1,6 @@
 import 'package:passfin/features/dashboard/widgets/dashboard_insight_chart.dart';
 import 'package:passfin/features/dashboard/widgets/dashboard_category_summary.dart';
-import 'package:flutter/material.dart' hide DateUtils;
+import 'package:material_ui/material_ui.dart' hide DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/colors/app_contrast.dart';
@@ -160,10 +160,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(dashboardViewModelProvider);
-    final expenseViewModel = ref.watch(expenseViewModelProvider);
+    final isLoading = ref.watch(
+      dashboardViewModelProvider.select((v) => v.isLoading),
+    );
+    final syncStatus = ref.watch(
+      expenseViewModelProvider.select((v) => v.syncStatus),
+    );
+    final unavailable = ref.watch(
+      dashboardViewModelProvider.select(
+        (v) =>
+            v.allExpenses.isEmpty &&
+            ((v.isLoading && v.expenseViewModel.isLoading) ||
+                v.expenseViewModel.syncStatus == ExpenseSyncStatus.failed),
+      ),
+    );
     final theme = Theme.of(context);
-    final userId = ref.watch(authViewModelProvider).currentUser?.id;
+    final userId = ref.watch(
+      authViewModelProvider.select((v) => v.currentUser?.id),
+    );
     final layoutState = userId == null
         ? null
         : ref.watch(dashboardLayoutProvider(userId));
@@ -175,8 +189,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         layout.integratedSummary && layout.cards.contains('balance');
     final cards = layout.cards
         .where((id) => !integrated || id != 'balance')
+        .where((id) => !unavailable || id == 'balance' || id == 'quick_actions')
         .toList();
-    if (!viewModel.isLoading) _hasRenderedContent = true;
+    if (!isLoading) _hasRenderedContent = true;
     return AppPageScaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: PreferredSize(
@@ -203,7 +218,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ),
       ),
       body: SafeArea(
-        child: viewModel.isLoading && !_hasRenderedContent
+        child: isLoading && !_hasRenderedContent
             ? ResponsiveCenter(
                 maxWidth: 1200,
                 child: DashboardSkeleton(layout: layout),
@@ -217,9 +232,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   maxWidth: 1200,
                   child: CustomScrollView(
                     controller: _scrollController,
-                    scrollBehavior: ScrollConfiguration.of(
-                      context,
-                    ).copyWith(overscroll: false),
+                    scrollBehavior: ScrollConfiguration.of(context)
+                        .copyWith(overscroll: false),
                     physics: const ClampingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),
                     ),
@@ -231,29 +245,32 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             child: const DashboardBalanceCard(integrated: true),
                           ),
                         ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                          ),
-                          child: ExpenseSyncIndicator(
-                            status: expenseViewModel.syncStatus,
-                            onRetry: () {
-                              final userId = ref
-                                  .read(authViewModelProvider)
-                                  .currentUser
-                                  ?.id;
-                              if (userId != null) {
-                                expenseViewModel.retryListenToExpenses(userId);
-                              }
-                            },
+                      if (!unavailable)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                            ),
+                            child: ExpenseSyncIndicator(
+                              status: syncStatus,
+                              onRetry: () {
+                                final userId = ref
+                                    .read(authViewModelProvider)
+                                    .currentUser
+                                    ?.id;
+                                if (userId != null) {
+                                  ref
+                                      .read(expenseViewModelProvider)
+                                      .retryListenToExpenses(userId);
+                                }
+                              },
+                            ),
                           ),
                         ),
-                      ),
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.md,
-                          AppSpacing.sm,
+                          AppSpacing.md,
                           AppSpacing.md,
                           AppSpacing.xl,
                         ),
@@ -266,7 +283,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                   : constraints.maxWidth;
                               return Wrap(
                                 spacing: AppSpacing.lg,
-                                runSpacing: AppSpacing.md,
+                                runSpacing: AppSpacing.lg,
                                 children: [
                                   for (
                                     var index = 0;

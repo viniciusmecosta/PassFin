@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/core/models/credential_model.dart';
 import 'package:passfin/core/models/expense_category_model.dart';
@@ -117,10 +117,10 @@ class CsvService {
     String Function(Credential) decrypt,
   ) async {
     String csvStr = generateCredentialsCsvString(credentials, decrypt);
-    return _saveCsvFile(context, 'passfin_credentials', csvStr);
+    return await _saveCsvFile(context, 'passfin_credentials', csvStr) != false;
   }
 
-  Future<bool> exportExpenses(
+  Future<bool?> exportExpenses(
     BuildContext context,
     List<Expense> expenses,
   ) async {
@@ -164,7 +164,7 @@ class CsvService {
     return result;
   }
 
-  Future<bool> _saveCsvFile(
+  Future<bool?> _saveCsvFile(
     BuildContext context,
     String baseName,
     String data,
@@ -182,8 +182,8 @@ class CsvService {
         text: 'Exportação CSV do PassFin',
         sharePositionOrigin: const Rect.fromLTWH(0, 0, 100, 100),
       );
-      await SharePlus.instance.share(params);
-      return true;
+      final result = await SharePlus.instance.share(params);
+      return result.status == ShareResultStatus.dismissed ? null : true;
     } catch (_) {
       if (!context.mounted) return false;
       SnackbarService.showError(
@@ -202,7 +202,7 @@ class CsvService {
   }) async {
     final snap = snapshot ?? viewModel.currentSnapshot;
     final csvStr = generateAnalysisCsvContent(snap);
-    return _saveCsvFile(context, 'passfin_analise', csvStr);
+    return await _saveCsvFile(context, 'passfin_analise', csvStr) != false;
   }
 
   String generateAnalysisCsvContent(AnalysisSnapshot snap) {

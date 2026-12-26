@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/widgets/activity_tile_widget.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
@@ -12,7 +12,9 @@ class ExpenseList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isAllPeriods = ref.watch(expenseViewModelProvider).searchAllPeriods;
+    final isAllPeriods = ref.watch(
+      expenseViewModelProvider.select((v) => v.searchAllPeriods),
+    );
 
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, 96.0),
@@ -23,7 +25,6 @@ class ExpenseList extends ConsumerWidget {
           return ActivityTile(
             key: ValueKey(expense.id ?? 'expense_$index'),
             expense: expense,
-            index: index,
             showFullDate: isAllPeriods,
           );
         },

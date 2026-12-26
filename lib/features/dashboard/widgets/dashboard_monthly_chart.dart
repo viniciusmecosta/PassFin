@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/utils/app_animations.dart';
@@ -18,9 +18,14 @@ class DashboardMonthlyChart extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final viewModel = ref.watch(dashboardViewModelProvider);
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    final (allExpenses, _) = ref.watch(
+      dashboardViewModelProvider.select((v) => (v.allExpenses, v.refreshCount)),
+    );
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
     final theme = Theme.of(context);
     final incomeChartColor = AppContrast.accentOnSurface(
       Colors.greenAccent[400]!,
@@ -39,7 +44,7 @@ class DashboardMonthlyChart extends ConsumerWidget {
     final Map<int, int> incomesByMonth = {};
 
     int maxMonthIndexWithData = -1;
-    for (var exp in viewModel.allExpenses) {
+    for (var exp in allExpenses) {
       if (!exp.date.isBefore(firstFutureDay)) continue;
       if (!enableIncomes && exp.isIncome == true) continue;
       final monthsDifference =
@@ -60,7 +65,7 @@ class DashboardMonthlyChart extends ConsumerWidget {
       incomesByMonth[i] = 0;
     }
 
-    for (var exp in viewModel.allExpenses) {
+    for (var exp in allExpenses) {
       if (!exp.date.isBefore(firstFutureDay)) continue;
       if (!enableIncomes && exp.isIncome == true) continue;
       final monthsDifference =
@@ -88,9 +93,8 @@ class DashboardMonthlyChart extends ConsumerWidget {
         ? 'Gráfico de lançamentos realizados sem dados nos últimos quatro meses.'
         : validMonths
               .map((monthKey) {
-                final month = DateFormat.yMMMM(
-                  'pt_BR',
-                ).format(DateTime(now.year, now.month - monthKey));
+                final month = DateFormat.yMMMM('pt_BR')
+                    .format(DateTime(now.year, now.month - monthKey));
                 final expense = currencyFormatter.format(
                   expensesByMonth[monthKey]! / 100,
                 );
@@ -159,7 +163,7 @@ class DashboardMonthlyChart extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppSectionHeader(
-            title: enableIncomes ? 'Entradas vs Saídas' : 'Gastos realizados',
+            title: enableIncomes ? 'Entradas e saídas' : 'Gastos realizados',
             keepActionInline: true,
             subtitle: monthsToShow <= 1
                 ? 'Último mês'
@@ -273,9 +277,9 @@ class DashboardMonthlyChart extends ConsumerWidget {
                                     now.month - monthKey,
                                     1,
                                   );
-                                  final monthName = DateFormat.MMM(
-                                    'pt_BR',
-                                  ).format(monthDate).toUpperCase();
+                                  final monthName = DateFormat.MMM('pt_BR')
+                                      .format(monthDate)
+                                      .toUpperCase();
                                   return Padding(
                                     padding: const EdgeInsets.only(top: 8.0),
                                     child: Text(
@@ -286,12 +290,14 @@ class DashboardMonthlyChart extends ConsumerWidget {
                                                 .colorScheme
                                                 .onSurfaceVariant,
                                             fontWeight: FontWeight.w600,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                           ),
                                     ),
                                   );
                                 },
-                                reservedSize: 24,
+                                reservedSize:
+                                    MediaQuery.textScalerOf(context).scale(12) +
+                                    12,
                               ),
                             ),
                             leftTitles: const AxisTitles(

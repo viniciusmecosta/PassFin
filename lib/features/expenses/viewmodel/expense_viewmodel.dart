@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:passfin/core/models/expense_model.dart';
@@ -9,7 +9,6 @@ import 'package:passfin/core/models/recurring_expense_model.dart';
 import 'package:passfin/core/services/csv_service.dart';
 import 'package:passfin/core/services/home_widget_service.dart';
 import 'package:passfin/core/services/home_widget_snapshot.dart';
-import 'package:passfin/core/services/data_import_service.dart';
 import 'package:passfin/core/services/pdf_service.dart';
 import 'package:passfin/features/analysis/viewmodel/analysis_viewmodel.dart';
 import 'package:passfin/features/category/viewmodel/category_viewmodel.dart';
@@ -24,7 +23,6 @@ import 'package:passfin/features/expenses/application/recurrence_generation_coor
 import 'package:passfin/features/expenses/application/recurrence_deletion_service.dart';
 import 'package:passfin/features/expenses/application/recurrence_committer.dart';
 import 'package:passfin/features/expenses/application/recurrence_service.dart';
-import 'package:passfin/features/expenses/domain/recurrence_occurrence.dart';
 import 'package:passfin/features/expenses/repository/expense_repository.dart';
 import 'package:passfin/features/trash/repository/trash_repository.dart';
 import 'package:passfin/features/expenses/repository/recurrence_occurrence_repository.dart';
@@ -35,13 +33,11 @@ enum ExpenseSyncStatus { loading, cached, pending, synced, failed }
 class ExpenseViewModel extends ChangeNotifier {
   final ExpenseRepository _repository;
   final RecurringExpenseRepository _recurringRepository;
-  final RecurrenceOccurrenceRepository _occurrenceRepository;
   final RecurrenceService _recurrenceService;
   final RecurrenceDeletionService _recurrenceDeletionService;
   final ImportService _importService;
   final CsvService _csvService;
   final PdfService _pdfService;
-  final DataImportService _dataImportService;
   final AppClock _clock;
   final TrashRepository _trashRepository;
   final Future<void> Function(HomeWidgetSnapshot) _widgetSnapshotWriter;
@@ -59,7 +55,6 @@ class ExpenseViewModel extends ChangeNotifier {
     ImportService? importService,
     CsvService? csvService,
     PdfService? pdfService,
-    DataImportService? dataImportService,
     AppClock? clock,
     TrashRepository? trashRepository,
     Future<void> Function(HomeWidgetSnapshot)? widgetSnapshotWriter,
@@ -68,8 +63,6 @@ class ExpenseViewModel extends ChangeNotifier {
        _repository = repository ?? ExpenseRepository(),
        _recurringRepository =
            recurringRepository ?? RecurringExpenseRepository(),
-       _occurrenceRepository =
-           occurrenceRepository ?? RecurrenceOccurrenceRepository(),
        _recurrenceService =
            recurrenceService ??
            RecurrenceService(
@@ -100,14 +93,12 @@ class ExpenseViewModel extends ChangeNotifier {
            ),
        _csvService = csvService ?? CsvService(),
        _pdfService = pdfService ?? PdfService(),
-       _dataImportService = dataImportService ?? DataImportService(),
        _clock = clock ?? const SystemAppClock(),
        _trashRepository = trashRepository ?? TrashRepository() {
     _transferService = ExpenseTransferService(
       importService: _importService,
       csvService: _csvService,
       pdfService: _pdfService,
-      dataImportService: _dataImportService,
       expenseRepository: _repository,
     );
     _generationCoordinator = RecurrenceGenerationCoordinator(
@@ -131,18 +122,14 @@ class ExpenseViewModel extends ChangeNotifier {
   bool _searchAllPeriods = false;
   StreamSubscription? _expensesSubscription;
   StreamSubscription? _recurringExpensesSubscription;
+  bool _recurringLoaded = false;
+  String? _recurringError;
   bool _isListening = false;
   String? _activeUserId;
   String? _loadErrorMessage;
   ExpenseSyncStatus _syncStatus = ExpenseSyncStatus.loading;
   DateTime? _lastServerConfirmation;
   bool _enableIncomes = false;
-
-  @Deprecated('UI animation state belongs to presentation layer')
-  void setListKey(GlobalKey<SliverAnimatedListState>? key) {}
-
-  String? get activeUserId => _activeUserId;
-  bool get enableIncomes => _enableIncomes;
 
   List<Expense> get allExpenses => _allExpenses;
 
@@ -157,6 +144,8 @@ class ExpenseViewModel extends ChangeNotifier {
   List<RecurringExpense> get recurringExpenses => _recurringExpenses;
 
   bool get isLoading => _isLoading;
+  bool get recurringLoaded => _recurringLoaded;
+  String? get recurringError => _recurringError;
   String? get loadErrorMessage => _loadErrorMessage;
   ExpenseSyncStatus get syncStatus => _syncStatus;
   DateTime? get lastServerConfirmation => _lastServerConfirmation;
@@ -166,8 +155,6 @@ class ExpenseViewModel extends ChangeNotifier {
   bool get isExportingPdf => _isExportingPdf;
 
   bool get isImportingCsv => _isImportingCsv;
-
-  ImportService get importService => _importService;
 
   List<String> get selectedCategoryIds => _selectedCategoryIds;
 
@@ -258,29 +245,29 @@ class ExpenseViewModel extends ChangeNotifier {
 
   void setSearchQuery(String query) {
     _searchQuery = _sanitize(query);
-    _updateDisplayList(animate: true);
+    _updateDisplayList();
   }
 
   void setSearchAllPeriods(bool value) {
     if (_searchAllPeriods != value) {
       _searchAllPeriods = value;
-      _updateDisplayList(animate: false);
+      _updateDisplayList();
     }
   }
 
   void setSelectedMonth(DateTime month) {
     _selectedMonth = month;
-    _updateDisplayList(animate: false);
+    _updateDisplayList();
   }
 
   void setCategoryFilter(List<String> categoryIds) {
     _selectedCategoryIds = categoryIds;
-    _updateDisplayList(animate: true);
+    _updateDisplayList();
   }
 
   void setTypeFilter(bool? isIncome) {
     _filterIsIncome = isIncome;
-    _updateDisplayList(animate: true);
+    _updateDisplayList();
   }
 
   void setFilters({List<String>? categories, bool? type}) {
@@ -288,13 +275,13 @@ class ExpenseViewModel extends ChangeNotifier {
       _selectedCategoryIds = List.from(categories);
     }
     _filterIsIncome = type;
-    _updateDisplayList(animate: true);
+    _updateDisplayList();
   }
 
   void clearFilters() {
     _selectedCategoryIds = [];
     _filterIsIncome = null;
-    _updateDisplayList(animate: true);
+    _updateDisplayList();
   }
 
   void setEnableIncomes(bool value) {
@@ -303,7 +290,7 @@ class ExpenseViewModel extends ChangeNotifier {
       _syncHomeWidgets();
 
       Future.microtask(() {
-        if (!_disposed) _updateDisplayList(animate: false);
+        if (!_disposed) _updateDisplayList();
       });
     }
   }
@@ -357,6 +344,7 @@ class ExpenseViewModel extends ChangeNotifier {
       _allExpenses = [];
       _currentDisplayItems = [];
       _recurringExpenses = [];
+      _recurringLoaded = false;
       _lastServerConfirmation = null;
       notifyListeners();
     }
@@ -364,6 +352,7 @@ class ExpenseViewModel extends ChangeNotifier {
     _activeUserId = userId;
     if (!_isLoading) _setLoading(true);
     _loadErrorMessage = null;
+    _recurringError = null;
     _syncStatus = ExpenseSyncStatus.loading;
 
     _expensesSubscription?.cancel();
@@ -382,9 +371,8 @@ class ExpenseViewModel extends ChangeNotifier {
               _lastServerConfirmation = _clock.now();
             }
             _loadErrorMessage = null;
-            _updateDisplayList(animate: true);
+            _updateDisplayList();
             if (_isLoading) _setLoading(false);
-            // An empty, unconfirmed cache must not erase a saved widget total.
             if (!snapshot.isFromCache ||
                 snapshot.hasPendingWrites ||
                 snapshot.expenses.isNotEmpty) {
@@ -396,8 +384,7 @@ class ExpenseViewModel extends ChangeNotifier {
           },
           onError: (Object error) {
             _syncStatus = ExpenseSyncStatus.failed;
-            _loadErrorMessage =
-                'Não foi possível carregar os lançamentos. Confira sua conexão e tente novamente.';
+            _loadErrorMessage = 'Não foi possível carregar os lançamentos. Confira sua conexão e tente novamente.';
             _isListening = false;
             _setLoading(false);
           },
@@ -409,14 +396,17 @@ class ExpenseViewModel extends ChangeNotifier {
         .listen(
           (recurring) {
             _recurringExpenses = recurring;
+            _recurringLoaded = true;
+            _recurringError = null;
             checkAndCreateRecurringInstances(userId);
             notifyListeners();
           },
           onError: (Object error) {
-            _loadErrorMessage =
-                'Não foi possível carregar as recorrências. Confira sua conexão e tente novamente.';
+            _recurringError = 'Não foi possível carregar as recorrências. Confira sua conexão e tente novamente.';
+            _loadErrorMessage = _recurringError;
             _isListening = false;
-            _setLoading(false);
+            if (_syncStatus != ExpenseSyncStatus.loading) _setLoading(false);
+            notifyListeners();
           },
         );
 
@@ -435,7 +425,7 @@ class ExpenseViewModel extends ChangeNotifier {
     listenToExpenses(userId);
   }
 
-  void _updateDisplayList({bool animate = true}) {
+  void _updateDisplayList() {
     List<Expense> newList = _searchAllPeriods
         ? (List.from(filteredExpenses)
             ..sort((a, b) => b.date.compareTo(a.date)))
@@ -470,29 +460,6 @@ class ExpenseViewModel extends ChangeNotifier {
       effectiveExpense = expense;
     }
     await _repository.addExpense(userId, effectiveExpense);
-  }
-
-  Future<void> restoreExpense(String userId, Expense expense) async {
-    await _repository.restoreExpense(userId, expense);
-    if (expense.recurringExpenseId != null &&
-        expense.recurringExpenseId!.isNotEmpty) {
-      final dateKey = RecurrenceOccurrence.formatDateKey(expense.date);
-      final occurrenceKey = RecurrenceOccurrence.generateKey(
-        uid: userId,
-        recurringExpenseId: expense.recurringExpenseId!,
-        scheduledDateKey: dateKey,
-      );
-      final occurrence = RecurrenceOccurrence(
-        occurrenceKey: occurrenceKey,
-        recurringExpenseId: expense.recurringExpenseId!,
-        scheduledDateKey: dateKey,
-        scheduledDateOriginal: expense.date,
-        expenseIds: [if (expense.id != null) expense.id!],
-        state: OccurrenceState.materialized,
-        engineVersion: 1,
-      );
-      await _occurrenceRepository.saveOccurrence(userId, occurrence);
-    }
   }
 
   Future<OperationResult<List<Expense>>> addInstallmentExpenses(
@@ -567,7 +534,17 @@ class ExpenseViewModel extends ChangeNotifier {
     }
   }
 
+  void _requireLoaded() {
+    if (_syncStatus == ExpenseSyncStatus.loading ||
+        _syncStatus == ExpenseSyncStatus.failed) {
+      throw StateError(
+        'Os lançamentos ainda não foram carregados. Tente novamente em instantes.',
+      );
+    }
+  }
+
   Future<void> deleteInstallmentGroup(String userId, String groupId) async {
+    _requireLoaded();
     final expensesToDelete = await _repository.getExpensesForInstallmentGroup(
       userId,
       groupId,
@@ -612,7 +589,7 @@ class ExpenseViewModel extends ChangeNotifier {
     );
   }
 
-  Future<RecurringDeleteSnapshot?> deleteRecurringExpense(
+  Future<RecurringDeleteSnapshot> deleteRecurringExpense(
     String userId,
     String expenseId, {
     int deleteMode = 0,
@@ -636,6 +613,7 @@ class ExpenseViewModel extends ChangeNotifier {
       ),
     );
 
+    if (effectiveMode != RecurrenceDeleteMode.onlyRule) _requireLoaded();
     final linkedExpenses = effectiveMode == RecurrenceDeleteMode.onlyRule
         ? <Expense>[]
         : await _repository.getExpensesForRecurringRule(userId, expenseId);
@@ -646,31 +624,26 @@ class ExpenseViewModel extends ChangeNotifier {
       allExpenses: linkedExpenses,
     );
 
-    return result.data;
+    if (!result.isSuccess) throw StateError(result.safeError!);
+    return result.data!;
   }
 
   Future<void> undoDeleteRecurringExpense(
     String userId,
     RecurringDeleteSnapshot snapshot,
   ) async {
-    await _recurrenceDeletionService.undoDelete(
+    final result = await _recurrenceDeletionService.undoDelete(
       userId: userId,
       snapshot: snapshot,
     );
-  }
-
-  Future<void> restoreRecurringExpense(
-    String userId,
-    RecurringExpense expense,
-  ) async {
-    await _recurringRepository.restoreRecurringExpense(userId, expense);
+    if (!result.isSuccess) throw StateError(result.safeError!);
   }
 
   Future<void> checkAndCreateRecurringInstances(String userId) async {
     await _generationCoordinator.synchronize(userId, _recurringExpenses);
   }
 
-  Future<bool> exportExpensesToCsv(
+  Future<bool?> exportExpensesToCsv(
     BuildContext context,
     DateTime? start,
     DateTime? end,
@@ -717,6 +690,8 @@ class ExpenseViewModel extends ChangeNotifier {
     BuildContext? context,
     String? rawCsvContent,
     String? fileName,
+    VoidCallback? onFilePicking,
+    VoidCallback? onFilePicked,
   }) async {
     _setImportingCsv(true);
     try {
@@ -731,18 +706,11 @@ class ExpenseViewModel extends ChangeNotifier {
         context: context,
         rawCsvContent: rawCsvContent,
         fileName: fileName,
+        onFilePicking: onFilePicking,
+        onFilePicked: onFilePicked,
       );
     } finally {
       _setImportingCsv(false);
-    }
-  }
-
-  Future<int> importAllExpensesFromJson(String userId) async {
-    _setLoading(true);
-    try {
-      return await _transferService.importLegacyJson(userId);
-    } finally {
-      _setLoading(false);
     }
   }
 
@@ -880,6 +848,8 @@ class ExpenseViewModel extends ChangeNotifier {
     _allExpenses = [];
     _currentDisplayItems = [];
     _recurringExpenses = [];
+    _recurringLoaded = false;
+    _recurringError = null;
     _loadErrorMessage = null;
     _syncStatus = ExpenseSyncStatus.loading;
     _lastServerConfirmation = null;
@@ -927,8 +897,5 @@ final expenseViewModelProvider = ChangeNotifierProvider<ExpenseViewModel>(
     recurrenceService: ref.read(recurrenceServiceProvider),
     recurrenceDeletionService: ref.read(recurrenceDeletionServiceProvider),
     importService: ref.read(importServiceProvider),
-    dataImportService: DataImportService(
-      expenseRepository: ref.read(expenseRepositoryProvider),
-    ),
   ),
 );

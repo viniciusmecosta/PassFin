@@ -1,10 +1,8 @@
-import 'package:passfin/app/utils/app_animations.dart';
 import 'package:passfin/core/design_system/surfaces/app_surfaces.dart';
 import 'package:passfin/core/design_system/widgets/app_form_section_heading.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'dart:convert';
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -15,7 +13,8 @@ import 'package:passfin/core/models/document_model.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/documents/viewmodel/document_viewmodel.dart';
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import 'package:passfin/features/documents/utils/document_expiry_helper.dart';
+import 'package:passfin/features/documents/widgets/attachment_preview.dart';
 
 import 'add_document_screen.dart';
 import 'edit_document_screen.dart';
@@ -30,6 +29,13 @@ class DocumentDetailScreen extends ConsumerWidget {
     final viewModel = ref.watch(documentViewModelProvider);
     final userId = ref.read(authViewModelProvider).currentUser!.id;
     final theme = Theme.of(context);
+    final document =
+        viewModel.allDocuments
+            .expand((d) => [d, ...d.versions])
+            .where((d) => d.id == this.document.id)
+            .firstOrNull ??
+        this.document;
+    final expiry = DocumentExpiryHelper.calculate(document.expiryDate);
     final isHistoricalVersion =
         document.originalDocumentId != null &&
         document.versions.isEmpty &&
@@ -50,7 +56,7 @@ class DocumentDetailScreen extends ConsumerWidget {
           ),
           IconButton(
             icon: const Icon(Icons.add_box_outlined),
-            tooltip: 'Nova Versão',
+            tooltip: 'Nova versão',
             onPressed: () => NavigationUtils.push(
               context,
               AddDocumentScreen(originalDocument: document, isNewVersion: true),
@@ -62,38 +68,20 @@ class DocumentDetailScreen extends ConsumerWidget {
                 ? 'Mover esta versão para a lixeira'
                 : 'Mover documento e histórico para a lixeira',
             onPressed: () async {
-              final confirmed = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: Text(
-                    isHistoricalVersion
-                        ? 'Mover esta versão para a lixeira'
-                        : 'Mover documento e histórico para a lixeira',
-                  ),
-                  content: Text(
-                    isHistoricalVersion
-                        ? 'Esta versão e seus anexos poderão ser restaurados pela lixeira.'
-                        : document.versions.isNotEmpty
-                        ? 'O documento, suas ${document.versions.length} versões anteriores e os anexos poderão ser restaurados pela lixeira.'
-                        : 'Este documento e seus anexos poderão ser restaurados pela lixeira.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(false),
-                      child: const Text('Cancelar'),
-                    ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.error,
-                      ),
-                      onPressed: () => Navigator.of(ctx).pop(true),
-                      child: const Text('Excluir'),
-                    ),
-                  ],
-                ),
-                animationStyle: AppAnimations.routeStyle(context),
+              final confirmed = await showAppConfirmDialog(
+                context,
+                title: isHistoricalVersion
+                    ? 'Mover esta versão para a lixeira'
+                    : 'Mover documento e histórico para a lixeira',
+                message: isHistoricalVersion
+                    ? 'Esta versão e seus anexos poderão ser restaurados pela lixeira.'
+                    : document.versions.isNotEmpty
+                    ? 'O documento, suas ${document.versions.length} versões anteriores e os anexos poderão ser restaurados pela lixeira.'
+                    : 'Este documento e seus anexos poderão ser restaurados pela lixeira.',
+                confirmLabel: 'Excluir',
+                destructive: true,
               );
-              if (confirmed != true || !context.mounted) return;
+              if (!confirmed || !context.mounted) return;
 
               HapticFeedback.mediumImpact();
               final navigator = Navigator.of(context);
@@ -123,11 +111,7 @@ class DocumentDetailScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildSectionHeader(
-              context,
-              Icons.description_outlined,
-              'DADOS DO DOCUMENTO',
-            ),
+            AppFormSectionHeading(title: 'Dados do documento'),
             const SizedBox(height: AppSpacing.md),
             if (document.number != null && document.number!.isNotEmpty) ...[
               _DocumentInfo(
@@ -161,7 +145,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                     label: 'Validade',
                     value: document.expiryDate == null
                         ? 'Não informada'
-                        : DateFormat('dd/MM/yyyy').format(document.expiryDate!),
+                        : '${DateFormat('dd/MM/yyyy').format(document.expiryDate!)}${expiry.variant == AppBadgeVariant.neutral ? '' : ' · ${expiry.label}'}',
                   ),
                 ];
                 if (constraints.maxWidth < 520 ||
@@ -187,11 +171,7 @@ class DocumentDetailScreen extends ConsumerWidget {
             ),
             if (document.additionalFields.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xl),
-              _buildSectionHeader(
-                context,
-                Icons.list_alt_outlined,
-                'CAMPOS ADICIONAIS',
-              ),
+              AppFormSectionHeading(title: 'Campos adicionais'),
               const SizedBox(height: AppSpacing.md),
               ...document.additionalFields.entries.map(
                 (e) => Padding(
@@ -202,7 +182,7 @@ class DocumentDetailScreen extends ConsumerWidget {
             ],
             if (document.attachments.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xl),
-              _buildSectionHeader(context, Icons.attachment_outlined, 'ANEXOS'),
+              AppFormSectionHeading(title: 'Anexos'),
               const SizedBox(height: AppSpacing.md),
               ...document.attachments.map(
                 (a) => _buildAttachmentItem(a, context, ref),
@@ -210,26 +190,14 @@ class DocumentDetailScreen extends ConsumerWidget {
             ],
             if (document.versions.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xl),
-              _buildSectionHeader(
-                context,
-                Icons.history_outlined,
-                'VERSÕES ANTERIORES',
-              ),
+              AppFormSectionHeading(title: 'Versões anteriores'),
               const SizedBox(height: AppSpacing.md),
-              _buildVersionsList(context, viewModel, userId),
+              _buildVersionsList(context, document, viewModel, userId),
             ],
           ],
         ),
       ),
     );
-  }
-
-  Widget _buildSectionHeader(
-    BuildContext context,
-    IconData icon,
-    String title,
-  ) {
-    return AppFormSectionHeading(title: title, icon: icon);
   }
 
   Widget _buildAttachmentItem(
@@ -270,6 +238,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Compartilhar ${attachment.name}',
                   icon: Icon(
                     Icons.share_outlined,
                     color: theme.colorScheme.primary,
@@ -277,6 +246,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                   onPressed: () async {
                     final viewModel = ref.read(documentViewModelProvider);
                     final scaffoldContext = context;
+                    viewModel.clearErrorMessage();
                     await viewModel.shareAttachment(attachment);
                     if (scaffoldContext.mounted &&
                         viewModel.errorMessage != null) {
@@ -290,63 +260,24 @@ class DocumentDetailScreen extends ConsumerWidget {
               ],
             ),
           ),
-          GestureDetector(
-            onTap: () async {
-              final viewModel = ref.read(documentViewModelProvider);
-              final scaffoldContext = context;
-              if (isPdf) {
-                final file = await viewModel.getAttachmentFile(attachment);
-                if (file != null && scaffoldContext.mounted) {
-                  await viewModel.openFile(attachment);
-                  if (scaffoldContext.mounted &&
-                      viewModel.errorMessage != null) {
-                    SnackbarService.showError(
-                      scaffoldContext,
-                      viewModel.errorMessage ?? 'Erro ao abrir PDF',
-                    );
-                  }
-                }
-              } else {
+          Semantics(
+            button: true,
+            label: 'Abrir ${attachment.name}',
+            child: InkWell(
+              onTap: () async {
+                final viewModel = ref.read(documentViewModelProvider);
+                viewModel.clearErrorMessage();
                 await viewModel.openFile(attachment);
-                if (scaffoldContext.mounted && viewModel.errorMessage != null) {
-                  SnackbarService.showError(
-                    scaffoldContext,
-                    viewModel.errorMessage ?? 'Erro ao abrir imagem',
-                  );
+                if (context.mounted && viewModel.errorMessage != null) {
+                  SnackbarService.showError(context, viewModel.errorMessage!);
                 }
-              }
-            },
-            child: SizedBox(
-              height: 200,
-              child: FutureBuilder<String?>(
-                future: ref
-                    .read(documentViewModelProvider)
-                    .getAttachmentAsBase64(attachment),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snapshot.hasError || !snapshot.hasData) {
-                    return const Center(child: Icon(Icons.error_outline));
-                  }
-                  final base64 = snapshot.data!;
-                  return isPdf
-                      ? Stack(
-                          children: [
-                            SfPdfViewer.memory(
-                              base64Decode(base64),
-                              enableDoubleTapZooming: false,
-                              interactionMode: PdfInteractionMode.pan,
-                            ),
-                            Container(color: Colors.transparent),
-                          ],
-                        )
-                      : Image.memory(
-                          base64Decode(base64),
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                        );
-                },
+              },
+              child: SizedBox(
+                height: 200,
+                child: AttachmentPreview(
+                  key: ValueKey(attachment.driveId),
+                  attachment: attachment,
+                ),
               ),
             ),
           ),
@@ -357,6 +288,7 @@ class DocumentDetailScreen extends ConsumerWidget {
 
   Widget _buildVersionsList(
     BuildContext context,
+    Document document,
     DocumentViewModel viewModel,
     String userId,
   ) {

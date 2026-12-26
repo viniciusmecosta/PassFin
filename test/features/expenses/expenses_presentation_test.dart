@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -187,11 +187,11 @@ void main() {
     await tester.ensureVisible(find.byType(CategoryPickerField));
     await tester.tap(find.byType(CategoryPickerField));
     await tester.pumpAndSettle();
-    expect(find.text('Selecione uma Categoria'), findsOneWidget);
+    expect(find.text('Selecione uma categoria'), findsNWidgets(2));
     expect(find.text('Alimentação'), findsOneWidget);
     await tester.tap(find.text('Alimentação'));
     await tester.pumpAndSettle();
-    expect(find.text('Selecione uma Categoria'), findsNothing);
+    expect(find.text('Selecione uma categoria'), findsNothing);
     expect(find.text('Alimentação'), findsOneWidget);
   });
 
@@ -210,7 +210,7 @@ void main() {
 
         await tester.pumpWidget(
           createTestApp(
-            child: ActivityTile(expense: expense, index: 0),
+            child: ActivityTile(expense: expense),
             categoryVM: FakeCategoryVM(testCategories),
           ),
         );
@@ -236,13 +236,13 @@ void main() {
 
       await tester.pumpWidget(
         createTestApp(
-          child: ActivityTile(expense: expense, index: 0),
+          child: ActivityTile(expense: expense),
           categoryVM: FakeCategoryVM(testCategories),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Parcela 2 de 5'), findsOneWidget);
+      expect(find.text('Parcela 2/5'), findsOneWidget);
     });
 
     testWidgets('renders recurring badge when recurringExpenseId is present', (
@@ -259,7 +259,7 @@ void main() {
 
       await tester.pumpWidget(
         createTestApp(
-          child: ActivityTile(expense: expense, index: 0),
+          child: ActivityTile(expense: expense),
           categoryVM: FakeCategoryVM(testCategories),
         ),
       );

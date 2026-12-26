@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
@@ -139,26 +140,14 @@ class _VaultMigrationScreenState extends ConsumerState<VaultMigrationScreen>
   }
 
   Future<void> _rollback() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Desfazer a migração?'),
-        content: const Text(
-          'As senhas voltarão ao formato original. Para lê-las nesse formato, será necessário informar a chave antiga novamente. O backup e a chave nova serão preservados.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Manter'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Desfazer'),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Desfazer a migração?',
+      message: 'As senhas voltarão ao formato original. Para lê-las nesse formato, será necessário informar a chave antiga novamente. O backup e a chave nova serão preservados.',
+      cancelLabel: 'Manter',
+      confirmLabel: 'Desfazer',
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final id = ref.read(vaultSessionProvider).migrationId!;
     await _run(() => _service!.rollback(id, onProgress: _onProgress));
   }
@@ -264,8 +253,7 @@ class _VaultMigrationScreenState extends ConsumerState<VaultMigrationScreen>
                           decoration: InputDecoration(
                             labelText: 'Chave legada',
                             errorMaxLines: 3,
-                            helperText:
-                                'Somente o valor da chave: 32 caracteres. Espaços nas bordas serão removidos.',
+                            helperText: 'Somente o valor da chave: 32 caracteres. Espaços nas bordas serão removidos.',
                             helperMaxLines: 3,
                             suffixIcon: IconButton(
                               tooltip: _showKey

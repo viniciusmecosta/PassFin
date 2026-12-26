@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/models/expense_model.dart';
+import 'package:passfin/core/services/atomic_write.dart';
 
 class ExpenseStreamSnapshot {
   final List<Expense> expenses;
@@ -58,42 +59,44 @@ class ExpenseRepository {
   static String _dateKey(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
-  Future<bool> _ensureDateIndex(
-    String userId,
-  ) => _dateIndexTasks.putIfAbsent(userId, () async {
-    try {
-      final user = _firestore.collection('users').doc(userId);
-      final marker = user.collection('migrations').doc('expense_date_key_v1');
-      if ((await marker.get(const GetOptions(source: Source.server))).exists) {
-        return true;
-      }
-      final expenses = user.collection('expenses');
-      DocumentSnapshot<Map<String, dynamic>>? cursor;
-      while (true) {
-        var query = expenses.orderBy(FieldPath.documentId).limit(200);
-        if (cursor != null) query = query.startAfterDocument(cursor);
-        final page = await query.get(const GetOptions(source: Source.server));
-        if (page.docs.isEmpty) break;
-        final batch = _firestore.batch();
-        var changed = false;
-        for (final doc in page.docs) {
-          final data = doc.data();
-          if (data.containsKey('dateKey')) continue;
-          final expense = Expense.fromMap(data, doc.id);
-          batch.update(doc.reference, {'dateKey': _dateKey(expense.date)});
-          changed = true;
+  Future<bool> _ensureDateIndex(String userId) => _dateIndexTasks.putIfAbsent(
+    userId,
+    () async {
+      try {
+        final user = _firestore.collection('users').doc(userId);
+        final marker = user.collection('migrations').doc('expense_date_key_v1');
+        if ((await marker.get(const GetOptions(source: Source.server)))
+            .exists) {
+          return true;
         }
-        if (changed) await batch.commit();
-        cursor = page.docs.last;
-        if (page.docs.length < 200) break;
+        final expenses = user.collection('expenses');
+        DocumentSnapshot<Map<String, dynamic>>? cursor;
+        while (true) {
+          var query = expenses.orderBy(FieldPath.documentId).limit(200);
+          if (cursor != null) query = query.startAfterDocument(cursor);
+          final page = await query.get(const GetOptions(source: Source.server));
+          if (page.docs.isEmpty) break;
+          final batch = _firestore.batch();
+          var changed = false;
+          for (final doc in page.docs) {
+            final data = doc.data();
+            if (data.containsKey('dateKey')) continue;
+            final expense = Expense.fromMap(data, doc.id);
+            batch.update(doc.reference, {'dateKey': _dateKey(expense.date)});
+            changed = true;
+          }
+          if (changed) await batch.commit();
+          cursor = page.docs.last;
+          if (page.docs.length < 200) break;
+        }
+        await marker.set({'completedAt': FieldValue.serverTimestamp()});
+        return true;
+      } catch (_) {
+        _dateIndexTasks.remove(userId);
+        return false;
       }
-      await marker.set({'completedAt': FieldValue.serverTimestamp()});
-      return true;
-    } catch (_) {
-      _dateIndexTasks.remove(userId);
-      return false;
-    }
-  });
+    },
+  );
 
   Future<void> addExpense(String userId, Expense expense) async {
     if (expense.id != null && expense.id!.isNotEmpty) {
@@ -125,9 +128,9 @@ class ExpenseRepository {
   }
 
   Stream<List<Expense>> getExpensesStreamForUser(String userId) {
-    final querySnapshot = _getExpensesCollection(
-      userId,
-    ).orderBy('date', descending: true).snapshots();
+    final querySnapshot = _getExpensesCollection(userId)
+        .orderBy('date', descending: true)
+        .snapshots();
 
     return querySnapshot.map(
       (snapshot) => snapshot.docs.map((doc) => doc.data()).toList(),
@@ -215,9 +218,8 @@ class ExpenseRepository {
         (startInclusive != null && !startInclusive.isBefore(endExclusive!))) {
       throw ArgumentError('Informe um período válido.');
     }
-    Query<Expense> ordered = _getExpensesCollection(
-      userId,
-    ).orderBy('date', descending: true);
+    Query<Expense> ordered = _getExpensesCollection(userId)
+        .orderBy('date', descending: true);
     if (startInclusive != null && await _ensureDateIndex(userId)) {
       ordered = _getExpensesCollection(userId)
           .where('dateKey', isGreaterThanOrEqualTo: _dateKey(startInclusive))
@@ -312,9 +314,9 @@ class ExpenseRepository {
   }
 
   Future<List<Expense>> getExpensesForUser(String userId) async {
-    final querySnapshot = await _getExpensesCollection(
-      userId,
-    ).orderBy('date', descending: true).get();
+    final querySnapshot = await _getExpensesCollection(userId)
+        .orderBy('date', descending: true)
+        .get();
     return querySnapshot.docs.map((doc) => doc.data()).toList();
   }
 
@@ -339,15 +341,14 @@ class ExpenseRepository {
     String value,
   ) async {
     final expenses = <Expense>[];
-    final query = _getExpensesCollection(
-      userId,
-    ).where(field, isEqualTo: value).orderBy(FieldPath.documentId);
+    final query = _getExpensesCollection(userId)
+        .where(field, isEqualTo: value)
+        .orderBy(FieldPath.documentId);
     DocumentSnapshot<Expense>? cursor;
     while (true) {
-      final page =
-          await (cursor == null ? query : query.startAfterDocument(cursor))
-              .limit(200)
-              .get(const GetOptions(source: Source.server));
+      final page = await getServerOrCache(
+        (cursor == null ? query : query.startAfterDocument(cursor)).limit(200),
+      );
       expenses.addAll(page.docs.map((doc) => doc.data()));
       if (page.docs.length < 200) break;
       cursor = page.docs.last;
@@ -356,9 +357,9 @@ class ExpenseRepository {
   }
 
   Future<void> updateExpense(String userId, Expense expense) async {
-    await _getExpensesCollection(
-      userId,
-    ).doc(expense.id).update(expense.toMap());
+    await _getExpensesCollection(userId)
+        .doc(expense.id)
+        .update(expense.toMap());
   }
 
   Future<void> deleteExpense(String userId, String expenseId) async {

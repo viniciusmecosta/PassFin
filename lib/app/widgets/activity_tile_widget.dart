@@ -1,10 +1,11 @@
-import 'package:auto_size_text/auto_size_text.dart';
-import 'package:flutter/material.dart' hide DateUtils;
+import 'package:material_ui/material_ui.dart' hide DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
+import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/widgets/app_status_badge.dart';
 import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/utils/date_utils.dart';
@@ -13,13 +14,11 @@ import 'package:passfin/features/expenses/view/expense_detail_screen.dart';
 
 class ActivityTile extends ConsumerWidget {
   final Expense expense;
-  final int index;
   final bool showFullDate;
 
   const ActivityTile({
     super.key,
     required this.expense,
-    required this.index,
     this.showFullDate = false,
   });
 
@@ -33,44 +32,77 @@ class ActivityTile extends ConsumerWidget {
       symbol: 'R\$',
     );
 
+    ref.watch(categoryViewModelProvider.select((v) => v.categories));
     final category = ref
         .read(categoryViewModelProvider)
         .getCategoryById(expense.categoryId);
 
-    final categoryColor = category?.color ?? colorScheme.primary;
+    final categoryColor = AppContrast.accentOnSurface(
+      category?.color ?? colorScheme.primary,
+      colorScheme.surface,
+      isDark: theme.brightness == Brightness.dark,
+    );
+    final incomeColor =
+        (theme.extension<AppSemanticColors>() ??
+                (theme.brightness == Brightness.dark
+                    ? AppSemanticColors.dark()
+                    : AppSemanticColors.light()))
+            .success;
+    final amount = _buildAmountInfo(
+      textTheme,
+      currencyFormatter,
+      expense.isIncome == true ? incomeColor : colorScheme.onSurface,
+    );
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: AppCard(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        onTap: () => NavigationUtils.push(
-          context,
-          ExpenseDetailScreen(expense: expense),
-        ),
-        child: Row(
-          children: [
-            _buildCategoryIcon(categoryColor, category),
-            const SizedBox(width: AppSpacing.md),
-            _buildExpenseInfo(context, textTheme, colorScheme, category),
-            const SizedBox(width: AppSpacing.xs),
-            _buildAmountInfo(textTheme, currencyFormatter, colorScheme),
-          ],
-        ),
+    return AppListRow(
+      onTap: () =>
+          NavigationUtils.push(context, ExpenseDetailScreen(expense: expense)),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stacked = largeText || constraints.maxWidth < 300;
+          return Row(
+            children: [
+              _buildCategoryIcon(categoryColor, incomeColor, category),
+              const SizedBox(width: AppSpacing.md),
+              _buildExpenseInfo(
+                context,
+                textTheme,
+                colorScheme,
+                category,
+                stacked ? amount : null,
+              ),
+              if (!stacked) ...[
+                const SizedBox(width: AppSpacing.xs),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.4,
+                  ),
+                  child: amount,
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildCategoryIcon(Color categoryColor, dynamic category) {
+  Widget _buildCategoryIcon(
+    Color categoryColor,
+    Color incomeColor,
+    dynamic category,
+  ) {
     if (expense.isIncome == true) {
       return Container(
         padding: const EdgeInsets.all(AppSpacing.sm),
         decoration: BoxDecoration(
-          color: Colors.greenAccent[400]!.withAlpha(40),
+          color: incomeColor.withAlpha(40),
           shape: BoxShape.circle,
         ),
         child: Icon(
           Icons.monetization_on_rounded,
-          color: Colors.greenAccent[400]!,
+          color: incomeColor,
           size: 24,
         ),
       );
@@ -94,6 +126,7 @@ class ActivityTile extends ConsumerWidget {
     TextTheme textTheme,
     ColorScheme colorScheme,
     dynamic category,
+    Widget? amount,
   ) {
     final String dateText = showFullDate
         ? DateFormat('dd/MM/yyyy').format(expense.date)
@@ -113,7 +146,7 @@ class ActivityTile extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          AutoSizeText(
+          Text(
             expense.location?.isNotEmpty == true
                 ? expense.location!
                 : (expense.isIncome == true
@@ -124,10 +157,10 @@ class ActivityTile extends ConsumerWidget {
               color: colorScheme.onSurface,
               height: 1.2,
             ),
-            maxLines: 1,
-            minFontSize: 14,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
+          if (amount != null) ...[const SizedBox(height: 4), amount],
           const SizedBox(height: 4),
           Row(
             children: [
@@ -163,7 +196,7 @@ class ActivityTile extends ConsumerWidget {
                 if (isInstallment)
                   AppStatusBadge(
                     label:
-                        'Parcela ${expense.currentInstallment} de ${expense.totalInstallments}',
+                        'Parcela ${expense.currentInstallment}/${expense.totalInstallments}',
                     icon: Icons.credit_card_outlined,
                     variant: AppBadgeVariant.neutral,
                   ),
@@ -184,17 +217,20 @@ class ActivityTile extends ConsumerWidget {
   Widget _buildAmountInfo(
     TextTheme textTheme,
     NumberFormat currencyFormatter,
-    ColorScheme colorScheme,
+    Color color,
   ) {
-    final isIncome = expense.isIncome == true;
     final amountText = currencyFormatter.format(expense.amount);
-    final text = isIncome ? '+ $amountText' : '- $amountText';
-    return Text(
-      text,
-      style: textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        color: isIncome ? Colors.greenAccent[400] : colorScheme.error,
-        fontSize: 15,
+    final text = expense.isIncome == true ? '+$amountText' : '-$amountText';
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        text,
+        style: textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: color,
+          fontSize: 15,
+        ),
       ),
     );
   }

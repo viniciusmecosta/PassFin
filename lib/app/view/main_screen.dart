@@ -1,15 +1,16 @@
-import 'package:passfin/app/utils/navigation_utils.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/import_export/automatic_backup_service.dart';
 import 'package:passfin/core/services/app_lock_service.dart';
 import 'package:passfin/app/navigation/app_destination.dart';
+import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/widgets/main_bottom_navigation_bar.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/app/widgets/tab_selection_transition.dart';
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/credentials/view/credentials_screen.dart';
 import 'package:passfin/features/dashboard/view/dashboard_screen.dart';
@@ -17,6 +18,7 @@ import 'package:passfin/features/documents/view/documents_screen.dart';
 import 'package:passfin/features/documents/viewmodel/document_viewmodel.dart';
 import 'package:passfin/features/expenses/view/expenses_screen.dart';
 import 'package:passfin/features/expenses/viewmodel/expense_viewmodel.dart';
+import 'package:passfin/features/goals/repository/savings_goal_repository.dart';
 import 'package:passfin/features/suppliers/view/suppliers_screen.dart';
 import 'package:passfin/features/trash/repository/trash_repository.dart';
 import 'package:passfin/features/user/view/user_screen.dart';
@@ -32,13 +34,15 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   final Set<AppDestination> _loadedDestinations = {};
   late final AutomaticBackupService _automaticBackupService;
   late final AppLockService _appLockService;
+  late final AppLifecycleListener _lifecycle;
   Timer? _automaticBackupTimer;
   bool _isPurgingTrash = false;
   String? _lastUserId;
+  Object? _syncedSession;
 
   void _onLockChanged() {
     if (!_appLockService.isLocked) {
-      _purgeExpiredTrash();
+      _purgeDeletedItems();
     }
   }
 
@@ -48,19 +52,20 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     _automaticBackupService = AutomaticBackupService(
       currentUserId: () => ref.read(authViewModelProvider).currentUser?.id,
     );
+    _lifecycle = AppLifecycleListener(onResume: _retryFailedExpenses);
     _appLockService = ref.read(appLockServiceProvider);
     _appLockService.addListener(_onLockChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _runAutomaticBackup();
-      _purgeExpiredTrash();
+      _purgeDeletedItems();
     });
     _automaticBackupTimer = Timer.periodic(const Duration(hours: 1), (_) {
       _runAutomaticBackup();
-      _purgeExpiredTrash();
+      _purgeDeletedItems();
     });
   }
 
-  Future<void> _purgeExpiredTrash() async {
+  Future<void> _purgeDeletedItems() async {
     if (!mounted ||
         _isPurgingTrash ||
         ref.read(appLockServiceProvider).isLocked) {
@@ -80,10 +85,24 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             .read(documentViewModelProvider)
             .retryPendingAttachmentCleanup(userId);
       }
+      if (!mounted) return;
+      await ref
+          .read(savingsGoalRepositoryProvider)
+          .resumePendingDeletions(userId);
     } catch (_) {
       return;
     } finally {
       _isPurgingTrash = false;
+    }
+  }
+
+  void _retryFailedExpenses() {
+    final userId = ref.read(authViewModelProvider).currentUser?.id;
+    final expenses = ref.read(expenseViewModelProvider);
+    if (userId != null &&
+        (expenses.syncStatus == ExpenseSyncStatus.failed ||
+            expenses.recurringError != null)) {
+      expenses.listenToExpenses(userId);
     }
   }
 
@@ -95,6 +114,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _automaticBackupTimer?.cancel();
     _appLockService.removeListener(_onLockChanged);
     super.dispose();
@@ -120,14 +140,27 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final navigationViewModel = ref.watch(navigationViewModelProvider);
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableSuppliers = authViewModel.currentUser?.enableSuppliers ?? false;
-    final hiddenIds =
-        authViewModel.currentUser?.hiddenNavigationDestinations ??
-        const <String>[];
-    final order =
-        authViewModel.currentUser?.navigationOrder ?? const <String>[];
-    final currentUserId = authViewModel.currentUser?.id ?? 'anonymous';
+    ref.listen(
+      navigationViewModelProvider.select((v) => v.currentDestination),
+      (_, _) => _retryFailedExpenses(),
+    );
+    final session = ref.watch(
+      authViewModelProvider.select(
+        (v) => (
+          userId: v.currentUser?.id,
+          enableIncomes: v.currentUser?.enableIncomes ?? false,
+          enableSuppliers: v.currentUser?.enableSuppliers ?? false,
+          hidden: v.currentUser?.hiddenNavigationDestinations.join(','),
+          order: v.currentUser?.navigationOrder.join(','),
+          loggingOut: v.isOperating(AuthOperation.logout),
+        ),
+      ),
+    );
+    final user = ref.read(authViewModelProvider).currentUser;
+    final enableSuppliers = session.enableSuppliers;
+    final hiddenIds = user?.hiddenNavigationDestinations ?? const <String>[];
+    final order = user?.navigationOrder ?? const <String>[];
+    final currentUserId = session.userId ?? 'anonymous';
 
     if (_lastUserId != currentUserId) {
       _lastUserId = currentUserId;
@@ -145,21 +178,26 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         : availableDestinations.first;
     _loadedDestinations.add(currentDestination);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        final user = ref.read(authViewModelProvider).currentUser;
-        if (user != null) {
-          final expenses = ref.read(expenseViewModelProvider);
-          expenses.setEnableIncomes(user.enableIncomes ?? false);
-          expenses.listenToExpenses(user.id);
-        }
-        navigationViewModel.updateAvailability(
-          enableSuppliers: enableSuppliers,
-          hiddenIds: hiddenIds,
-          order: order,
-        );
+    if (_syncedSession != session) {
+      _syncedSession = session;
+      if (!session.loggingOut) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            final user = ref.read(authViewModelProvider).currentUser;
+            if (user != null) {
+              final expenses = ref.read(expenseViewModelProvider);
+              expenses.setEnableIncomes(user.enableIncomes ?? false);
+              expenses.listenToExpenses(user.id);
+            }
+            navigationViewModel.updateAvailability(
+              enableSuppliers: enableSuppliers,
+              hiddenIds: hiddenIds,
+              order: order,
+            );
+          }
+        });
       }
-    });
+    }
 
     final activeIndex = availableDestinations.indexOf(currentDestination);
     final navigationIndex = activeIndex >= 0 ? activeIndex : 0;
@@ -196,65 +234,73 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       ),
     );
 
-    return Scaffold(
-      appBar: hiddenIds.contains(AppDestination.profile.id)
-          ? AppBar(
-              title: Text(currentDestination.label),
-              actions: [
-                IconButton(
-                  tooltip: 'Abrir perfil e configurações',
-                  icon: const Icon(Icons.settings_outlined),
-                  onPressed: () =>
-                      NavigationUtils.push<void>(context, const UserScreen()),
-                ),
-              ],
-            )
-          : null,
-      body: Row(
-        children: [
-          if (!isCompact)
-            NavigationRail(
-              backgroundColor: theme.colorScheme.surface,
-              selectedIndex: navigationIndex,
-              onDestinationSelected: (int index) {
-                if (index >= 0 && index < availableDestinations.length) {
-                  navigationViewModel.navigateTo(availableDestinations[index]);
-                }
-              },
-              labelType: isExpanded
-                  ? NavigationRailLabelType.all
-                  : NavigationRailLabelType.selected,
-              selectedIconTheme: IconThemeData(
-                color: theme.colorScheme.primary,
+    final homeDestination = availableDestinations.first;
+
+    return PopScope(
+      canPop: currentDestination == homeDestination,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || navigationViewModel.tabHandlesBack(currentDestination)) {
+          return;
+        }
+        navigationViewModel.navigateTo(homeDestination);
+      },
+      child: Scaffold(
+        appBar: hiddenIds.contains(AppDestination.profile.id)
+            ? AppBar(
+                title: Text(currentDestination.label),
+                actions: [
+                  IconButton(
+                    tooltip: 'Abrir perfil e configurações',
+                    icon: const Icon(Icons.settings_outlined),
+                    onPressed: () =>
+                        NavigationUtils.push<void>(context, const UserScreen()),
+                  ),
+                ],
+              )
+            : null,
+        body: Row(
+          children: [
+            if (!isCompact)
+              NavigationRail(
+                scrollable: true,
+                selectedIndex: navigationIndex,
+                onDestinationSelected: (int index) {
+                  if (index >= 0 && index < availableDestinations.length) {
+                    navigationViewModel.navigateTo(
+                      availableDestinations[index],
+                    );
+                  }
+                },
+                labelType: isExpanded
+                    ? NavigationRailLabelType.all
+                    : NavigationRailLabelType.selected,
+                destinations: availableDestinations.map((dest) {
+                  return NavigationRailDestination(
+                    icon: Icon(dest.icon),
+                    selectedIcon: Icon(dest.selectedIcon),
+                    label: Text(dest.label),
+                  );
+                }).toList(),
               ),
-              selectedLabelTextStyle: TextStyle(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w600,
+            if (!isCompact)
+              VerticalDivider(
+                thickness: 1,
+                width: 1,
+                color: theme.dividerTheme.color,
               ),
-              unselectedIconTheme: IconThemeData(
-                color: theme.colorScheme.onSurfaceVariant,
+            Expanded(
+              child: MediaQuery(
+                data: MediaQuery.of(context)
+                    .removePadding(removeLeft: !isCompact)
+                    .removeViewPadding(removeBottom: isCompact),
+                child: stack,
               ),
-              unselectedLabelTextStyle: TextStyle(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              destinations: availableDestinations.map((dest) {
-                return NavigationRailDestination(
-                  icon: Icon(dest.icon),
-                  selectedIcon: Icon(dest.selectedIcon),
-                  label: Text(dest.label),
-                );
-              }).toList(),
             ),
-          if (!isCompact)
-            VerticalDivider(
-              thickness: 1,
-              width: 1,
-              color: theme.dividerTheme.color,
-            ),
-          Expanded(child: stack),
-        ],
+          ],
+        ),
+        floatingActionButton: const AppFabClearance(),
+        bottomNavigationBar: isCompact ? const MainBottomNavigationBar() : null,
       ),
-      bottomNavigationBar: isCompact ? const MainBottomNavigationBar() : null,
     );
   }
 }

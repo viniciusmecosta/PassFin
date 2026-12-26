@@ -14,12 +14,13 @@ class InstallmentCalculationResult {
     required this.expenses,
   });
 
-  int get sumOfCents =>
-      expenses.fold(0, (acc, e) => acc + (e.amountMinor ?? e.money.amountMinor));
+  int get sumOfCents => expenses.fold(
+    0,
+    (acc, e) => acc + (e.amountMinor ?? e.money.amountMinor),
+  );
 }
 
 class InstallmentCalculator {
-
   static InstallmentCalculationResult calculate({
     required Expense baseExpense,
     required int count,
@@ -27,18 +28,24 @@ class InstallmentCalculator {
     String? operationId,
   }) {
     if (count < 1) {
-      throw ArgumentError('O número de parcelas deve ser maior ou igual a 1 (recebido: $count).');
+      throw ArgumentError(
+        'O número de parcelas deve ser maior ou igual a 1 (recebido: $count).',
+      );
     }
 
     if (baseExpense.isIncome == true) {
-      throw ArgumentError('Parcelamento não é permitido para receitas (isIncome == true).');
+      throw ArgumentError(
+        'Parcelamento não é permitido para receitas (isIncome == true).',
+      );
     }
 
     final totalMoney = baseExpense.money;
     final totalCents = totalMoney.amountMinor;
 
     if (totalCents < 0) {
-      throw ArgumentError('O valor total não pode ser negativo para parcelamento ($totalCents centavos).');
+      throw ArgumentError(
+        'O valor total não pode ser negativo para parcelamento ($totalCents centavos).',
+      );
     }
 
     if (totalCents > 0 && count > totalCents) {
@@ -51,7 +58,8 @@ class InstallmentCalculator {
     final baseCents = count > 0 ? totalCents ~/ count : 0;
     final remainder = count > 0 ? totalCents % count : 0;
 
-    final groupId = operationId ?? 'grp_${DateTime.now().millisecondsSinceEpoch}';
+    final groupId =
+        operationId ?? 'grp_${DateTime.now().millisecondsSinceEpoch}';
     final List<Expense> expenses = [];
     final monthOffset = startNextMonth ? 1 : 0;
     final anchorDay = baseExpense.date.day;
@@ -71,7 +79,9 @@ class InstallmentCalculator {
         targetYear += 1;
       }
       final daysInTargetMonth = DateTime(targetYear, targetMonth + 1, 0).day;
-      final finalDay = anchorDay > daysInTargetMonth ? daysInTargetMonth : anchorDay;
+      final finalDay = anchorDay > daysInTargetMonth
+          ? daysInTargetMonth
+          : anchorDay;
       final installmentDate = DateTime(
         targetYear,
         targetMonth,

@@ -11,7 +11,7 @@ class SensitiveClipboard {
     _clearTimer = Timer(const Duration(seconds: 30), () async {
       try {
         final data = await Clipboard.getData('text/plain');
-        if (data?.text == password) {
+        if ((data?.text ?? password) == password) {
           await Clipboard.setData(const ClipboardData(text: ''));
         }
       } on PlatformException {

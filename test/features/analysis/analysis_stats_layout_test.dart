@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/core/design_system/widgets/app_card.dart';
@@ -60,9 +61,8 @@ void main() {
               child: MaterialApp(
                 theme: AppTheme.getTheme(isDark: incomes),
                 builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(scale)),
                   child: child!,
                 ),
                 home: const Scaffold(
@@ -76,7 +76,22 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.byType(FittedBox), findsNothing);
+          final amounts = tester.renderObjectList<RenderParagraph>(
+            find.textContaining(RegExp(r'^-?R\$\s9\.876\.543,21$')),
+          );
+          expect(amounts, isNotEmpty);
+          for (final amount in amounts) {
+            final lines = amount
+                .getBoxesForSelection(
+                  TextSelection(
+                    baseOffset: 0,
+                    extentOffset: amount.text.toPlainText().length,
+                  ),
+                )
+                .map((box) => box.top.round())
+                .toSet();
+            expect(lines, hasLength(1));
+          }
           expect(find.textContaining('9.876.543,21'), findsWidgets);
           final cards = find.byType(AppCard);
           final first = incomes ? 1 : 0;

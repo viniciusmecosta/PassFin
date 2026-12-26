@@ -1,12 +1,12 @@
-import 'dart:convert';
-
-import 'package:auto_size_text/auto_size_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
 import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
+import 'package:passfin/app/widgets/stored_image.dart';
+import 'package:passfin/core/design_system/theme/app_semantic_colors.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/models/supplier_model.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
@@ -75,17 +75,40 @@ class SupplierListTile extends ConsumerWidget {
       subtitleText = 'Sem contato';
     }
 
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 17;
+    final contactActions = [
+      if (supplier.phoneNumber != null && supplier.phoneNumber!.isNotEmpty)
+        IconButton(
+          icon: FaIcon(
+            FontAwesomeIcons.whatsapp,
+            color:
+                (theme.extension<AppSemanticColors>() ??
+                        (theme.brightness == Brightness.dark
+                            ? AppSemanticColors.dark()
+                            : AppSemanticColors.light()))
+                    .onSuccessContainer,
+          ),
+          tooltip: 'Abrir WhatsApp de ${supplier.name}',
+          onPressed: () => _launchWhatsApp(context, supplier.phoneNumber!),
+        ),
+      if (supplier.email != null && supplier.email!.isNotEmpty)
+        IconButton(
+          icon: Icon(Icons.email_outlined, color: theme.colorScheme.primary),
+          tooltip: 'Enviar e-mail para ${supplier.name}',
+          onPressed: () => _launchEmail(context, supplier.email!),
+        ),
+    ];
+
     return Semantics(
       selected: selected,
       child: Container(
-        margin: const EdgeInsets.only(bottom: AppTheme.spaceS),
         decoration: selected
             ? BoxDecoration(
                 border: Border.all(color: theme.colorScheme.primary, width: 2),
                 borderRadius: AppBorders.borderRadiusL,
               )
             : null,
-        child: AppCard(
+        child: AppListRow(
           onTap:
               onTap ??
               () {
@@ -94,66 +117,41 @@ class SupplierListTile extends ConsumerWidget {
                   SupplierDetailScreen(supplier: supplier),
                 );
               },
-          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: theme.colorScheme.tertiary.withAlpha(
-                  (255 * 0.15).round(),
+              ClipOval(
+                child: StoredImage(
+                  source: photoPath,
+                  size: 48,
+                  fallback: const AppIconBadge(Icons.store_outlined),
                 ),
-                backgroundImage: photoPath != null && photoPath.isNotEmpty
-                    ? MemoryImage(base64Decode(photoPath))
-                    : null,
-                child: photoPath == null || photoPath.isEmpty
-                    ? Icon(
-                        Icons.store_outlined,
-                        color: theme.colorScheme.tertiary,
-                      )
-                    : null,
               ),
               const SizedBox(width: AppTheme.spaceM),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AutoSizeText(
+                    Text(
                       supplier.name,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: theme.colorScheme.onSurface,
                       ),
-                      maxLines: 1,
-                      minFontSize: 14,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       subtitleText,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withAlpha(
-                          (255 * 0.6).round(),
-                        ),
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    if (largeText) Wrap(children: contactActions),
                   ],
                 ),
               ),
-              if (supplier.phoneNumber != null &&
-                  supplier.phoneNumber!.isNotEmpty)
-                IconButton(
-                  icon: FaIcon(
-                    FontAwesomeIcons.whatsapp,
-                    color: Colors.green.shade700,
-                  ),
-                  onPressed: () =>
-                      _launchWhatsApp(context, supplier.phoneNumber!),
-                ),
-              if (supplier.email != null && supplier.email!.isNotEmpty)
-                IconButton(
-                  icon: Icon(Icons.email_outlined, color: Colors.blue.shade600),
-                  onPressed: () => _launchEmail(context, supplier.email!),
-                ),
+              if (!largeText) ...contactActions,
             ],
           ),
         ),

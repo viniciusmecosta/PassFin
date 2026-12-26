@@ -1,13 +1,14 @@
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/config/app_theme.dart';
+import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
-import 'package:passfin/app/widgets/empty_state_widget.dart';
+import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/design_system/widgets/app_search_field.dart';
@@ -50,6 +51,14 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
     super.dispose();
   }
 
+  void _closeSearch() {
+    setState(() {
+      _isSearching = false;
+      _searchController.clear();
+    });
+    ref.read(supplierViewModelProvider).setSearchQuery('');
+  }
+
   Future<void> _handleRefresh() async {
     final authViewModel = ref.read(authViewModelProvider);
     if (mounted && authViewModel.currentUser != null) {
@@ -63,19 +72,22 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final viewModel = ref.watch(supplierViewModelProvider);
+    final isActive = ref.watch(
+      navigationViewModelProvider.select(
+        (v) => v.currentDestination == AppDestination.suppliers,
+      ),
+    );
+    ref
+        .read(navigationViewModelProvider)
+        .setTabHandlesBack(AppDestination.suppliers, _isSearching);
 
-    return AppPageScaffold(
+    final scaffold = AppPageScaffold(
       appBar: AppBar(
         leading: _isSearching
             ? IconButton(
                 icon: const Icon(Icons.arrow_back),
-                onPressed: () {
-                  setState(() {
-                    _isSearching = false;
-                    _searchController.clear();
-                  });
-                  ref.read(supplierViewModelProvider).setSearchQuery('');
-                },
+                tooltip: 'Fechar busca',
+                onPressed: _closeSearch,
               )
             : null,
         title: _isSearching
@@ -90,17 +102,10 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
               )
             : const Text('Fornecedores'),
         actions: [
-          if (_isSearching)
-            IconButton(
-              icon: const Icon(Icons.clear),
-              onPressed: () {
-                _searchController.clear();
-                ref.read(supplierViewModelProvider).setSearchQuery('');
-              },
-            )
-          else
+          if (!_isSearching)
             IconButton(
               icon: const Icon(Icons.search),
+              tooltip: 'Buscar',
               onPressed: () {
                 setState(() => _isSearching = true);
               },
@@ -163,11 +168,12 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
                           else if (viewModel.allSuppliers.isEmpty)
                             SliverFillRemaining(
                               hasScrollBody: false,
-                              child: EmptyStateWidget(
+                              child: AppFeedbackPanel(
                                 icon: Icons.storefront_outlined,
-                                message: 'Nenhum fornecedor cadastrado.',
-                                buttonText: 'Adicionar Fornecedor',
-                                onButtonPressed: () => NavigationUtils.push(
+                                title: 'Nenhum fornecedor',
+                                message: 'Cadastre lojas e prestadores para ter o contato à mão.',
+                                actionLabel: 'Adicionar fornecedor',
+                                onAction: () => NavigationUtils.push(
                                   context,
                                   const AddSupplierScreen(),
                                 ),
@@ -176,12 +182,12 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
                           else if (viewModel.filteredSuppliers.isEmpty)
                             SliverFillRemaining(
                               hasScrollBody: false,
-                              child: EmptyStateWidget(
+                              child: AppFeedbackPanel(
                                 icon: Icons.search_off_rounded,
-                                message:
-                                    'Nenhum fornecedor encontrado para a busca.',
-                                buttonText: 'Limpar busca',
-                                onButtonPressed: () {
+                                title: 'Nenhum fornecedor encontrado para a busca.',
+                                message: '',
+                                actionLabel: 'Limpar busca',
+                                onAction: () {
                                   setState(() {
                                     _searchController.clear();
                                   });
@@ -247,17 +253,23 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: AppFab(
         heroTag: 'fab_suppliers',
         onPressed: () {
           HapticFeedback.lightImpact();
           NavigationUtils.push(context, const AddSupplierScreen());
         },
-        icon: const Icon(Icons.add_rounded),
-        label: const Text("Novo Fornecedor"),
-        shape: RoundedRectangleBorder(borderRadius: AppBorders.borderRadiusL),
-        elevation: 0,
+        label: 'Novo fornecedor',
       ),
+    );
+
+    return PopScope(
+      canPop: !(isActive && _isSearching),
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !isActive) return;
+        _closeSearch();
+      },
+      child: scaffold,
     );
   }
 }

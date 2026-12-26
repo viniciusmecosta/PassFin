@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:passfin/core/design_system/widgets/app_text_field.dart';
@@ -88,7 +88,7 @@ void main() {
 
     final nameField = find.widgetWithText(
       AppTextField,
-      'Nome do Fornecedor / Loja *',
+      'Nome do fornecedor / loja *',
     );
     expect(nameField, findsOneWidget);
     await tester.enterText(nameField, 'Distribuidora Silva');
@@ -102,7 +102,7 @@ void main() {
     popScope.onPopInvokedWithResult!(false, null);
     await tester.pumpAndSettle();
     expect(find.text('Descartar alterações?'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
+    await tester.tap(find.text('Continuar editando'));
     await tester.pumpAndSettle();
     expect(find.byType(AddSupplierScreen), findsOneWidget);
   });
@@ -207,10 +207,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final name = tester.getTopLeft(
-      find.widgetWithText(AppTextField, 'Nome do Fornecedor / Loja *'),
+      find.widgetWithText(AppTextField, 'Nome do fornecedor / loja *'),
     );
     final representative = tester.getTopLeft(
-      find.widgetWithText(AppTextField, 'Nome do Representante'),
+      find.widgetWithText(AppTextField, 'Nome do representante'),
     );
     expect(name.dy, representative.dy);
     expect(representative.dx, greaterThan(name.dx));

@@ -35,7 +35,7 @@ class SavingsGoal {
 
     final target = data['targetMinor'];
     final saved = data['savedMinor'];
-    if (target is! int || target <= 0 || saved is! int || saved < 0) {
+    if (target is! int || target <= 0 || saved is! int) {
       throw const FormatException('Valores inválidos na meta.');
     }
     final name = data['name'];

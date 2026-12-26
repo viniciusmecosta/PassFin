@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:passfin/app/config/app_theme.dart';
 import 'package:passfin/core/design_system/colors/app_contrast.dart';
@@ -119,6 +119,48 @@ void main() {
         }
       },
     );
+
+    test('token pairs meet text and outline contrast in both themes', () {
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        final s = theme.colorScheme;
+        final c = theme.extension<AppSemanticColors>()!;
+        final text = <String, (Color, Color)>{
+          'primary': (s.onPrimary, s.primary),
+          'secondary': (s.onSecondary, s.secondary),
+          'tertiary': (s.onTertiary, s.tertiary),
+          'error': (s.onError, s.error),
+          'error on surface': (s.error, s.surface),
+          'error on background': (s.error, theme.scaffoldBackgroundColor),
+          'errorContainer': (s.onErrorContainer, s.errorContainer),
+          'onSurfaceVariant': (s.onSurfaceVariant, s.surface),
+          'success': (c.onSuccess, c.success),
+          'success on surface': (c.success, s.surface),
+          'successContainer': (c.onSuccessContainer, c.successContainer),
+          'warning': (c.onWarning, c.warning),
+          'warningContainer': (c.onWarningContainer, c.warningContainer),
+          'info': (c.onInfo, c.info),
+          'infoContainer': (c.onInfoContainer, c.infoContainer),
+        };
+        for (final MapEntry(key: name, value: (fg, bg)) in text.entries) {
+          expect(
+            AppContrast.ratio(fg, bg),
+            greaterThanOrEqualTo(4.5),
+            reason: '${theme.brightness} $name',
+          );
+        }
+        for (final surface in [s.surface, theme.scaffoldBackgroundColor]) {
+          expect(
+            AppContrast.ratio(Color.alphaBlend(s.outline, surface), surface),
+            greaterThanOrEqualTo(3),
+            reason: '${theme.brightness} outline',
+          );
+        }
+        final border =
+            theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder;
+        expect(border.borderSide.color, s.outline);
+        expect(theme.dividerTheme.color!.a, lessThan(0.2));
+      }
+    });
 
     test('exposes AppSemanticColors via ThemeExtension', () {
       final lightTheme = AppTheme.lightTheme;

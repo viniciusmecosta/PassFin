@@ -1,6 +1,6 @@
-import 'package:passfin/core/design_system/widgets/app_card.dart';
+import 'package:passfin/core/design_system/widgets/app_icon_badge.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
@@ -52,7 +52,7 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
       if (mounted) {
         SnackbarService.showSuccess(
           context,
-          'Enviamos um link de verificação para seu email.',
+          'Enviamos um link de verificação para seu e-mail.',
         );
       }
     } catch (_) {
@@ -78,7 +78,7 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
         if (result.isSuccess) {
           SnackbarService.showSuccess(
             context,
-            'Confira seu email para redefinir a senha.',
+            'Confira seu e-mail para redefinir a senha.',
           );
         } else {
           SnackbarService.showError(
@@ -95,7 +95,9 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(authViewModelProvider).currentUser;
+    final profile = ref.watch(
+      authViewModelProvider.select((v) => v.currentUser),
+    );
     if (profile == null) {
       return AppPageScaffold(
         appBar: AppBar(title: const Text('Conta e recuperação')),
@@ -113,11 +115,10 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
     final hasPassword = providers.contains('password');
     final hasGoogle = providers.contains('google.com');
     final method = hasPassword && hasGoogle
-        ? 'Email e Google'
+        ? 'E-mail e Google'
         : hasGoogle
         ? 'Google'
-        : 'Email e senha';
-    final theme = Theme.of(context);
+        : 'E-mail e senha';
 
     return AppPageScaffold(
       appBar: AppBar(title: const Text('Conta e recuperação')),
@@ -126,36 +127,37 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            AppCard(
-              padding: EdgeInsets.zero,
+            Material(
+              type: MaterialType.transparency,
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.alternate_email),
-                    title: const Text('Email da conta'),
+                    leading: const AppIconBadge(
+                      Icons.alternate_email,
+                      size: 40,
+                    ),
+                    title: const Text('E-mail da conta'),
                     subtitle: Text(email),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.login_outlined),
+                    leading: const AppIconBadge(Icons.login_outlined, size: 40),
                     title: const Text('Forma de acesso'),
                     subtitle: Text(method),
                   ),
                   if (account != null && email.isNotEmpty) ...[
                     const Divider(height: 1),
                     ListTile(
-                      leading: Icon(
+                      leading: AppIconBadge(
                         account.emailVerified
                             ? Icons.verified_outlined
                             : Icons.mark_email_unread_outlined,
-                        color: account.emailVerified
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurfaceVariant,
+                        size: 40,
                       ),
                       title: Text(
                         account.emailVerified
-                            ? 'Email verificado'
-                            : 'Email ainda não verificado',
+                            ? 'E-mail verificado'
+                            : 'E-mail ainda não verificado',
                       ),
                       trailing: IconButton(
                         tooltip: 'Atualizar verificação',
@@ -179,7 +181,7 @@ class _AccountCenterScreenState extends ConsumerState<AccountCenterScreen> {
               OutlinedButton.icon(
                 onPressed: _busy ? null : () => _sendPasswordReset(email),
                 icon: const Icon(Icons.password_outlined),
-                label: const Text('Redefinir senha por email'),
+                label: const Text('Redefinir senha por e-mail'),
               ),
             ],
             const SizedBox(height: AppSpacing.sm),

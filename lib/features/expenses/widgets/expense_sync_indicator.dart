@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/features/expenses/viewmodel/expense_viewmodel.dart';
 
@@ -82,6 +83,12 @@ class _ExpenseSyncIndicatorState extends State<ExpenseSyncIndicator> {
       ExpenseSyncStatus.loading => throw StateError('Estado não visível.'),
     };
 
+    final foreground = AppContrast.accentOnSurface(
+      color,
+      theme.colorScheme.surface,
+      isDark: theme.brightness == Brightness.dark,
+    );
+
     return Align(
       alignment: Alignment.centerRight,
       child: Padding(
@@ -108,12 +115,12 @@ class _ExpenseSyncIndicatorState extends State<ExpenseSyncIndicator> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(icon, color: color, size: 15),
+                          Icon(icon, color: foreground, size: 15),
                           const SizedBox(width: AppSpacing.xxs),
                           Text(
                             label,
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: color,
+                              color: foreground,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -127,12 +134,15 @@ class _ExpenseSyncIndicatorState extends State<ExpenseSyncIndicator> {
                 IconButton(
                   tooltip: 'Tentar sincronizar novamente',
                   onPressed: widget.onRetry,
-                  visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints(
-                    minWidth: 40,
-                    minHeight: 40,
+                    minWidth: 48,
+                    minHeight: 48,
                   ),
-                  icon: Icon(Icons.refresh_rounded, color: color, size: 18),
+                  icon: Icon(
+                    Icons.refresh_rounded,
+                    color: foreground,
+                    size: 18,
+                  ),
                 ),
             ],
           ),

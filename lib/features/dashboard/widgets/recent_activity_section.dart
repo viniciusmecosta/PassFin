@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/app_animations.dart';
@@ -18,29 +18,38 @@ class RecentActivitySection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final viewModel = ref.watch(dashboardViewModelProvider);
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    ref.watch(
+      dashboardViewModelProvider.select(
+        (v) => (v.isLoading, v.allExpenses, v.refreshCount),
+      ),
+    );
+    final viewModel = ref.read(dashboardViewModelProvider);
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
     final recentExpenses = viewModel.getRecentExpenses(enableIncomes);
 
-    if (viewModel.isLoading) {
+    if (viewModel.isLoading && recentExpenses.isEmpty) {
       return const SizedBox.shrink();
     }
 
     return Column(
       children: [
-        _buildSectionHeader(context, ref, 'Atividades Recentes'),
-        const SizedBox(height: AppSpacing.md),
+        _buildSectionHeader(context, ref, 'Atividades recentes'),
+        const SizedBox(height: AppSpacing.xs),
         if (recentExpenses.isEmpty)
           _buildEmptyState(context, ref, viewModel, enableIncomes)
         else
           ListView.builder(
             shrinkWrap: true,
+            padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: recentExpenses.length > 5 ? 5 : recentExpenses.length,
             itemBuilder: (context, index) {
               return AppAnimations.listFadeIn(
-                ActivityTile(expense: recentExpenses[index], index: index),
+                ActivityTile(expense: recentExpenses[index]),
                 index: index,
 
                 context: context,
@@ -102,7 +111,7 @@ class RecentActivitySection extends ConsumerWidget {
           Text(
             isCompletelyEmpty
                 ? 'Nenhuma transação registrada'
-                : 'Sem lançamentos neste mês',
+                : 'Nenhum lançamento até hoje',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),

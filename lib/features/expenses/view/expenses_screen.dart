@@ -1,17 +1,22 @@
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
+import 'package:passfin/core/design_system/colors/app_contrast.dart';
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart' hide DateUtils;
+import 'package:material_ui/material_ui.dart' hide DateUtils;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:passfin/app/navigation/app_destination.dart';
 import 'package:passfin/app/utils/app_animations.dart';
+import 'package:passfin/app/viewmodel/navigation_viewmodel.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/app/widgets/balance_card.dart';
 import 'package:passfin/app/widgets/empty_state_widget.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/borders/app_borders.dart';
-import 'package:passfin/core/design_system/colors/app_contrast.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
+import 'package:passfin/core/design_system/widgets/app_search_field.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/category/viewmodel/category_viewmodel.dart';
 import 'package:passfin/features/expenses/view/add_expense_screen.dart';
@@ -75,18 +80,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     }
   }
 
+  void _closeSearch() {
+    setState(() {
+      _isSearching = false;
+      _searchController.clear();
+    });
+    ref.read(expenseViewModelProvider).setSearchQuery('');
+  }
+
   void _showCategoryFilter() {
-    showModalBottomSheet(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppBorders.borderRadiusVerticalXL,
-      ),
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (context) {
-        return const CategoryFilterModal();
-      },
-      sheetAnimationStyle: AppAnimations.routeStyle(context),
+      builder: (context) => const CategoryFilterModal(),
     );
   }
 
@@ -206,20 +211,26 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final filledPrimary = AppContrast.primaryWithWhiteText(
-      theme.colorScheme.primary,
-    );
     final expenseViewModel = ref.watch(expenseViewModelProvider);
     final categoryViewModel = ref.watch(categoryViewModelProvider);
 
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(expenseViewModelProvider).setEnableIncomes(enableIncomes);
     });
 
     final bool isLoading =
-        (expenseViewModel.isLoading || categoryViewModel.isLoading);
+        (expenseViewModel.isLoading || categoryViewModel.isInitialLoading);
+    final loadFailed =
+        expenseViewModel.syncStatus == ExpenseSyncStatus.failed &&
+        expenseViewModel.allExpenses.isEmpty;
+    final summaryUnavailable =
+        loadFailed ||
+        (expenseViewModel.isLoading && expenseViewModel.allExpenses.isEmpty);
     final currencyFormatter = NumberFormat.currency(
       locale: 'pt_BR',
       symbol: 'R\$',
@@ -259,122 +270,136 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     expenseViewModel.setSearchAllPeriods(isAll);
                   },
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: ExpenseSyncIndicator(
-                    status: expenseViewModel.syncStatus,
-                    onRetry: () {
-                      final userId = authViewModel.currentUser?.id;
-                      if (userId != null) {
-                        expenseViewModel.retryListenToExpenses(userId);
-                      }
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: TweenAnimationBuilder<double>(
-                    key: ValueKey(
-                      'summary_${expenseViewModel.selectedMonth}_${expenseViewModel.searchAllPeriods}_$_summaryRefresh',
+                if (!loadFailed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
                     ),
-                    tween: Tween<double>(
-                      begin: 0,
-                      end: enableIncomes
-                          ? expenseViewModel.currentMonthBalance
-                          : expenseViewModel.currentMonthTotal,
+                    child: ExpenseSyncIndicator(
+                      status: expenseViewModel.syncStatus,
+                      onRetry: () {
+                        final userId = ref
+                            .read(authViewModelProvider)
+                            .currentUser
+                            ?.id;
+                        if (userId != null) {
+                          expenseViewModel.retryListenToExpenses(userId);
+                        }
+                      },
                     ),
-                    duration: AppAnimations.durationFor(
-                      context,
-                      AppAnimations.durationSlow,
+                  ),
+                if (!summaryUnavailable)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
                     ),
-                    curve: AppAnimations.curve,
-                    builder: (context, value, child) {
-                      final primaryHue = HSLColor.fromColor(
-                        theme.colorScheme.primary,
-                      ).hue;
-                      final isGreenish = primaryHue >= 70 && primaryHue <= 160;
-                      final isReddish = primaryHue >= 330 || primaryHue <= 20;
-                      final incomeIconColor = isGreenish
-                          ? Colors.white
-                          : AppContrast.accentOnSurface(
-                              Colors.greenAccent[400]!,
-                              filledPrimary,
-                              isDark: true,
-                            );
-                      final expenseIconColor = isReddish
-                          ? Colors.white
-                          : AppContrast.accentOnSurface(
-                              theme.colorScheme.error,
-                              filledPrimary,
-                              isDark: true,
-                            );
-
-                      return BalanceCard(
-                        title: isFiltered
-                            ? (enableIncomes
-                                  ? 'Saldo filtrado'
-                                  : 'Total filtrado')
-                            : (enableIncomes ? 'Saldo do mês' : 'Total do mês'),
-                        period: expenseViewModel.searchAllPeriods
-                            ? 'Todo o período'
-                            : formattedPeriod,
-                        totalValue: value,
-                        backgroundColor: filledPrimary,
-                        foregroundColor: Colors.white,
-                        isCompact: enableIncomes,
-                        subtitle: enableIncomes
-                            ? Padding(
-                                padding: const EdgeInsets.only(
-                                  top: AppSpacing.xs,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.arrow_circle_up_rounded,
-                                      color: incomeIconColor,
-                                      size: 18,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      currencyFormatter.format(
-                                        expenseViewModel
-                                            .currentMonthIncomeTotal,
-                                      ),
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey(
+                        'summary_${expenseViewModel.selectedMonth}_${expenseViewModel.searchAllPeriods}_$_summaryRefresh',
+                      ),
+                      tween: Tween<double>(
+                        begin: 0,
+                        end: enableIncomes
+                            ? expenseViewModel.currentMonthBalance
+                            : expenseViewModel.currentMonthTotal,
+                      ),
+                      duration: AppAnimations.durationFor(
+                        context,
+                        AppAnimations.durationSlow,
+                      ),
+                      curve: AppAnimations.curve,
+                      builder: (context, value, child) {
+                        return BalanceCard(
+                          title: isFiltered
+                              ? (enableIncomes
+                                    ? 'Saldo filtrado'
+                                    : 'Total filtrado')
+                              : (enableIncomes
+                                    ? 'Saldo do mês'
+                                    : 'Total do mês'),
+                          period: expenseViewModel.searchAllPeriods
+                              ? 'Todo o período'
+                              : formattedPeriod,
+                          totalValue: value,
+                          backgroundColor: AppContrast.primaryWithWhiteText(
+                            theme.colorScheme.primary,
+                            minimumRatio: 7,
+                          ),
+                          foregroundColor: Colors.white,
+                          isCompact: enableIncomes,
+                          subtitle: enableIncomes
+                              ? Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: AppSpacing.xs,
+                                  ),
+                                  child: Wrap(
+                                    spacing: AppSpacing.lg,
+                                    runSpacing: AppSpacing.xs,
+                                    children: [
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.arrow_circle_up_rounded,
                                             color: Colors.white,
-                                            fontWeight: FontWeight.w600,
+                                            size: 18,
                                           ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.lg),
-                                    Icon(
-                                      Icons.arrow_circle_down_rounded,
-                                      color: expenseIconColor,
-                                      size: 18,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      currencyFormatter.format(
-                                        expenseViewModel.currentMonthTotal,
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                'Receitas: ${currencyFormatter.format(expenseViewModel.currentMonthIncomeTotal)}',
+                                                style: theme
+                                                    .textTheme
+                                                    .bodyMedium
+                                                    ?.copyWith(
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.arrow_circle_down_rounded,
                                             color: Colors.white,
-                                            fontWeight: FontWeight.w600,
+                                            size: 18,
                                           ),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            : null,
-                      );
-                    },
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                'Despesas: ${currencyFormatter.format(expenseViewModel.currentMonthTotal)}',
+                                                style: theme
+                                                    .textTheme
+                                                    .bodyMedium
+                                                    ?.copyWith(
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : null,
+                        );
+                      },
+                    ),
                   ),
-                ),
                 _buildActiveFilterChips(
                   context,
                   expenseViewModel,
@@ -386,8 +411,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             ),
             if (isLoading)
               const ExpensesListSkeleton()
-            else if ((expenseViewModel.loadErrorMessage != null ||
-                    categoryViewModel.errorMessage != null) &&
+            else if ((loadFailed || categoryViewModel.errorMessage != null) &&
                 expenseViewModel.allExpenses.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -452,17 +476,20 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       ),
     );
 
+    final isActive = ref.watch(
+      navigationViewModelProvider.select(
+        (v) => v.currentDestination == AppDestination.expenses,
+      ),
+    );
+    ref
+        .read(navigationViewModelProvider)
+        .setTabHandlesBack(AppDestination.expenses, _isSearching);
+
     return PopScope(
-      canPop: !_isSearching,
+      canPop: !(isActive && _isSearching),
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (_isSearching) {
-          setState(() {
-            _isSearching = false;
-            _searchController.clear();
-            expenseViewModel.setSearchQuery('');
-          });
-        }
+        if (didPop || !isActive) return;
+        _closeSearch();
       },
       child: AppPageScaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
@@ -470,13 +497,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           leading: _isSearching
               ? IconButton(
                   icon: const Icon(Icons.arrow_back),
-                  onPressed: () {
-                    setState(() {
-                      _isSearching = false;
-                      _searchController.clear();
-                      expenseViewModel.setSearchQuery('');
-                    });
-                  },
+                  tooltip: 'Fechar busca',
+                  onPressed: _closeSearch,
                 )
               : null,
           title: AnimatedSwitcher(
@@ -487,42 +509,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             transitionBuilder: (child, animation) =>
                 FadeTransition(opacity: animation, child: child),
             child: _isSearching
-                ? Container(
-                    key: const ValueKey('searchBox'),
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurface.withAlpha(
-                        (255 * 0.08).round(),
-                      ),
-                      borderRadius: AppBorders.borderRadiusXXL,
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      autofocus: true,
-                      textAlignVertical: TextAlignVertical.center,
-                      style: theme.textTheme.bodyLarge,
-                      decoration: InputDecoration(
-                        hintText: 'Buscar despesas...',
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear, size: 20),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  expenseViewModel.setSearchQuery('');
-                                },
-                              )
-                            : null,
-                      ),
-                      onChanged: (val) => expenseViewModel.setSearchQuery(val),
-                    ),
+                ? AppSearchField(
+                    controller: _searchController,
+                    hint: 'Buscar despesas...',
+                    onChanged: expenseViewModel.setSearchQuery,
+                    onClear: () {
+                      _searchController.clear();
+                      expenseViewModel.setSearchQuery('');
+                    },
                   )
                 : Text(
                     enableIncomes ? 'Lançamentos' : 'Despesas',
@@ -535,6 +529,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           actions: [
             if (!_isSearching)
               IconButton(
+                tooltip: 'Buscar',
                 icon: Icon(
                   Icons.search_rounded,
                   color: theme.colorScheme.onSurface,
@@ -547,6 +542,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               ),
             if (!_isSearching)
               IconButton(
+                tooltip: expenseViewModel.hasActiveFilters
+                    ? 'Filtrar, filtros ativos'
+                    : 'Filtrar',
                 icon: Badge(
                   isLabelVisible: expenseViewModel.hasActiveFilters,
                   smallSize: 8,
@@ -589,7 +587,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                               children: [
                                 ChoiceChip(
                                   label: Text(
-                                    'Mês Atual',
+                                    'Mês atual',
                                     style: TextStyle(
                                       color: !expenseViewModel.searchAllPeriods
                                           ? theme.colorScheme.onPrimary
@@ -618,7 +616,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 const SizedBox(width: AppSpacing.md),
                                 ChoiceChip(
                                   label: Text(
-                                    'Todo o Período',
+                                    'Todo o período',
                                     style: TextStyle(
                                       color: expenseViewModel.searchAllPeriods
                                           ? theme.colorScheme.onPrimary
@@ -659,20 +657,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           ),
         ),
         body: SafeArea(child: body),
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: AppFab(
           heroTag: 'fab_expenses',
           onPressed: () {
             HapticFeedback.lightImpact();
             NavigationUtils.push(context, const AddExpenseScreen());
           },
-          icon: const Icon(Icons.add_rounded),
-          label: Text(enableIncomes ? "Novo Lançamento" : "Nova Despesa"),
-          shape: RoundedRectangleBorder(
-            borderRadius: AppBorders.borderRadiusXXL,
-          ),
-          backgroundColor: filledPrimary,
-          foregroundColor: Colors.white,
-          elevation: 0,
+          label: enableIncomes ? "Novo lançamento" : "Nova despesa",
         ),
       ),
     );

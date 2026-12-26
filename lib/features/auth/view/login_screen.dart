@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
@@ -39,10 +39,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _inlineError = null;
     });
 
+    if (explicitPassword != null) _passwordController.text = explicitPassword;
     if (!_formKey.currentState!.validate()) return;
     final authViewModel = ref.read(authViewModelProvider);
     final email = _emailController.text.trim();
-    final password = explicitPassword ?? _passwordController.text;
+    final password = _passwordController.text;
 
     final success = await authViewModel.loginUser(
       email: email,
@@ -58,6 +59,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               'Falha no login. Sua senha possui espaços no início ou fim. Deseja tentar sem eles?',
             ),
             duration: const Duration(seconds: 8),
+            persist: false,
             action: SnackBarAction(
               label: 'Tentar sem espaços',
               onPressed: () {
@@ -73,7 +75,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               'Erro ao fazer login. Verifique suas credenciais.';
         });
       }
-      _passwordController.clear();
     }
   }
 
@@ -93,9 +94,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(authViewModelProvider);
-    final isLoggingIn = viewModel.isOperating(AuthOperation.emailLogin);
-    final isGoogleLoggingIn = viewModel.isOperating(AuthOperation.googleLogin);
+    final operation = ref.watch(
+      authViewModelProvider.select((v) => v.currentOperation),
+    );
+    final isLoggingIn = operation == AuthOperation.emailLogin;
+    final isGoogleLoggingIn = operation == AuthOperation.googleLogin;
 
     return AuthPageLayout(
       title: 'Entre na sua conta',
@@ -128,7 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const SizedBox(height: AppSpacing.lg),
           _GoogleSignInButton(
             isLoading: isGoogleLoggingIn,
-            onPressed: viewModel.isLoading ? null : _submitGoogle,
+            onPressed: operation != AuthOperation.none ? null : _submitGoogle,
           ),
           const SizedBox(height: AppSpacing.xl),
           Wrap(
@@ -149,8 +152,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xs,
                   ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
                   'Criar conta',
@@ -185,7 +186,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   _passwordFocusNode.requestFocus();
                 },
                 validator: (value) => (value == null || !value.contains('@'))
-                    ? 'Insira um email válido'
+                    ? 'Insira um e-mail válido'
                     : null,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -237,8 +238,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       horizontal: AppSpacing.xs,
                       vertical: AppSpacing.sm,
                     ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: Text(
                     'Esqueceu sua senha?',
@@ -270,9 +269,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           _inlineError!,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onErrorContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onErrorContainer,
                               ),
                         ),
                       ),
@@ -285,7 +284,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 label: isLoggingIn ? 'Entrando...' : 'Entrar',
                 isFullWidth: true,
                 isLoading: isLoggingIn,
-                onPressed: viewModel.isLoading ? null : _submit,
+                onPressed: operation != AuthOperation.none ? null : _submit,
               ),
             ],
           ),

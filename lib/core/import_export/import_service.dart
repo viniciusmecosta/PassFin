@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:isolate';
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/core/models/credential_model.dart';
@@ -7,11 +8,13 @@ import 'package:passfin/core/models/expense_category_model.dart';
 import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/models/recurring_expense_model.dart';
 import 'package:passfin/core/operations/operation_result.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/services/encryption_service.dart';
 import 'package:passfin/core/security/vault_session.dart';
 import 'package:passfin/features/credentials/repository/credential_repository.dart';
 import 'package:passfin/features/expenses/repository/expense_repository.dart';
 import 'package:passfin/features/expenses/repository/recurring_expense_repository.dart';
+
 import 'csv_import_parser.dart';
 import 'import_validation.dart';
 
@@ -326,10 +329,13 @@ class ImportService {
             toAdd.add(exp.copyWith(id: docId));
             createdIds.add(docId);
           }
-          await expenseRepository.addExpensesBatch(userId, toAdd);
+          await confirmOrQueue(
+            expenseRepository.addExpensesBatch(userId, toAdd),
+          );
           break;
 
         case CsvImportType.credentials:
+          final writes = <Future<void>>[];
           for (final line in eligibleLines) {
             final cred = line.parsedItem as Credential;
             final docId =
@@ -343,22 +349,27 @@ class ImportService {
               id: docId,
               encryptedPassword: encryptedPassword,
             );
-            await credentialRepository.addCredential(userId, readyCred);
+            writes.add(credentialRepository.addCredential(userId, readyCred));
             createdIds.add(docId);
           }
+          await confirmOrQueue(Future.wait(writes));
           break;
 
         case CsvImportType.recurringExpenses:
+          final writes = <Future<void>>[];
           for (final line in eligibleLines) {
             final rule = line.parsedItem as RecurringExpense;
             final docId =
                 rule.id ?? 'rec_imp_${fileHashPrefix}_${line.lineNumber}';
-            await recurringRepository.addRecurringExpense(
-              userId,
-              rule.copyWith(id: docId),
+            writes.add(
+              recurringRepository.addRecurringExpense(
+                userId,
+                rule.copyWith(id: docId),
+              ),
             );
             createdIds.add(docId);
           }
+          await confirmOrQueue(Future.wait(writes));
           break;
 
         default:
@@ -380,8 +391,7 @@ class ImportService {
       );
     } catch (e) {
       return OperationResult.failed(
-        safeError:
-            'Não foi possível concluir a importação. Verifique os dados e tente novamente.',
+        safeError: 'Não foi possível concluir a importação. Verifique os dados e tente novamente.',
       );
     }
   }
@@ -392,15 +402,17 @@ class ImportService {
     required CsvImportType type,
   }) async {
     try {
-      for (final id in report.createdIds) {
-        if (type == CsvImportType.expenses) {
-          await expenseRepository.deleteExpense(userId, id);
-        } else if (type == CsvImportType.credentials) {
-          await credentialRepository.deleteCredential(userId, id);
-        } else if (type == CsvImportType.recurringExpenses) {
-          await recurringRepository.deleteRecurringExpense(userId, id);
-        }
-      }
+      await confirmOrQueue(
+        Future.wait([
+          for (final id in report.createdIds)
+            if (type == CsvImportType.expenses)
+              expenseRepository.deleteExpense(userId, id)
+            else if (type == CsvImportType.credentials)
+              credentialRepository.deleteCredential(userId, id)
+            else if (type == CsvImportType.recurringExpenses)
+              recurringRepository.deleteRecurringExpense(userId, id),
+        ]),
+      );
       return OperationResult.completed(count: report.createdIds.length);
     } catch (e) {
       return OperationResult.failed(

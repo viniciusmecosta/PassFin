@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_loading_shimmer.dart';
 
@@ -33,12 +32,12 @@ class AppSkeletonTile extends StatelessWidget {
       ),
     );
     final placeholder = Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppBorders.borderRadiusL,
-        border: Border.all(color: colors.outlineVariant),
+        border: Border(bottom: BorderSide(color: colors.outlineVariant)),
       ),
       child: Row(
         children: [

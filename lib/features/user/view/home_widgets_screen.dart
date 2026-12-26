@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
 import 'package:passfin/core/models/home_widget_kind.dart';
 
@@ -84,7 +83,8 @@ class _HomeWidgetsScreenState extends State<HomeWidgetsScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
           for (final kind in HomeWidgetKind.values) ...[
-            AppCard(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -130,7 +130,7 @@ class _HomeWidgetsScreenState extends State<HomeWidgetsScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const Divider(),
           ],
         ],
       ),

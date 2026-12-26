@@ -1,5 +1,4 @@
-import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:passfin/app/view/main_screen.dart';
 import 'package:passfin/core/services/app_lock_service.dart';
@@ -7,7 +6,7 @@ import 'package:passfin/features/auth/view/login_screen.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/app/view/startup_screen.dart';
 
-enum AuthStatus { pending, success, failed }
+enum AuthStatus { pending, success }
 
 class AuthGate extends ConsumerStatefulWidget {
   const AuthGate({super.key});
@@ -22,7 +21,9 @@ class _AuthGateState extends ConsumerState<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    final authViewModel = ref.watch(authViewModelProvider);
+    final (userId, isInitialized) = ref.watch(
+      authViewModelProvider.select((v) => (v.currentUser?.id, v.isInitialized)),
+    );
     final appLockService = ref.watch(appLockServiceProvider);
 
     if (appLockService.justUnlocked) {
@@ -38,7 +39,7 @@ class _AuthGateState extends ConsumerState<AuthGate> {
       });
     }
 
-    if (authViewModel.currentUser != null &&
+    if (userId != null &&
         !_isAuthenticating &&
         !appLockService.isLocked &&
         !appLockService.justUnlocked &&
@@ -46,7 +47,7 @@ class _AuthGateState extends ConsumerState<AuthGate> {
       _authenticateOrBypass();
     }
 
-    if (authViewModel.currentUser == null && _status != AuthStatus.pending) {
+    if (userId == null && _status != AuthStatus.pending) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           setState(() {
@@ -60,21 +61,17 @@ class _AuthGateState extends ConsumerState<AuthGate> {
       return const StartupScreen();
     }
 
-    if (!authViewModel.isInitialized) {
+    if (!isInitialized) {
       return const StartupScreen();
     }
 
-    if (authViewModel.currentUser == null) {
+    if (userId == null) {
       return const LoginScreen(key: ValueKey('loginScreen'));
     }
 
     switch (_status) {
       case AuthStatus.success:
-        return MainScreen(key: ValueKey(authViewModel.currentUser!.id));
-      case AuthStatus.failed:
-        return const AppPageScaffold(
-          body: Center(child: Text("Falha na autenticação")),
-        );
+        return MainScreen(key: ValueKey(userId));
       case AuthStatus.pending:
         return const StartupScreen();
     }

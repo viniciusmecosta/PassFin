@@ -1,19 +1,21 @@
-import 'package:passfin/core/design_system/widgets/app_date_picker.dart';
-import 'package:passfin/app/utils/app_animations.dart';
+import 'package:passfin/core/design_system/widgets/app_fab.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:passfin/core/design_system/widgets/app_confirm_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
+import 'package:passfin/core/design_system/widgets/app_list_row.dart';
+import 'package:passfin/core/design_system/widgets/app_skeleton_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/widgets/responsive_center.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
-import 'package:passfin/core/design_system/widgets/app_card.dart';
 import 'package:passfin/core/design_system/widgets/app_feedback_panel.dart';
 import 'package:passfin/core/money/money.dart';
-import 'package:passfin/core/money/money_parser.dart';
 import 'package:passfin/core/services/snackbar_service.dart';
 import 'package:passfin/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:passfin/features/goals/model/savings_goal.dart';
 import 'package:passfin/features/goals/repository/savings_goal_repository.dart';
+import 'package:passfin/features/goals/widgets/goal_dialogs.dart';
 
 class SavingsGoalsScreen extends ConsumerStatefulWidget {
   const SavingsGoalsScreen({super.key});
@@ -47,33 +49,28 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
   Future<void> _deleteGoal(String userId, SavingsGoal goal) async {
     if (_deletingGoalIds.contains(goal.id)) return;
     if (!goal.isDeleting) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Excluir meta e histórico?'),
-          content: Text(
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: 'Excluir meta e histórico?',
+        message:
             'A meta ${goal.name} e todas as suas movimentações serão apagadas permanentemente. Esta ação não cria receita nem despesa.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Excluir tudo'),
-            ),
-          ],
-        ),
-        animationStyle: AppAnimations.routeStyle(context),
+        confirmLabel: 'Excluir tudo',
+        destructive: true,
       );
-      if (confirmed != true || !mounted) return;
+      if (!confirmed || !mounted) return;
     }
     setState(() => _deletingGoalIds.add(goal.id));
     try {
-      await ref.read(savingsGoalRepositoryProvider).deleteGoal(userId, goal.id);
+      final completed = await ref
+          .read(savingsGoalRepositoryProvider)
+          .deleteGoal(userId, goal.id);
       if (mounted) {
-        SnackbarService.showSuccess(context, 'Meta e histórico excluídos.');
+        SnackbarService.showSuccess(
+          context,
+          completed
+              ? 'Meta e histórico excluídos.'
+              : 'A exclusão termina quando houver conexão.',
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -88,142 +85,13 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
   }
 
   Future<void> _editGoal(String userId, [SavingsGoal? goal]) async {
-    final nameController = TextEditingController(text: goal?.name ?? '');
-    final targetController = TextEditingController(
-      text: goal == null
-          ? ''
-          : Money.fromCents(goal.targetMinor).formatBrl(includeSymbol: false),
+    final saved = await showAppSheet<bool>(
+      context: context,
+      isDismissible: false,
+      builder: (_) => GoalEditDialog(userId: userId, goal: goal),
     );
-    var deadline = goal?.deadline;
-    String? error;
-    final result =
-        await showDialog<({String name, int targetMinor, DateTime? deadline})>(
-          context: context,
-          builder: (dialogContext) => StatefulBuilder(
-            builder: (dialogContext, setDialogState) => AlertDialog(
-              title: Text(goal == null ? 'Nova meta' : 'Editar meta'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Nome da meta',
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextField(
-                      controller: targetController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration(
-                        labelText: 'Valor desejado',
-                        prefixText: 'R\$ ',
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        deadline == null
-                            ? 'Sem prazo'
-                            : 'Prazo: ${DateFormat('dd/MM/yyyy').format(deadline!)}',
-                      ),
-                      trailing: const Icon(Icons.calendar_today_outlined),
-                      onTap: () async {
-                        final selected = await showAppDatePicker(
-                          context: dialogContext,
-                          initialDate: deadline ?? DateTime.now(),
-                          firstDate: DateTime(1900),
-                          lastDate: DateTime(2100),
-                        );
-                        if (selected != null) {
-                          setDialogState(() => deadline = selected);
-                        }
-                      },
-                    ),
-                    if (deadline != null)
-                      TextButton(
-                        onPressed: () => setDialogState(() => deadline = null),
-                        child: const Text('Remover prazo'),
-                      ),
-                    if (error != null)
-                      Text(
-                        error!,
-                        style: TextStyle(
-                          color: Theme.of(dialogContext).colorScheme.error,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    try {
-                      final target = MoneyParser.parse(
-                        targetController.text,
-                      ).amountMinor;
-                      if (nameController.text.trim().isEmpty || target <= 0) {
-                        throw const FormatException();
-                      }
-                      Navigator.of(dialogContext).pop((
-                        name: nameController.text.trim(),
-                        targetMinor: target,
-                        deadline: deadline,
-                      ));
-                    } catch (_) {
-                      setDialogState(
-                        () => error = 'Informe nome e valor maiores que zero.',
-                      );
-                    }
-                  },
-                  child: const Text('Salvar'),
-                ),
-              ],
-            ),
-          ),
-          animationStyle: AppAnimations.routeStyle(context),
-        );
-    nameController.dispose();
-    targetController.dispose();
-    if (result == null || !mounted) return;
-    try {
-      final repository = ref.read(savingsGoalRepositoryProvider);
-      if (goal == null) {
-        await repository.createGoal(
-          userId,
-          name: result.name,
-          targetMinor: result.targetMinor,
-          deadline: result.deadline,
-        );
-      } else {
-        await repository.updateGoal(
-          userId,
-          goal.id,
-          name: result.name,
-          targetMinor: result.targetMinor,
-          deadline: result.deadline,
-        );
-      }
-      if (mounted) {
-        SnackbarService.showSuccess(context, 'Meta salva.');
-      }
-    } catch (_) {
-      if (mounted) {
-        SnackbarService.showError(
-          context,
-          'Não foi possível salvar a meta. Tente novamente.',
-        );
-      }
+    if (saved == true && mounted) {
+      SnackbarService.showSuccess(context, 'Meta salva.');
     }
   }
 
@@ -232,152 +100,85 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
     SavingsGoal goal,
     bool withdrawal,
   ) async {
-    final controller = TextEditingController();
-    String? error;
-    final amount = await showDialog<int>(
+    final saved = await showAppSheet<bool>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(withdrawal ? 'Retirar da meta' : 'Adicionar à meta'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: controller,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Valor',
-                  prefixText: 'R\$ ',
-                ),
-              ),
-              if (error != null)
-                Text(
-                  error!,
-                  style: TextStyle(
-                    color: Theme.of(dialogContext).colorScheme.error,
-                  ),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                try {
-                  final value = MoneyParser.parse(controller.text).amountMinor;
-                  if (value <= 0 || (withdrawal && value > goal.savedMinor)) {
-                    throw const FormatException();
-                  }
-                  Navigator.of(dialogContext).pop(withdrawal ? -value : value);
-                } catch (_) {
-                  setDialogState(
-                    () => error = withdrawal
-                        ? 'Informe um valor entre R\$ 0,01 e o saldo da meta.'
-                        : 'Informe um valor maior que zero.',
-                  );
-                }
-              },
-              child: const Text('Confirmar'),
-            ),
-          ],
-        ),
-      ),
-      animationStyle: AppAnimations.routeStyle(context),
+      isDismissible: false,
+      builder: (_) =>
+          GoalMoveDialog(userId: userId, goal: goal, withdrawal: withdrawal),
     );
-    controller.dispose();
-    if (amount == null || !mounted) return;
-    try {
-      await ref
-          .read(savingsGoalRepositoryProvider)
-          .moveAmount(userId, goal.id, amount);
-      if (mounted) {
-        SnackbarService.showSuccess(context, 'Valor da meta atualizado.');
-      }
-    } catch (_) {
-      if (mounted) {
-        SnackbarService.showError(
-          context,
-          'Não foi possível atualizar a meta. Tente novamente.',
-        );
-      }
+    if (saved == true && mounted) {
+      SnackbarService.showSuccess(context, 'Valor da meta atualizado.');
     }
   }
 
   void _showHistory(String userId, SavingsGoal goal) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.55,
-          child: Consumer(
-            builder: (context, ref, _) {
-              final movements = ref.watch(
-                goalMovementsProvider((userId: userId, goalId: goal.id)),
-              );
-              return Column(
-                children: [
-                  Text(
-                    'Histórico de ${goal.name}',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Expanded(
-                    child: movements.when(
-                      loading: () =>
-                          const Center(child: CircularProgressIndicator()),
-                      error: (_, _) => const Center(
-                        child: Text('Não foi possível carregar o histórico.'),
-                      ),
-                      data: (items) => items.isEmpty
-                          ? const Center(
-                              child: Text('Nenhuma movimentação ainda.'),
-                            )
-                          : ListView.builder(
-                              itemCount: items.length,
-                              itemBuilder: (context, index) {
-                                final item = items[index];
-                                return ListTile(
-                                  leading: Icon(
-                                    item.amountMinor > 0
-                                        ? Icons.add_circle_outline
-                                        : Icons.remove_circle_outline,
-                                  ),
-                                  title: Text(
-                                    Money.fromCents(
-                                      item.amountMinor.abs(),
-                                    ).formatBrl(),
-                                  ),
-                                  subtitle: Text(
-                                    DateFormat(
-                                      'dd/MM/yyyy HH:mm',
-                                    ).format(item.createdAt),
-                                  ),
-                                );
-                              },
+      builder: (_) => AppSheet(
+        title: 'Histórico',
+        subtitle: goal.name,
+        padding: EdgeInsets.zero,
+        scrollable: false,
+        child: Consumer(
+          builder: (context, ref, _) {
+            final movements = ref.watch(
+              goalMovementsProvider((userId: userId, goalId: goal.id)),
+            );
+            Widget message(String text) => SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Text(text, textAlign: TextAlign.center),
+            );
+            return movements.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(AppSpacing.lg),
+                child: Center(
+                  heightFactor: 1,
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              error: (_, _) =>
+                  message('Não foi possível carregar o histórico.'),
+              data: (items) => items.isEmpty
+                  ? message(
+                      'Nenhuma movimentação ainda. Os valores adicionados ou retirados aparecem aqui.',
+                    )
+                  : SizedBox(
+                      height: MediaQuery.sizeOf(context).height * 0.55,
+                      child: ListView.builder(
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
                             ),
+                            leading: Icon(
+                              item.amountMinor > 0
+                                  ? Icons.add_circle_outline
+                                  : Icons.remove_circle_outline,
+                            ),
+                            title: Text(
+                              Money.fromCents(item.amountMinor.abs())
+                                  .formatBrl(),
+                            ),
+                            subtitle: Text(
+                              DateFormat('dd/MM/yyyy HH:mm')
+                                  .format(item.createdAt),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
-          ),
+            );
+          },
         ),
       ),
-      sheetAnimationStyle: AppAnimations.routeStyle(context),
     );
   }
 
-  Widget _goalCard(String userId, SavingsGoal goal) {
+  Widget _goalRow(String userId, SavingsGoal goal) {
     final theme = Theme.of(context);
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    return AppListRow(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -508,7 +309,9 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userId = ref.watch(authViewModelProvider).currentUser?.id;
+    final userId = ref.watch(
+      authViewModelProvider.select((v) => v.currentUser?.id),
+    );
     if (userId != null && _recoveredUserId != userId) {
       _recoveredUserId = userId;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -549,7 +352,16 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
       body: userId == null
           ? const Center(child: Text('Entre na sua conta para ver as metas.'))
           : goals!.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => ResponsiveCenter(
+                maxWidth: 960,
+                alignment: Alignment.topCenter,
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  itemCount: 4,
+                  itemBuilder: (context, index) =>
+                      const AppSkeletonTile(avatarSize: 40),
+                ),
+              ),
               error: (_, _) => AppFeedbackPanel(
                 title: 'Não foi possível carregar as metas',
                 message: 'Confira sua conexão e tente novamente.',
@@ -563,7 +375,7 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                           ? Icons.archive_outlined
                           : Icons.flag_outlined,
                       title: _showArchived
-                          ? 'Nenhuma meta arquivada.'
+                          ? 'Nenhuma meta arquivada'
                           : 'Seu próximo objetivo começa aqui',
                       message: _showArchived
                           ? 'As metas arquivadas aparecerão aqui.'
@@ -583,7 +395,6 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                               ),
                               child: Wrap(
                                 spacing: AppSpacing.md,
-                                runSpacing: AppSpacing.md,
                                 children: visible
                                     .map(
                                       (goal) => SizedBox(
@@ -593,7 +404,7 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
                                                   2
                                             : constraints.maxWidth -
                                                   AppSpacing.md * 2,
-                                        child: _goalCard(userId, goal),
+                                        child: _goalRow(userId, goal),
                                       ),
                                     )
                                     .toList(),
@@ -604,11 +415,7 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
             ),
       floatingActionButton: userId == null || _showArchived
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _editGoal(userId),
-              icon: const Icon(Icons.add),
-              label: const Text('Nova meta'),
-            ),
+          : AppFab(onPressed: () => _editGoal(userId), label: 'Nova meta'),
     );
   }
 }

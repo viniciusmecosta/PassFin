@@ -1,8 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:passfin/app/widgets/stored_image.dart';
 import 'package:passfin/core/services/app_lock_service.dart';
 
 class ImagePickerWidget extends ConsumerStatefulWidget {
@@ -61,6 +62,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
       if (pickedFile != null) {
         final imageBytes = await pickedFile.readAsBytes();
         final base64String = base64Encode(imageBytes);
+        if (!mounted) return;
         setState(() {
           _imageBase64 = base64String;
         });
@@ -70,19 +72,6 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
       widget.onError?.call('Não foi possível carregar a imagem selecionada.');
     } finally {
       appLockService.endExternalPick();
-    }
-  }
-
-  ImageProvider? _getImageProvider() {
-    if (_imageBase64 == null || _imageBase64!.isEmpty) return null;
-
-    if (Uri.tryParse(_imageBase64!)?.isAbsolute == true) {
-      return NetworkImage(_imageBase64!);
-    }
-    try {
-      return MemoryImage(base64Decode(_imageBase64!));
-    } catch (e) {
-      return null;
     }
   }
 
@@ -99,17 +88,18 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
         onTap: _pickImage,
         child: CircleAvatar(
           radius: widget.radius,
-          backgroundColor: theme.colorScheme.secondary.withAlpha(
-            (255 * 0.1).round(),
+          backgroundColor: theme.colorScheme.primaryContainer,
+          child: ClipOval(
+            child: StoredImage(
+              source: _imageBase64,
+              size: widget.radius * 2,
+              fallback: Icon(
+                widget.placeholderIcon,
+                size: widget.radius,
+                color: theme.colorScheme.primary,
+              ),
+            ),
           ),
-          backgroundImage: _getImageProvider(),
-          child: _imageBase64 == null || _imageBase64!.isEmpty
-              ? Icon(
-                  widget.placeholderIcon,
-                  size: widget.radius,
-                  color: theme.colorScheme.secondary,
-                )
-              : null,
         ),
       ),
     );
@@ -149,10 +139,10 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
                         color: theme.colorScheme.error,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.close,
                         size: 18,
-                        color: Colors.white,
+                        color: theme.colorScheme.onError,
                       ),
                     ),
                   ),

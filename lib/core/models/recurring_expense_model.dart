@@ -217,9 +217,8 @@ class RecurringExpense {
     bool hasInconsistency = false;
 
     if (storedAmountMinor != null) {
-      final legacyEquivalent = Money.fromNumWithHalfAwayFromZero(
-        rawAmount,
-      ).amountMinor;
+      final legacyEquivalent = Money.fromNumWithHalfAwayFromZero(rawAmount)
+          .amountMinor;
       if (storedAmountMinor == legacyEquivalent) {
         effectiveAmountMinor = storedAmountMinor;
       } else {
@@ -228,9 +227,8 @@ class RecurringExpense {
       }
     } else {
       isApprox = Money.hasMoreThanTwoDecimals(rawAmount);
-      effectiveAmountMinor = Money.fromNumWithHalfAwayFromZero(
-        rawAmount,
-      ).amountMinor;
+      effectiveAmountMinor = Money.fromNumWithHalfAwayFromZero(rawAmount)
+          .amountMinor;
     }
 
     final knownKeys = {
@@ -341,6 +339,7 @@ class RecurringExpense {
     RecurrenceFrequency? frequency,
     DateTime? startDate,
     DateTime? endDate,
+    bool clearEndDate = false,
     int? dayOfWeek,
     int? dayOfMonth,
     int? monthOfYear,
@@ -385,7 +384,7 @@ class RecurringExpense {
       location: location ?? this.location,
       frequency: frequency ?? this.frequency,
       startDate: startDate ?? this.startDate,
-      endDate: endDate ?? this.endDate,
+      endDate: clearEndDate ? null : endDate ?? this.endDate,
       dayOfWeek: dayOfWeek ?? this.dayOfWeek,
       dayOfMonth: dayOfMonth ?? this.dayOfMonth,
       monthOfYear: monthOfYear ?? this.monthOfYear,

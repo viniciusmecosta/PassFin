@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:passfin/core/constants/app_icons.dart';
 import 'package:passfin/features/category/widgets/icon_picker_widget.dart';

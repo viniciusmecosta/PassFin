@@ -1,14 +1,17 @@
+import 'package:passfin/core/design_system/widgets/app_sheet.dart';
 import 'package:passfin/app/utils/navigation_utils.dart';
 import 'package:passfin/core/design_system/widgets/app_page_scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:passfin/core/money/brl_input_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:passfin/app/utils/app_animations.dart';
-import 'package:passfin/core/design_system/borders/app_borders.dart';
 import 'package:passfin/core/design_system/spacing/app_spacing.dart';
 import 'package:passfin/core/design_system/widgets/app_button.dart';
+import 'package:passfin/core/design_system/widgets/app_discard_dialog.dart';
+import 'package:passfin/core/design_system/widgets/app_form_page_body.dart';
+import 'package:passfin/core/services/pending_write.dart';
 import 'package:passfin/core/models/expense_category_model.dart';
 import 'package:passfin/core/models/expense_model.dart';
 import 'package:passfin/core/money/money_parser.dart';
@@ -40,6 +43,7 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
   bool _isSaving = false;
   bool _isDeleting = false;
   late bool _isIncome;
+  late final Object _initialValues;
 
   @override
   void initState() {
@@ -57,7 +61,17 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
         .read(categoryViewModelProvider)
         .getCategoryById(widget.expense.categoryId);
     _isIncome = widget.expense.isIncome ?? false;
+    _initialValues = _values;
   }
+
+  Object get _values => (
+    _amountController.text,
+    _motivationController.text,
+    _locationController.text,
+    _selectedDate,
+    _selectedCategory?.id,
+    _isIncome,
+  );
 
   @override
   void dispose() {
@@ -68,6 +82,7 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
   }
 
   void _saveChanges() async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
     final money = MoneyParser.fromMaskedText(_amountController.text);
@@ -106,11 +121,19 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
     );
 
     try {
-      await ref
-          .read(expenseViewModelProvider)
-          .updateExpense(userId, updatedExpense);
+      final confirmed = await confirmOrQueue(
+        ref
+            .read(expenseViewModelProvider)
+            .updateExpense(userId, updatedExpense),
+      );
 
       if (mounted) {
+        if (!confirmed) {
+          SnackbarService.showInfo(
+            context,
+            'Salvo neste aparelho. Será sincronizado quando houver conexão.',
+          );
+        }
         Navigator.of(context).pop();
       }
     } catch (e) {
@@ -131,33 +154,32 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
     final hasInstallments = widget.expense.installmentGroupId != null;
 
     if (hasInstallments) {
-      showModalBottomSheet(
+      showAppSheet<void>(
         context: context,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppBorders.borderRadiusVerticalL,
-        ),
-        builder: (ctx) => SafeArea(
+        builder: (ctx) => AppSheet(
+          title: 'Opções de exclusão',
+          subtitle: 'Esta despesa faz parte de um parcelamento.',
+          padding: EdgeInsets.zero,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ListTile(
-                title: Text(
-                  'Opções de Exclusão',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text('Esta despesa faz parte de um parcelamento.'),
-              ),
               ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                ),
                 leading: const Icon(Icons.delete),
-                title: const Text('Excluir Apenas Esta Parcela'),
+                title: const Text('Excluir apenas esta parcela'),
                 onTap: () {
                   Navigator.pop(ctx);
                   _executeDelete(deleteGroup: false);
                 },
               ),
               ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                ),
                 leading: const Icon(Icons.delete_sweep),
-                title: const Text('Excluir Todas as Parcelas'),
+                title: const Text('Excluir todas as parcelas'),
                 onTap: () {
                   Navigator.pop(ctx);
                   _executeDelete(deleteGroup: true);
@@ -166,7 +188,6 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
             ],
           ),
         ),
-        sheetAnimationStyle: AppAnimations.routeStyle(context),
       );
     } else {
       _executeDelete(deleteGroup: false);
@@ -211,11 +232,13 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
           Navigator.of(currentContext).pop();
         }
       }
-    } catch (_) {
+    } catch (error) {
       if (currentContext.mounted) {
         SnackbarService.showError(
           currentContext,
-          'Não foi possível concluir a exclusão. Tente novamente.',
+          error is StateError
+              ? error.message
+              : 'Não foi possível concluir a exclusão. Tente novamente.',
         );
       }
     } finally {
@@ -228,26 +251,33 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (widget.expense.installmentGroupId != null) {
+      ref.watch(expenseViewModelProvider.select((v) => v.allExpenses));
+    }
     final related = widget.expense.installmentGroupId != null
         ? ref
-              .watch(expenseViewModelProvider)
+              .read(expenseViewModelProvider)
               .getRelatedInstallments(widget.expense.installmentGroupId!)
         : <Expense>[];
 
-    final authViewModel = ref.watch(authViewModelProvider);
-    final enableIncomes = authViewModel.currentUser?.enableIncomes ?? false;
+    final enableIncomes = ref.watch(
+      authViewModelProvider.select(
+        (v) => v.currentUser?.enableIncomes ?? false,
+      ),
+    );
+    final showIcons = MediaQuery.textScalerOf(context).scale(14) <= 18;
 
-    return AppPageScaffold(
+    final page = AppPageScaffold(
       maxContentWidth: 960,
       appBar: AppBar(
         title: Text(
           _isEditing
-              ? (_isIncome ? 'Editar Receita' : 'Editar Despesa')
+              ? (_isIncome ? 'Editar receita' : 'Editar despesa')
               : (_locationController.text.isNotEmpty
                     ? _locationController.text
                     : (_isIncome
-                          ? 'Detalhes da Receita'
-                          : 'Detalhes da Despesa')),
+                          ? 'Detalhes da receita'
+                          : 'Detalhes da despesa')),
         ),
         actions: [
           if (!_isEditing)
@@ -280,149 +310,148 @@ class _ExpenseDetailScreenState extends ConsumerState<ExpenseDetailScreen> {
             IconButton(
               icon: const Icon(Icons.check),
               tooltip: 'Salvar',
-              onPressed: _saveChanges,
+              onPressed: _isSaving ? null : _saveChanges,
             ),
         ],
       ),
       body: AppAnimations.fadeInFromBottom(
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            children: [
-              if (_isEditing && enableIncomes)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<bool>(
-                      style: SegmentedButton.styleFrom(
-                        selectedBackgroundColor: _isIncome
-                            ? Colors.greenAccent[400]
-                            : Theme.of(context).colorScheme.error,
-                        selectedForegroundColor: Colors.white,
-                      ),
-                      segments: const [
-                        ButtonSegment<bool>(
-                          value: false,
-                          label: Text('Despesa'),
-                          icon: Icon(Icons.arrow_circle_down_rounded),
+        AppFormPageBody(
+          form: ExpenseForm(
+            formKey: _formKey,
+            amountController: _amountController,
+            motivationController: _motivationController,
+            locationController: _locationController,
+            selectedDate: _selectedDate,
+            selectedCategory: _selectedCategory,
+            onDateChanged: (date) {
+              setState(() {
+                _selectedDate = date;
+              });
+            },
+            onCategoryChanged: (category) {
+              setState(() {
+                _selectedCategory = category;
+              });
+            },
+            isEditing: _isEditing,
+            isIncome: _isIncome,
+            isSingleInstallmentEdit:
+                widget.expense.installmentGroupId != null ||
+                widget.expense.currentInstallment != null,
+            bottomWidgets: related.isEmpty
+                ? null
+                : [
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      'Parcelas relacionadas',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    ...related.map((e) {
+                      final isCurrent = e.id == widget.expense.id;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(24),
+                          onTap: isCurrent || _isEditing
+                              ? null
+                              : () =>
+                                    NavigationUtils.pushReplacement<void, void>(
+                                      context,
+                                      ExpenseDetailScreen(expense: e),
+                                    ),
+                          child: Card(
+                            margin: EdgeInsets.zero,
+                            elevation: isCurrent ? 2 : 0,
+                            shape: RoundedRectangleBorder(
+                              side: BorderSide(
+                                color: isCurrent
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context).dividerColor,
+                                width: isCurrent ? 2 : 1,
+                              ),
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: ListTile(
+                              title: Text(
+                                e.motivation ??
+                                    'Parcela ${e.currentInstallment}/${e.totalInstallments}',
+                              ),
+                              subtitle: Text(
+                                DateFormat('dd/MM/yyyy').format(e.date),
+                              ),
+                              trailing: Text(e.money.formatBrl()),
+                            ),
+                          ),
                         ),
-                        ButtonSegment<bool>(
+                      );
+                    }),
+                  ],
+            header: !(_isEditing && enableIncomes)
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                    child: SegmentedButton<bool>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(
+                          value: false,
+                          icon: showIcons
+                              ? const Icon(Icons.arrow_circle_down_rounded)
+                              : null,
+                          label: const Text('Despesa'),
+                        ),
+                        ButtonSegment(
                           value: true,
-                          label: Text('Receita'),
-                          icon: Icon(Icons.monetization_on_rounded),
+                          icon: showIcons
+                              ? const Icon(Icons.arrow_circle_up_rounded)
+                              : null,
+                          label: const Text('Receita'),
                         ),
                       ],
                       selected: {_isIncome},
-                      onSelectionChanged: (Set<bool> newSelection) {
+                      onSelectionChanged: (selection) {
                         setState(() {
-                          _isIncome = newSelection.first;
-                          if (_isIncome) {
-                            _selectedCategory = null;
-                          }
+                          _isIncome = selection.single;
+                          if (_isIncome) _selectedCategory = null;
                         });
                       },
                     ),
                   ),
-                ),
-              Expanded(
-                child: ExpenseForm(
-                  formKey: _formKey,
-                  amountController: _amountController,
-                  motivationController: _motivationController,
-                  locationController: _locationController,
-                  selectedDate: _selectedDate,
-                  selectedCategory: _selectedCategory,
-                  onDateChanged: (date) {
-                    setState(() {
-                      _selectedDate = date;
-                    });
-                  },
-                  onCategoryChanged: (category) {
-                    setState(() {
-                      _selectedCategory = category;
-                    });
-                  },
-                  isEditing: _isEditing,
-                  isIncome: _isIncome,
-                  isSingleInstallmentEdit:
-                      widget.expense.installmentGroupId != null ||
-                      widget.expense.currentInstallment != null,
-                  bottomWidgets: related.isEmpty
-                      ? null
-                      : [
-                          const SizedBox(height: AppSpacing.lg),
-                          Text(
-                            'Parcelas Relacionadas',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          ...related.map((e) {
-                            final isCurrent = e.id == widget.expense.id;
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.sm,
-                              ),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(24),
-                                onTap: () {
-                                  if (!isCurrent) {
-                                    NavigationUtils.pushReplacement<void, void>(
-                                      context,
-                                      ExpenseDetailScreen(expense: e),
-                                    );
-                                  }
-                                },
-                                child: Card(
-                                  margin: EdgeInsets.zero,
-                                  elevation: isCurrent ? 2 : 0,
-                                  shape: RoundedRectangleBorder(
-                                    side: BorderSide(
-                                      color: isCurrent
-                                          ? Theme.of(
-                                              context,
-                                            ).colorScheme.primary
-                                          : Theme.of(context).dividerColor,
-                                      width: isCurrent ? 2 : 1,
-                                    ),
-                                    borderRadius: BorderRadius.circular(24),
-                                  ),
-                                  child: ListTile(
-                                    title: Text(
-                                      e.motivation ??
-                                          'Parcela ${e.currentInstallment}/${e.totalInstallments}',
-                                    ),
-                                    subtitle: Text(
-                                      DateFormat('dd/MM/yyyy').format(e.date),
-                                    ),
-                                    trailing: Text(
-                                      'R\$ ${e.amount.toStringAsFixed(2).replaceAll('.', ',')}',
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          }),
-                        ],
-                ),
-              ),
-              if (_isEditing) ...[
-                const SizedBox(height: AppSpacing.md),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    onPressed: _saveChanges,
-                    isLoading: _isSaving,
-                    label: 'Salvar Alterações',
-                  ),
-                ),
-              ],
-            ],
           ),
+          action: _isEditing
+              ? AppButton(
+                  onPressed: _saveChanges,
+                  isLoading: _isSaving,
+                  label: 'Salvar alterações',
+                )
+              : const SizedBox.shrink(),
         ),
 
         context: context,
       ),
+    );
+
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _amountController,
+        _motivationController,
+        _locationController,
+      ]),
+      builder: (context, child) => PopScope(
+        canPop:
+            !_isSaving &&
+            !_isDeleting &&
+            !(_isEditing && _values != _initialValues),
+        onPopInvokedWithResult: (didPop, result) async {
+          if (didPop || _isSaving || _isDeleting) return;
+          if (await confirmDiscardChanges(context) && context.mounted) {
+            Navigator.of(context).pop(result);
+          }
+        },
+        child: child!,
+      ),
+      child: page,
     );
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:passfin/core/models/user_model.dart';
@@ -28,10 +28,11 @@ class _GoalRepository extends SavingsGoalRepository {
   Future<void> resumePendingDeletions(String userId) async {}
 
   @override
-  Future<void> deleteGoal(String userId, String goalId) async {
+  Future<bool> deleteGoal(String userId, String goalId) async {
     expect(userId, 'user');
     expect(goalId, goal.id);
     deletions++;
+    return true;
   }
 }
 

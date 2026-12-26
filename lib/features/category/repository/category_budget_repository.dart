@@ -1,3 +1,5 @@
+import 'package:passfin/app/utils/keep_alive.dart';
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -117,40 +119,9 @@ class CategoryBudgetRepository {
         .doc(userId)
         .collection('category_budget_months')
         .doc(monthKey(month));
-    await _firestore.runTransaction((transaction) async {
-      final snapshot = await transaction.get(document);
-      final raw = snapshot.data()?['limits'];
-      final limits = <String, dynamic>{
-        if (raw is Map) ...raw.cast<String, dynamic>(),
-      };
-      limits[categoryId] = limitMinor ?? 0;
-      transaction.set(document, {'limits': limits}, SetOptions(merge: true));
-    });
-  }
-
-  Future<void> setBudget(
-    String userId,
-    String categoryId,
-    int? limitMinor,
-  ) async {
-    if (categoryId.isEmpty || (limitMinor != null && limitMinor <= 0)) {
-      throw ArgumentError('Limite de orçamento inválido.');
-    }
-    final profile = _firestore.collection('users').doc(userId);
-    await _firestore.runTransaction((transaction) async {
-      final snapshot = await transaction.get(profile);
-      if (!snapshot.exists) throw StateError('Perfil não encontrado.');
-      final raw = snapshot.data()?['category_budgets'];
-      final budgets = <String, dynamic>{
-        if (raw is Map) ...raw.cast<String, dynamic>(),
-      };
-      if (limitMinor == null) {
-        budgets.remove(categoryId);
-      } else {
-        budgets[categoryId] = limitMinor;
-      }
-      transaction.update(profile, {'category_budgets': budgets});
-    });
+    await document.set({
+      'limits': {categoryId: limitMinor ?? 0},
+    }, SetOptions(merge: true));
   }
 
   static CategoryBudgetProgress progressFor({
@@ -178,14 +149,16 @@ final categoryBudgetRepositoryProvider = Provider<CategoryBudgetRepository>(
   (ref) => CategoryBudgetRepository(),
 );
 
-final categoryBudgetsProvider = StreamProvider.family<Map<String, int>, String>(
-  (ref, userId) =>
-      ref.read(categoryBudgetRepositoryProvider).watchBudgets(userId),
-);
-
-final categoryBudgetsForMonthProvider =
-    StreamProvider.family<Map<String, int>, ({String userId, DateTime month})>(
-      (ref, scope) => ref
-          .read(categoryBudgetRepositoryProvider)
-          .watchBudgetsForMonth(scope.userId, scope.month),
+final categoryBudgetsProvider = StreamProvider.autoDispose
+    .family<Map<String, int>, String>(
+      (ref, userId) =>
+          ref.read(categoryBudgetRepositoryProvider).watchBudgets(userId),
     );
+
+final categoryBudgetsForMonthProvider = StreamProvider.autoDispose
+    .family<Map<String, int>, ({String userId, DateTime month})>((ref, scope) {
+      ref.keepAliveFor();
+      return ref
+          .read(categoryBudgetRepositoryProvider)
+          .watchBudgetsForMonth(scope.userId, scope.month);
+    });

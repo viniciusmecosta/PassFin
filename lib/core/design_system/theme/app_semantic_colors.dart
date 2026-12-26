@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/design_system/colors/app_colors.dart';
 
 @immutable
@@ -31,6 +31,14 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.onInfoContainer,
   });
 
+  static AppSemanticColors of(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.extension<AppSemanticColors>() ??
+        (theme.brightness == Brightness.dark
+            ? AppSemanticColors.dark()
+            : AppSemanticColors.light());
+  }
+
   factory AppSemanticColors.light() {
     return const AppSemanticColors(
       success: AppColors.success,
@@ -40,7 +48,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       warning: AppColors.warning,
       onWarning: Colors.black,
       warningContainer: Color(0xFFFFF3E0),
-      onWarningContainer: Color(0xFFE65100),
+      onWarningContainer: Color(0xFF9A3412),
       info: AppColors.info,
       onInfo: Colors.white,
       infoContainer: Color(0xFFE3F2FD),
@@ -56,7 +64,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       onSuccessContainer: Color(0xFFA5D6A7),
       warning: Color(0xFFFFB74D),
       onWarning: Colors.black,
-      warningContainer: Color(0xFFE65100),
+      warningContainer: Color(0xFF5D2E00),
       onWarningContainer: Color(0xFFFFCC80),
       info: Color(0xFF64B5F6),
       onInfo: Colors.black,
@@ -102,12 +110,28 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     return AppSemanticColors(
       success: Color.lerp(success, other.success, t)!,
       onSuccess: Color.lerp(onSuccess, other.onSuccess, t)!,
-      successContainer: Color.lerp(successContainer, other.successContainer, t)!,
-      onSuccessContainer: Color.lerp(onSuccessContainer, other.onSuccessContainer, t)!,
+      successContainer: Color.lerp(
+        successContainer,
+        other.successContainer,
+        t,
+      )!,
+      onSuccessContainer: Color.lerp(
+        onSuccessContainer,
+        other.onSuccessContainer,
+        t,
+      )!,
       warning: Color.lerp(warning, other.warning, t)!,
       onWarning: Color.lerp(onWarning, other.onWarning, t)!,
-      warningContainer: Color.lerp(warningContainer, other.warningContainer, t)!,
-      onWarningContainer: Color.lerp(onWarningContainer, other.onWarningContainer, t)!,
+      warningContainer: Color.lerp(
+        warningContainer,
+        other.warningContainer,
+        t,
+      )!,
+      onWarningContainer: Color.lerp(
+        onWarningContainer,
+        other.onWarningContainer,
+        t,
+      )!,
       info: Color.lerp(info, other.info, t)!,
       onInfo: Color.lerp(onInfo, other.onInfo, t)!,
       infoContainer: Color.lerp(infoContainer, other.infoContainer, t)!,

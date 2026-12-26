@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:passfin/core/models/expense_category_model.dart';
 import 'package:passfin/core/money/money.dart';
+
 import 'analysis_query.dart';
 
 class MonthlyPoint {
@@ -25,8 +26,7 @@ class MonthlyPoint {
   });
 
   DateTime get date => DateTime(year, month, 1);
-  String get formattedMonthName =>
-      DateFormat.yMMMM('pt_BR').format(date);
+  String get formattedMonthName => DateFormat.yMMMM('pt_BR').format(date);
 }
 
 class AnalysisCategoryGroup {
@@ -95,7 +95,8 @@ class AnalysisSnapshot {
   }
 
   bool get isBalanceExact {
-    return balance.amountMinor == (totalIncomes.amountMinor - totalExpenses.amountMinor);
+    return balance.amountMinor ==
+        (totalIncomes.amountMinor - totalExpenses.amountMinor);
   }
 
   bool get isMonthlySeriesSumExact {
@@ -108,31 +109,4 @@ class AnalysisSnapshot {
 
   bool get isInvariantsValid =>
       isCategorySumExact && isBalanceExact && isMonthlySeriesSumExact;
-
-  Map<ExpenseCategory, double> toLegacyCategoryMap() {
-    final Map<ExpenseCategory, double> map = {};
-    for (final group in categoryDistribution) {
-      map[group.category] = group.totalAmount.amountMinor / 100.0;
-    }
-    return map;
-  }
-
-  Map<String, double> toLegacyMonthlyTotals() {
-    final Map<String, double> map = {};
-    for (final point in monthlySeries) {
-      map[point.label] = point.expenseAmount.amountMinor / 100.0;
-    }
-    return map;
-  }
-
-  Map<String, ({double incomes, double expenses})> toLegacyTrendMap() {
-    final Map<String, ({double incomes, double expenses})> map = {};
-    for (final point in monthlySeries) {
-      map[point.label] = (
-        incomes: point.incomeAmount.amountMinor / 100.0,
-        expenses: point.expenseAmount.amountMinor / 100.0,
-      );
-    }
-    return map;
-  }
 }

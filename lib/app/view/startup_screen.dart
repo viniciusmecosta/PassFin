@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:passfin/core/design_system/widgets/passfin_brand.dart';
 
 /// Continues the native splash while application services initialize.
